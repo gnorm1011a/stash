@@ -24,12 +24,20 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .fchip.on { border-color: #5588e0; color: #cfe0ff; background: #22304a; }
 
 /* main */
-.main { flex: 1; display: flex; min-height: 0; }
+.main { flex: 1; display: flex; min-height: 0; position: relative; }
 .side { width: 200px; flex-shrink: 0; border-right: 1px solid #3a3a3a; background: #1c1c1c; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
 .side input, .side select { width: 100%; }
 .side .plbl { font-size: 10px; letter-spacing: .08em; color: #666; text-transform: uppercase; margin-top: 4px; }
 .side .pickres { width: 100%; }
-.gcol { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.gcol { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+/* inspector drawer — slides in from the left edge of the grid column */
+#insp { position: absolute; top: 0; left: 0; bottom: 0; width: 420px; background: #1c1c1c; border-right: 1px solid #3a3a3a; z-index: 20; padding: 10px; transform: translateX(-102%); transition: transform .18s ease; box-shadow: 8px 0 18px #0007; display: flex; flex-direction: column; overflow: hidden; }
+#inspBody { flex: 1; overflow-y: auto; min-height: 0; padding-top: 16px; }
+#insp.open { transform: translateX(0); }
+#inspBack { position: absolute; top: 6px; right: 8px; z-index: 2; cursor: pointer; color: #888; font-size: 15px; padding: 2px 5px; background: #1c1c1ccc; border-radius: 3px; }
+#inspBack:hover { color: #fff; }
+#inspHandle { position: absolute; top: 0; right: 0; bottom: 0; width: 7px; cursor: ew-resize; z-index: 2; }
+#inspHandle:hover, #inspHandle.drag { background: #5588e044; border-left: 1px solid #5588e0; }
 .gtools { display: flex; align-items: center; gap: 7px; padding: 6px 10px; background: #1f1f1f; border-bottom: 1px solid #3a3a3a; flex-wrap: wrap; }
 .gtools .cnt { color: #888; font-size: 12px; }
 .grid { flex: 1; overflow-y: auto; padding: 10px; }
@@ -46,7 +54,7 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .procrow .px { cursor: pointer; color: #777; padding: 0 5px; font-size: 13px; }
 .procrow .px:hover { color: #f66; }
 .pbchips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-height: 56px; overflow: hidden; }
-#perfBar.exp .pbchips { max-height: 150px; overflow-y: auto; }
+#perfBar.exp .pbchips { max-height: 116px; overflow-y: auto; }
 .pchip { display: inline-flex; align-items: center; gap: 6px; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 14px; padding: 1px 9px 1px 1px; cursor: pointer; font-size: 12px; white-space: nowrap; user-select: none; color: #ddd; }
 .pchip:hover { border-color: #6a6a6a; }
 .pchip.on { border-color: #3ac46d; background: #223a2a; color: #d0f0d0; }
@@ -62,7 +70,7 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .th.gmem.gsegL img { left: 4px; width: calc(100% - 4px); }
 .th.gmem.gsegR img { width: calc(100% - 4px); }
 .th.gmem.gsegL.gsegR img { left: 4px; width: calc(100% - 8px); }
-#grid.flat .gbg { display: none; }
+#grid.flat .gbg, #grid.flat .th .gmk { display: none; }
 #grid.flat .th.gmem img { position: static; width: 100%; height: 100%; top: auto; bottom: auto; }
 .th { width: var(--tw, 120px); height: var(--th, 150px); border-radius: 5px; overflow: hidden; position: relative; cursor: pointer; border: 2px solid transparent; flex-shrink: 0; background: #222; z-index: 1; }
 .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -80,7 +88,7 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .th .gmk .gi:hover { color: #5588e0; }
 .th .gmk .gi.on { color: #5588e0; }
 .th.sel::after { content: ''; position: absolute; inset: 0; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.7), inset 0 0 0 1px rgba(0,0,0,.35); border-radius: 5px; z-index: 4; pointer-events: none; }
-.th .pbadges { position: absolute; bottom: 1px; left: 3px; display: flex; gap: 3px; z-index: 3; }
+.th .pbadges { position: absolute; bottom: 1px; left: 1px; display: flex; gap: 3px; z-index: 3; }
 .th .pfbd { background: #000c; border-radius: 3px; font-size: 10px; padding: 0 4px; color: #8fd08f; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #ptip { position: fixed; z-index: 300; display: none; background: #161616; border: 1px solid #3a5a3a; border-radius: 8px; padding: 8px; box-shadow: 0 4px 20px #000c; min-width: 186px; }
 #ptip .ptp { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 5px 2px; }
@@ -101,7 +109,31 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .gsug .gd { color: #988; }
 
 /* palette */
-.pal { width: 320px; border-left: 1px solid #3a3a3a; background: #1c1c1c; overflow-y: auto; padding: 10px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
+.pal { width: 320px; border-left: 1px solid #3a3a3a; background: #1c1c1c; overflow-y: auto; padding: 0 10px 10px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
+.ptabs { display: flex; gap: 2px; margin: 0 -10px; padding: 4px 10px 0; border-bottom: 1px solid #3a3a3a; position: sticky; top: 0; background: #1c1c1c; z-index: 5; }
+.ptab { padding: 6px 14px; font-size: 12px; color: #888; cursor: pointer; border-bottom: 2px solid transparent; user-select: none; }
+.ptab:hover { color: #ccc; }
+.ptab.on { color: #ddd; border-bottom-color: #5588e0; }
+.ppane { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
+.ppane .plbl { font-size: 10px; letter-spacing: .08em; color: #666; text-transform: uppercase; margin-bottom: -4px; }
+.ppane .plbl .cnt { text-transform: none; letter-spacing: 0; }
+.hsec { font-size: 13px; font-weight: 700; color: #bbb; text-transform: uppercase; letter-spacing: .08em; margin-top: 6px; }
+.hsec:first-child { margin-top: 0; }
+.hmore { font-size: 11px; color: #8fb8f0; cursor: pointer; text-align: center; padding: 1px; display: none; user-select: none; }
+.hmore:hover { color: #bcd4ff; }
+#tagGrid, #perfGrid, #stuGrid, #homePerfGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pchip .pfb { width: 22px; height: 22px; border-radius: 50%; background: #3a4a5a; color: #cde; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.tcard.pav img { height: 120px; object-position: top; }
+.tcard.stu img { object-fit: contain; background: #2e2e2e; padding: 4px; box-sizing: border-box; }
+.tcard { position: relative; border: 1px solid #3a3a3a; border-radius: 6px; overflow: hidden; cursor: pointer; background: #242424; }
+.tcard:hover { border-color: #6a6a6a; }
+.tcard.on { border-color: #3ac46d; box-shadow: inset 0 0 0 1px #3ac46d; }
+.tcard img { width: 100%; height: 90px; object-fit: cover; display: block; background: #333; }
+.tcard .tn { font-size: 10px; color: #ccc; text-align: center; padding: 3px 4px; line-height: 1.25; word-break: break-word; }
+.tcard .tc { position: absolute; top: 3px; right: 3px; background: #000a; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 9px; }
+.tfb { width: 100%; height: 90px; background: #333; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; color: #777; }
+.tcard.pav .tfb { height: 120px; }
+.tcard.stu .tfb { padding: 4px; box-sizing: border-box; }
 .psec { border-top: 1px solid #2e2e2e; padding-top: 8px; }
 .psec .plbl { font-size: 10px; letter-spacing: .08em; color: #666; margin-bottom: 5px; text-transform: uppercase; }
 .prow { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
@@ -149,7 +181,7 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 </style></head><body>
 
 <div class="top">
-  <span class="ttl">Bulk Tagger</span>
+  <span class="ttl">Bulk Tagger <span id="buildTag" style="font-size:9px;color:#555;vertical-align:middle"></span></span>
 </div>
 
 <div class="main">
@@ -198,6 +230,12 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
         <input type="range" id="gridSize" min="0" max="8" step="1" value="4" style="width:110px;accent-color:#5588e0">
         <span style="font-size:15px;color:#999;line-height:1">⬤</span>
       </span>
+      <span id="tolWrap" title="Match Sensitivity — how similar images must be to cluster" style="display:none;align-items:center;gap:5px;margin-left:10px">
+        <span class="cnt">Strict</span>
+        <input type="range" id="tolSl" min="0" max="100" step="1" style="width:90px;accent-color:#5588e0">
+        <span class="cnt">Loose</span>
+        <span class="cnt" id="tolVal" style="min-width:44px"></span>
+      </span>
       <div class="pickwrap" id="exclwrap">
         <input id="exclQ" placeholder="− Exclude…" autocomplete="off" style="width:130px">
         <div class="pickres" id="exclres"></div>
@@ -216,12 +254,46 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
     </div>
     <div class="grid" id="grid"><h2 style="padding:30px;color:#666">Load a pool to begin.</h2></div>
   </div>
+  <div id="insp" style="display:none">
+    <span id="inspBack" title="Back">✕</span>
+    <div id="inspBody"></div>
+    <div id="inspHandle"></div>
+  </div>
   <div class="pal">
-    <div class="psec" id="insp" style="border-top:none;padding-top:0;display:none">
-      <div class="plbl">inspector</div>
-      <div id="inspBody"></div>
+    <div class="ptabs">
+      <span class="ptab on" id="tabHome">Home</span>
+      <span class="ptab" id="tabPerfs">Performers</span>
+      <span class="ptab" id="tabTags">Tags</span>
+      <span class="ptab" id="tabStudios">Studios</span>
     </div>
-    <div class="psec" id="tagSec">
+    <div class="ppane" id="paneHome">
+      <div class="hsec">performers</div>
+      <div class="plbl">all <span class="cnt" id="homePerfCnt"></span></div>
+      <input id="homePerfQ" placeholder="Filter Performers…" autocomplete="off">
+      <div class="tclamp" id="homePerfClamp"><div id="homePerfGrid"></div></div>
+      <div class="hmore" id="homePerfMore">Show More ▾</div>
+      <div class="hsec">tags</div>
+      <div class="plbl">all <span class="cnt" id="allTagCnt"></span></div>
+      <input id="tagRepQ" placeholder="Filter Tags…" autocomplete="off">
+      <div class="tclamp" id="tagClamp"><div id="tagGrid"></div></div>
+      <div class="hmore" id="homeTagMore">Show More ▾</div>
+    </div>
+    <div class="ppane" id="panePerfs" style="display:none">
+      <div class="plbl">recently added</div>
+      <div class="chips" id="perfRecent"></div>
+      <div class="plbl">all <span class="cnt" id="allPerfCnt"></span></div>
+      <input id="perfRepQ" placeholder="Filter Performers…" autocomplete="off">
+      <div id="perfGrid"></div>
+    </div>
+    <div class="ppane" id="paneStudios" style="display:none">
+      <div class="plbl">recently added</div>
+      <div class="chips" id="stuRecent"></div>
+      <div class="plbl">all <span class="cnt" id="allStuCnt"></span></div>
+      <input id="stuRepQ" placeholder="Filter Studios…" autocomplete="off">
+      <div id="stuGrid"></div>
+    </div>
+    <div class="ppane" id="paneTags" style="display:none">
+    <div class="psec" id="tagSec" style="border-top:none;padding-top:0">
       <div class="plbl">recent tags</div>
       <div class="prow" id="mruRow"></div>
       <div class="plbl" id="sugLbl" style="margin-top:6px;display:none">suggested</div>
@@ -249,6 +321,7 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
       <div class="stars" id="stars"></div>
     </div>
     <div class="applyinfo" id="applyInfo"></div>
+    </div>
   </div>
 </div>
 
@@ -293,7 +366,38 @@ function inspect(imgId) {
     tw.appendChild(c);
   });
   body.querySelector('.prev').onclick = () => openLB(order.indexOf(imgId));
-  document.getElementById('insp').style.display = '';
+  const insp = document.getElementById('insp');
+  insp.style.display = '';
+  requestAnimationFrame(() => insp.classList.add('open'));
+}
+function closeInsp() {
+  inspImg = null;
+  const insp = document.getElementById('insp');
+  insp.classList.remove('open');
+  setTimeout(() => { if (!insp.classList.contains('open')) insp.style.display = 'none'; }, 200);
+}
+document.getElementById('inspBack').onclick = closeInsp;
+/* right-edge drag resize — width persists in localStorage */
+{
+  const insp = document.getElementById('insp'), hd = document.getElementById('inspHandle');
+  const savedW = +localStorage.getItem('bulkInspW');
+  if (savedW) insp.style.width = savedW + 'px';
+  hd.addEventListener('mousedown', e => {
+    e.preventDefault();
+    hd.classList.add('drag');
+    const x0 = e.clientX, w0 = insp.offsetWidth;
+    const mv = ev => {
+      insp.style.width = Math.min(Math.max(w0 + ev.clientX - x0, 260), window.innerWidth * 0.85) + 'px';
+    };
+    const up = () => {
+      hd.classList.remove('drag');
+      localStorage.setItem('bulkInspW', insp.offsetWidth);
+      document.removeEventListener('mousemove', mv);
+      document.removeEventListener('mouseup', up);
+    };
+    document.addEventListener('mousemove', mv);
+    document.addEventListener('mouseup', up);
+  });
 }
 async function removeTagFromImg(it, tid) {
   const r = await api('/bulk/apply', {imgs: [it.img], rem_tags: [tid]});
@@ -311,8 +415,12 @@ function flash(msg, cls) {
   setTimeout(() => f.className = 'flash', 1400);
 }
 async function api(path, body) {
-  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body||{})});
-  return r.json();
+  try {
+    const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body||{})});
+    return await r.json();
+  } catch (e) {
+    return {ok: false, err: 'Network: ' + e.message};
+  }
 }
 
 /* ---------- pool loading ---------- */
@@ -383,9 +491,11 @@ srcQ.addEventListener('input', () => {
 srcQ.addEventListener('keydown', e => { if (e.key === 'Escape') pickres.className='pickres'; e.stopPropagation(); });
 srcSel.onchange();
 // browsers restore form values at unpredictable times — watch the value for a few seconds
-let lastSrcV = srcSel.value;
+let lastSrcV = srcSel.value, lastGrpV = document.getElementById('grpSel').value;
 const srcWatch = setInterval(() => {
   if (srcSel.value !== lastSrcV) { lastSrcV = srcSel.value; srcSel.onchange(); }
+  const gv = document.getElementById('grpSel').value;
+  if (gv !== lastGrpV) { lastGrpV = gv; syncTolUI(); if (pool.length) renderGrid(); }
 }, 100);
 setTimeout(() => clearInterval(srcWatch), 4000);
 document.addEventListener('click', e => { if (!e.target.closest('.pickwrap')) { pickres.className='pickres'; exclres.className='pickres'; } });
@@ -396,11 +506,17 @@ const SRC_LABELS = {queue: 'Review Queue', ids: 'Image Ids', missing_perf: 'Miss
 async function loadPool(spec, label, record = true) {
   flash('Loading…');
   const d = await api('/bulk/pool', spec);
-  if (d.error) { flash(d.error, 'err'); return; }
+  if (!d || d.error || d.err) { flash('Load Failed: ' + ((d && (d.error || d.err)) || 'No Response'), 'err'); return; }
   pool = d.items || [];
   byImg = Object.fromEntries(pool.map(it => [it.img, it]));
   pool.forEach(it => it.perfs.forEach(p => PIDNAMES[String(p.pid)] = p.name));
-  sel.clear(); lastIdx = -1; PFILTER.clear(); ISO = null;
+  sel.clear(); lastIdx = -1; ISO = null; PFILTER.clear(); TFILTER.clear(); SFILTER.clear(); inspImg = null;
+  EXCL.length = 0; FILTERS.nop = FILTERS.nos = FILTERS.not = false;
+  for (const id of ['fNop', 'fNos', 'fNot']) document.getElementById(id).classList.remove('on');
+  renderExcl();
+  showTab('home');
+  document.getElementById('insp').classList.remove('open');
+  document.getElementById('insp').style.display = 'none';
   document.getElementById('poolCnt').textContent = `${pool.length} Loaded${d.total > pool.length ? ' Of ' + d.total : ''}`;
   if (record) pushRecent(label, spec);
   renderGrid();
@@ -480,15 +596,19 @@ function fileSig(f) {
   return types + '|' + lead;
 }
 const FILTERS = {nop: false, nos: false, not: false};
-const PFILTER = new Set();
+const PFILTER = new Set(); // active performer grid filters (chip toggles)
+const TFILTER = new Set(); // active tag grid filters (pool-tag report toggles)
+const SFILTER = new Set(); // active studio grid filters (studio report toggles)
 let ISO = null; // cluster isolation: Set of img ids when active
-function filtPool(skipPf) {
+function filtPool(skipPf, skipTf, skipSf) {
   return pool.filter(it => {
     if (ISO && !ISO.has(it.img)) return false;
     if (FILTERS.nop && it.perfs.length) return false;
     if (FILTERS.nos && it.studio) return false;
     if (FILTERS.not && it.tids.length) return false;
     if (!skipPf && PFILTER.size && !it.perfs.some(p => PFILTER.has(String(p.pid)))) return false;
+    if (!skipTf && TFILTER.size && !it.tids.some(t => TFILTER.has(String(t)))) return false;
+    if (!skipSf && SFILTER.size && !(it.studio && SFILTER.has(String(it.studio.id)))) return false;
     for (const x of EXCL) {
       if (x.kind === 'performer' && it.perfs.some(p => p.pid === String(x.id))) return false;
       if (x.kind === 'tag' && it.tids.includes(String(x.id))) return false;
@@ -537,7 +657,7 @@ function procRow(name) {
   bar.appendChild(row);
   bar.style.display = 'flex';
   const p = {
-    row, name,
+    row, name, rmT: null,
     fill: row.querySelector('.pfill'),
     stat: row.querySelector('.pstat'),
     oncancel: null,
@@ -545,17 +665,24 @@ function procRow(name) {
       this.stat.textContent = t;
       if (pct != null) this.fill.style.width = Math.min(100, Math.max(0, pct)) + '%';
     },
+    reset() {
+      clearTimeout(this.rmT);
+      this.row.className = 'procrow';
+      this.row.querySelector('.px').style.visibility = '';
+      this.fill.style.width = '0%';
+      return this;
+    },
     done(msg) {
       this.row.classList.add('ok');
       this.row.querySelector('.px').style.visibility = 'hidden';
       this.set(msg || 'Done', 100);
-      setTimeout(() => this.remove(), 3000);
+      this.rmT = setTimeout(() => this.remove(), 3000);
     },
     fail(msg) {
       this.row.classList.add('err');
       this.row.querySelector('.px').style.visibility = 'hidden';
       this.set(msg || 'Error');
-      setTimeout(() => this.remove(), 9000);
+      this.rmT = setTimeout(() => this.remove(), 9000);
     },
     remove() {
       this.row.remove();
@@ -569,13 +696,49 @@ function procRow(name) {
   return p;
 }
 const SCAN_NAMES = {phash: 'PHash', face: 'Face', clip: 'CLIP'};
+/* match sensitivity: slider 0-100 maps to each grouper's tolerance band.
+   phash = max hamming distance (≤N of 64 bits differ); face = max euclidean
+   distance between face encodings; clip = min cosine similarity (≥N). */
+const TOLR = {
+  phash: {lo: 4, hi: 20, def: 37, fmt: v => '≤' + Math.round(v)},
+  face:  {lo: .30, hi: .65, def: 43, fmt: v => '≤' + v.toFixed(2)},
+  clip:  {lo: .92, hi: .70, def: 55, fmt: v => '≥' + v.toFixed(2)},
+};
+let TOLV = {};
+try { TOLV = JSON.parse(localStorage.getItem('bulkTol') || '{}'); } catch (e) {}
+function tolFor(kind) {
+  const r = TOLR[kind], f = (TOLV[kind] ?? r.def) / 100;
+  return r.lo + f * (r.hi - r.lo);
+}
+const tolSl = document.getElementById('tolSl'), tolVal = document.getElementById('tolVal');
+let tolTimer = null;
+function syncTolUI() {
+  const mode = document.getElementById('grpSel').value;
+  const kind = mode === 'similar' ? 'phash' : (mode === 'faces' ? 'face' : 'clip');
+  const sim = mode === 'similar' || mode === 'faces' || mode === 'clip';
+  document.getElementById('tolWrap').style.display = sim ? 'flex' : 'none';
+  if (sim) {
+    tolSl.value = TOLV[kind] ?? TOLR[kind].def;
+    tolVal.textContent = TOLR[kind].fmt(tolFor(kind));
+  }
+}
+tolSl.addEventListener('input', () => {
+  const mode = document.getElementById('grpSel').value;
+  const kind = mode === 'similar' ? 'phash' : (mode === 'faces' ? 'face' : 'clip');
+  TOLV[kind] = +tolSl.value;
+  localStorage.setItem('bulkTol', JSON.stringify(TOLV));
+  tolVal.textContent = TOLR[kind].fmt(tolFor(kind));
+  clearTimeout(tolTimer);
+  tolTimer = setTimeout(renderGrid, 350);
+});
 let scanFlight = null; // one shared await per kind — extra callers reuse it, no duplicate banners
-async function ensureScanned(kind, imgs) {
+async function ensureScanned(kind, imgs, p) {
+  // p is owned by the caller (single notification row, dynamic stages) — this fn only
+  // reports progress on it; it never marks the row done/failed
   if (scanFlight && scanFlight.kind === kind) return scanFlight.promise;
-  const p = procRow((SCAN_NAMES[kind] || kind) + ' Scan In Progress');
   p.oncancel = () => api('/bulk/scan', {cancel: true});
   const r = await api('/bulk/scan', {kind, imgs});
-  if (!r.ok && !r.busy) { p.fail('Failed: ' + (r.err || '')); return false; }
+  if (!r.ok && !r.busy) return false;
   const promise = new Promise(res => {
     let lastDone = -1, stale = 0, t0 = Date.now();
     const poll = setInterval(async () => {
@@ -590,28 +753,39 @@ async function ensureScanned(kind, imgs) {
           eta = s > 60 ? ` · Time Remaining ~${Math.round(s / 60)}m` : ` · Time Remaining ~${s}s`;
         }
       }
-      p.set(j.running ? `${j.done}/${j.total}${eta}` : 'Finishing…', j.total ? j.done / j.total * 100 : 0);
-      if (j.cancelled && !j.running) { clearInterval(poll); p.fail('Cancelled'); return res(false); }
-      if (j.err && !j.running) { clearInterval(poll); p.fail('Error: ' + j.err); return res(false); }
-      if (!j.running) { clearInterval(poll); p.done(`Done ${j.done}/${j.total}`); return res(true); }
+      p.set(j.running ? `Scanning ${j.done}/${j.total}${eta}` : 'Finishing…', j.total ? j.done / j.total * 100 : 0);
+      if (j.cancelled && !j.running) { clearInterval(poll); return res(false); }
+      if (j.err && !j.running) { clearInterval(poll); return res(false); }
+      if (!j.running) { clearInterval(poll); return res(true); }
       if (j.done !== lastDone) { lastDone = j.done; stale = 0; }
-      else if (++stale > 130) { clearInterval(poll); p.fail('Stalled — Try Again'); return res(false); }
+      else if (++stale > 130) { clearInterval(poll); return res(false); }
     }, 700);
   });
   scanFlight = {kind, promise};
   promise.finally(() => { if (scanFlight && scanFlight.promise === promise) scanFlight = null; });
   return promise;
 }
+let grpRows = {}; // one reusable notification row per kind — slider changes reset it in place
 async function serverGroups(kind, items) {
   const imgs = items.map(i => i.img);
-  let d = await api('/bulk/groups', {kind, imgs});
-  if (d.uncached > 0) await ensureScanned(kind, imgs);
-  d = await api('/bulk/groups', {kind, imgs});
-  if (!d || d.err) d = {groups: []};
+  const p = (grpRows[kind] && document.contains(grpRows[kind].row))
+    ? grpRows[kind].reset()
+    : (grpRows[kind] = procRow((SCAN_NAMES[kind] || kind) + ' Grouping'));
+  p.set('Checking Cache…');
+  const tol = tolFor(kind);
+  let d = await api('/bulk/groups', {kind, imgs, tol});
+  if (d.uncached > 0) {
+    const ok = await ensureScanned(kind, imgs, p);
+    if (!ok) p.set('Scan Incomplete — Clustering Cached…');
+  }
+  p.set('Clustering…');
+  d = await api('/bulk/groups', {kind, imgs, tol});
+  if (!d || d.err) { p.fail('Error: ' + ((d && d.err) || 'no response')); return []; }
+  p.done((d.groups || []).length + ' Clusters Found');
   const covered = new Set();
   const groups = (d.groups || []).map(g => {
     g.imgs.forEach(i => covered.add(i));
-    return {label: '', items: g.imgs.map(i => byImg[i]).filter(Boolean), sug: g.sug, faces: g.faces};
+    return {label: '', items: g.imgs.map(i => byImg[i]).filter(Boolean), sug: g.sug, faces: g.faces, coh: g.coh};
   }).filter(g => g.items.length);
   const rest = items.filter(it => !covered.has(it.img));
   if (rest.length) groups.push({label: kind === 'face' ? 'No Faces' : 'Ungrouped', items: rest});
@@ -620,23 +794,33 @@ async function serverGroups(kind, items) {
 
 /* ---------- grid render (tiled, chunked) ---------- */
 const CHUNK = 200;
-let RQ = [], GMAP = {}, grpIO = null;
+let RQ = [], GMAP = {}, grpIO = null, renderSeq = 0;
 
 async function renderGrid() {
+  const seq = ++renderSeq;
   const g = document.getElementById('grid');
   document.getElementById('isoChip').style.display = ISO ? '' : 'none';
-  renderPerfBar();
+  syncTolUI();
+  for (const fn of [renderPerfBar, renderTagReport, renderPerfGrid, renderStudioGrid, renderRecentChips]) {
+    try { fn(); } catch (e) { console.error('render fail:', fn.name, e); }
+  }
   const items = filtPool();
   const mode = document.getElementById('grpSel').value;
   let groups;
-  if (mode === 'similar' || mode === 'faces' || mode === 'clip') {
-    // grid keeps its current content while the scan runs — progress shows in the proc bar
-    if (!g.querySelector('.gth')) g.innerHTML = '<h2 style="padding:30px;color:#666">Computing Groups…</h2>';
-    const kind = mode === 'similar' ? 'phash' : (mode === 'faces' ? 'face' : 'clip');
-    groups = await serverGroups(kind, items);
-  } else {
-    groups = grouped(items, mode);
+  try {
+    if (mode === 'similar' || mode === 'faces' || mode === 'clip') {
+      // grid keeps its current content while the scan runs — progress shows in the proc bar
+      if (!g.querySelector('.gth')) g.innerHTML = '<h2 style="padding:30px;color:#666">Computing Groups…</h2>';
+      const kind = mode === 'similar' ? 'phash' : (mode === 'faces' ? 'face' : 'clip');
+      groups = await serverGroups(kind, items);
+    } else {
+      groups = grouped(items, mode);
+    }
+  } catch (e) {
+    if (seq === renderSeq) procRow('Grouping').fail('Error: ' + e.message);
+    return;
   }
+  if (seq !== renderSeq) return; // a newer render took over — don't paint stale groups
   g.innerHTML = '';
   order = []; RQ = []; GMAP = {};
   groups.forEach((grp, gi) => {
@@ -733,7 +917,7 @@ function thumbEl(e0) {
   t.className = 'th' + (sel.has(it.img) ? ' sel' : '') + (multi ? ' gmem' : '');
   t.dataset.gi = e0.gi;
   t.style.setProperty('--gc', gcolor(e0.gi));
-  t.innerHTML = `<img loading="lazy" src="/thumb/${it.img}" onerror="this.src='/img/'+this.dataset.i;this.dataset.i=''" data-i="${it.img}">
+  t.innerHTML = `<img loading="lazy" src="/thumb/${it.img}" onerror="if(this.dataset.i){this.src='/img/'+this.dataset.i;this.dataset.i=''}else{this.onerror=null}" data-i="${it.img}">
     <div class="pbadges"></div><div class="badges"></div>`;
   updBadges(t, it);
   if (e0.start && multi) {
@@ -807,6 +991,18 @@ document.addEventListener('mouseover', e => {
     const a = document.createElement('a');
     a.href = `${STASH_URL}/performers/${pid}`; a.target = '_blank'; a.textContent = name;
     n.appendChild(a);
+    const so = document.createElement('span');
+    const soloed = PFILTER.has(pid);
+    so.textContent = '◎';
+    so.style.cssText = `cursor:pointer;margin-left:7px;font-size:12px;color:${soloed ? '#3ac46d' : '#8fb8f0'}`;
+    so.title = soloed ? 'Unsolo ' + name : 'Solo — Filter Grid To ' + name;
+    so.onclick = ev => {
+      ev.stopPropagation();
+      soloed ? PFILTER.delete(pid) : PFILTER.add(pid);
+      renderGrid();
+      ptip.style.display = 'none';
+    };
+    n.appendChild(so);
     const dd = document.createElement('div'); dd.className = 'ptd';
     dd.textContent = `${cnt} in pool`;
     d.appendChild(img); d.appendChild(n); d.appendChild(dd);
@@ -828,17 +1024,20 @@ ptip.addEventListener('mouseleave', () => { ptip.style.display = 'none'; });
 function updSelCnt() {
   document.getElementById('selCnt').textContent = sel.size + ' Selected';
   document.getElementById('applyInfo').textContent = sel.size ? `Actions Apply To ${sel.size} Image${sel.size > 1 ? 's' : ''}` : 'Select Images To Act On';
-  renderPerfBar();
+  for (const fn of [renderPerfBar, renderTagReport, renderPerfGrid, renderStudioGrid, renderRecentChips]) {
+    try { fn(); } catch (e) { console.error('render fail:', fn.name, e); }
+  }
 }
-/* performer chip bar — performers in the selection (or filtered pool if none selected),
-   ordered by frequency; click filters the grid to that performer */
+/* performer chip bar — filter chips like Stash's: click toggles the chip active and
+   filters the grid to that performer; all chips stay visible (counts ignore the perf
+   filter itself); when images are selected, chips show that selection's performers */
 function renderPerfBar() {
   const bar = document.getElementById('perfBar'), chips = document.getElementById('pbChips'),
         more = document.getElementById('pbMore');
   const src = sel.size ? pool.filter(it => sel.has(it.img)) : filtPool(true);
   const cnt = new Map(), names = {};
   for (const it of src) for (const p of it.perfs) {
-    const id = String(p.pid); names[id] = p.name;
+    const id = String(p.pid); names[id] = p.name || '';
     cnt.set(id, (cnt.get(id) || 0) + 1);
   }
   const rows = [...cnt.entries()].sort((a, b) => b[1] - a[1] || names[a[0]].localeCompare(names[b[0]]));
@@ -854,7 +1053,7 @@ function renderPerfBar() {
     c.appendChild(av);
     c.appendChild(document.createTextNode(names[id]));
     const b = document.createElement('b'); b.textContent = n; c.appendChild(b);
-    c.title = 'Filter To ' + names[id];
+    c.title = (PFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + names[id];
     c.onclick = () => { PFILTER.has(id) ? PFILTER.delete(id) : PFILTER.add(id); renderGrid(); };
     chips.appendChild(c);
   }
@@ -864,6 +1063,234 @@ function renderPerfBar() {
     if (!over) { bar.classList.remove('exp'); more.textContent = 'Show More ▾'; }
   });
 }
+/* right-panel tabs: Home = tag results grid, Tags = tagging tools;
+   inspector is a third view covering the pane area */
+let activeTab = 'home';
+function showTab(t) {
+  activeTab = t;
+  for (const k of ['home', 'perfs', 'tags', 'studios']) {
+    const cap = k[0].toUpperCase() + k.slice(1);
+    document.getElementById('tab' + cap).classList.toggle('on', t === k);
+    document.getElementById('pane' + cap).style.display = t === k ? 'flex' : 'none';
+  }
+  const insp = document.getElementById('insp');
+  insp.classList.remove('open');
+  insp.style.display = 'none';
+  if (t === 'home') {
+    truncateGrid('homePerfGrid', 'homePerfMore');
+    truncateGrid('tagGrid', 'homeTagMore');
+  }
+}
+document.getElementById('tabHome').onclick = () => showTab('home');
+document.getElementById('tabPerfs').onclick = () => showTab('perfs');
+document.getElementById('tabTags').onclick = () => showTab('tags');
+document.getElementById('tabStudios').onclick = () => showTab('studios');
+
+/* home grids truncate to 3 rows; per-grid expand state survives re-renders.
+   re-measures on image load events (captured — load doesn't bubble) so a clamp
+   taken while images were still in flight corrects itself once they arrive */
+const EXPAND = {};
+function truncateGrid(gridId, moreId) {
+  const grid = document.getElementById(gridId), more = document.getElementById(moreId);
+  const wrap = grid.closest('.tclamp') || grid; // .tclamp — a maxHeight on the grid itself
+                                              // collapses its auto rows to ~0; wrapper clips instead
+  requestAnimationFrame(() => {
+    const kids = grid.children;
+    const over = kids.length > 9;
+    if (!over) { wrap.style.maxHeight = ''; wrap.style.overflow = ''; more.style.display = 'none'; return; }
+    if (EXPAND[gridId]) {
+      wrap.style.maxHeight = ''; wrap.style.overflow = '';
+      more.textContent = 'Show Less ▴'; more.style.display = ''; return;
+    }
+    const h = kids[9].offsetTop - kids[0].offsetTop;
+    if (h > 60 && kids[9].offsetTop) {
+      wrap.style.maxHeight = h + 'px';
+      wrap.style.overflow = 'hidden';
+    }
+    more.textContent = 'Show More ▾';
+    more.style.display = '';
+  });
+}
+for (const [gid, mid] of [['homePerfGrid', 'homePerfMore'], ['tagGrid', 'homeTagMore']]) {
+  const g = document.getElementById(gid);
+  for (const ev of ['load', 'error']) g.addEventListener(ev, () => truncateGrid(gid, mid), true);
+}
+document.getElementById('homePerfMore').onclick = () => {
+  EXPAND['homePerfGrid'] = !EXPAND['homePerfGrid'];
+  truncateGrid('homePerfGrid', 'homePerfMore');
+};
+document.getElementById('homeTagMore').onclick = () => {
+  EXPAND['tagGrid'] = !EXPAND['tagGrid'];
+  truncateGrid('tagGrid', 'homeTagMore');
+};
+
+/* pool-tag results — thumbnail grid of every tag in the current view, sorted by
+   frequency; click toggles the tag filter (counts ignore the tag filter itself);
+   selection narrows the report to the selection's tags */
+function renderTagReport() {
+  const grid = document.getElementById('tagGrid');
+  const src = sel.size ? pool.filter(it => sel.has(it.img)) : filtPool(false, true);
+  const cnt = new Map();
+  for (const it of src) for (const t of it.tids) {
+    const id = String(t);
+    cnt.set(id, (cnt.get(id) || 0) + 1);
+  }
+  document.getElementById('allTagCnt').textContent = '· ' + cnt.size;
+  const q = document.getElementById('tagRepQ').value.trim().toLowerCase();
+  const rows = [...cnt.entries()].sort((a, b) => b[1] - a[1]
+    || (tagNames[a[0]] || '').localeCompare(tagNames[b[0]] || ''))
+    .filter(([id]) => !q || (tagNames[id] || '').toLowerCase().includes(q));
+  grid.innerHTML = '';
+  if (!rows.length) {
+    grid.innerHTML = '<span style="color:#555;font-size:12px">' + (pool.length ? (q ? 'No Matching Tags' : 'No Tags In View') : 'Load A Pool') + '</span>';
+    return;
+  }
+  for (const [id, n] of rows) {
+    const c = document.createElement('div');
+    c.className = 'tcard' + (TFILTER.has(id) ? ' on' : '');
+    const av = document.createElement('img');
+    av.src = `/tag/${id}`;
+    av.loading = 'lazy';
+    av.onerror = () => {
+      const fb = document.createElement('div'); fb.className = 'tfb';
+      fb.textContent = (tagNames[id] || '#')[0].toUpperCase();
+      av.replaceWith(fb);
+    };
+    c.appendChild(av);
+    const cb = document.createElement('div'); cb.className = 'tc'; cb.textContent = n; c.appendChild(cb);
+    const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = tagNames[id] || '#' + id; c.appendChild(nm);
+    c.title = (TFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + (tagNames[id] || '#' + id);
+    c.onclick = () => { TFILTER.has(id) ? TFILTER.delete(id) : TFILTER.add(id); renderGrid(); };
+    grid.appendChild(c);
+  }
+  truncateGrid('tagGrid', 'homeTagMore');
+}
+document.getElementById('tagRepQ').oninput = () => renderTagReport();
+
+/* performer results — card grid sharing the performer-chip filter (PFILTER) so
+   the tab, home section and chip bar stay in sync; counts ignore the filter */
+function perfCards(gridId, cntId, qId) {
+  const grid = document.getElementById(gridId);
+  const src = sel.size ? pool.filter(it => sel.has(it.img)) : filtPool(true);
+  const cnt = new Map(), names = {};
+  for (const it of src) for (const p of it.perfs) {
+    const id = String(p.pid); names[id] = p.name || '';
+    cnt.set(id, (cnt.get(id) || 0) + 1);
+  }
+  document.getElementById(cntId).textContent = '· ' + cnt.size;
+  const q = document.getElementById(qId).value.trim().toLowerCase();
+  const rows = [...cnt.entries()].sort((a, b) => b[1] - a[1] || names[a[0]].localeCompare(names[b[0]]))
+    .filter(([id]) => !q || names[id].toLowerCase().includes(q));
+  grid.innerHTML = '';
+  if (!rows.length) {
+    grid.innerHTML = '<span style="color:#555;font-size:12px">' + (pool.length ? (q ? 'No Matching Performers' : 'No Performers In View') : 'Load A Pool') + '</span>';
+    return;
+  }
+  for (const [id, n] of rows) {
+    const c = document.createElement('div');
+    c.className = 'tcard pav' + (PFILTER.has(id) ? ' on' : '');
+    const av = document.createElement('img');
+    av.src = `/perf/${id}`;
+    av.loading = 'lazy';
+    av.onerror = () => {
+      const fb = document.createElement('div'); fb.className = 'tfb';
+      fb.textContent = (names[id] || '?')[0].toUpperCase();
+      av.replaceWith(fb);
+    };
+    c.appendChild(av);
+    const cb = document.createElement('div'); cb.className = 'tc'; cb.textContent = n; c.appendChild(cb);
+    const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = names[id]; c.appendChild(nm);
+    c.title = (PFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + names[id];
+    c.onclick = () => { PFILTER.has(id) ? PFILTER.delete(id) : PFILTER.add(id); renderGrid(); };
+    grid.appendChild(c);
+  }
+}
+function renderPerfGrid() {
+  perfCards('perfGrid', 'allPerfCnt', 'perfRepQ');
+  perfCards('homePerfGrid', 'homePerfCnt', 'homePerfQ');
+  truncateGrid('homePerfGrid', 'homePerfMore');
+}
+document.getElementById('perfRepQ').oninput = () => renderPerfGrid();
+document.getElementById('homePerfQ').oninput = () => renderPerfGrid();
+
+/* studio results — same card pattern; studios are single-valued per image;
+   counts ignore the studio filter itself */
+function renderStudioGrid() {
+  const grid = document.getElementById('stuGrid');
+  const src = sel.size ? pool.filter(it => sel.has(it.img)) : filtPool(false, false, true);
+  const cnt = new Map(), names = {};
+  for (const it of src) if (it.studio) {
+    const id = String(it.studio.id); names[id] = it.studio.name || '';
+    cnt.set(id, (cnt.get(id) || 0) + 1);
+  }
+  document.getElementById('allStuCnt').textContent = '· ' + cnt.size;
+  const q = document.getElementById('stuRepQ').value.trim().toLowerCase();
+  const rows = [...cnt.entries()].sort((a, b) => b[1] - a[1] || names[a[0]].localeCompare(names[b[0]]))
+    .filter(([id]) => !q || names[id].toLowerCase().includes(q));
+  grid.innerHTML = '';
+  if (!rows.length) {
+    grid.innerHTML = '<span style="color:#555;font-size:12px">' + (pool.length ? (q ? 'No Matching Studios' : 'No Studios In View') : 'Load A Pool') + '</span>';
+    return;
+  }
+  for (const [id, n] of rows) {
+    const c = document.createElement('div');
+    c.className = 'tcard stu' + (SFILTER.has(id) ? ' on' : '');
+    const av = document.createElement('img');
+    av.src = `/stud/${id}`;
+    av.loading = 'lazy';
+    av.onerror = () => {
+      const fb = document.createElement('div'); fb.className = 'tfb';
+      fb.textContent = (names[id] || '?')[0].toUpperCase();
+      av.replaceWith(fb);
+    };
+    c.appendChild(av);
+    const cb = document.createElement('div'); cb.className = 'tc'; cb.textContent = n; c.appendChild(cb);
+    const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = names[id]; c.appendChild(nm);
+    c.title = (SFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + names[id];
+    c.onclick = () => { SFILTER.has(id) ? SFILTER.delete(id) : SFILTER.add(id); renderGrid(); };
+    grid.appendChild(c);
+  }
+}
+document.getElementById('stuRepQ').oninput = () => renderStudioGrid();
+
+/* recently-added entities (Stash-wide, by created_at) — chips that toggle the
+   same filter sets as the card grids */
+const RECENT = { performers: [], studios: [], tags: [] };
+function recentChip(el, id, name, base, fset) {
+  const c = document.createElement('span');
+  c.className = 'pchip' + (fset.has(id) ? ' on' : '');
+  const av = document.createElement('img');
+  av.src = base + id;
+  av.onerror = () => {
+    const fb = document.createElement('i');
+    fb.className = 'pfb';
+    fb.textContent = (name || '?')[0].toUpperCase();
+    av.replaceWith(fb);
+  };
+  c.appendChild(av);
+  c.appendChild(document.createTextNode(name));
+  c.title = (fset.has(id) ? 'Remove ' : 'Filter Grid To ') + name;
+  c.onclick = () => { fset.has(id) ? fset.delete(id) : fset.add(id); renderGrid(); };
+  el.appendChild(c);
+}
+function renderRecentChips() {
+  const rows = [
+    ['perfRecent', RECENT.performers, '/perf/', PFILTER],
+    ['stuRecent', RECENT.studios, '/stud/', SFILTER]];
+  for (const [eid, items, base, fset] of rows) {
+    const el = document.getElementById(eid);
+    if (!el) continue;
+    el.innerHTML = '';
+    if (!items.length) { el.innerHTML = '<span style="color:#555;font-size:12px">—</span>'; continue; }
+    for (const x of items) recentChip(el, String(x.id), x.name, base, fset);
+  }
+}
+fetch('/bulk/recent').then(r => r.json()).then(d => {
+  RECENT.performers = d.performers || [];
+  RECENT.studios = d.studios || [];
+  RECENT.tags = d.tags || [];
+  renderRecentChips();
+}).catch(() => {});
 document.getElementById('pbMore').onclick = () => {
   const bar = document.getElementById('perfBar');
   bar.classList.toggle('exp');
@@ -1326,6 +1753,12 @@ async function pasteTags() {
 }
 
 /* ---------- init ---------- */
+const BUILD = '2025-01-b4';
+document.getElementById('buildTag').textContent = 'b4';
+console.log('BulkTagger build', BUILD);
+if (location.protocol === 'file:') {
+  document.getElementById('grid').innerHTML = '<h2 style="padding:30px;color:#e05555">Opened via file:// — serve it instead: http://127.0.0.1:8777/bulk</h2>';
+}
 fetch('/bulk/alltags').then(r => r.json()).then(d => {
   (d.tags || []).forEach(t => { tagNames[t.id] = t.name; tagParents[t.id] = t.parents || []; nameToTag[t.name] = t.id; });
   buildLabelRows();

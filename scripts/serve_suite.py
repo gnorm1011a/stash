@@ -695,7 +695,15 @@ def hash_groups(imgs, tol=10):
     groups = {}
     for x in range(len(ids)):
         groups.setdefault(find(x), []).append(ids[x])
-    return [g for g in groups.values() if len(g) > 1]
+    out = []
+    for g in groups.values():
+        if len(g) < 2:
+            continue
+        ix = [ids.index(i) for i in g]
+        coh = 1.0 - float(np.mean([dist[a, b] for a in ix for b in ix if a < b])) / 64
+        out.append({'imgs': g, 'coh': round(coh, 3)})
+    out.sort(key=lambda g: -g['coh'])  # tightest clusters first
+    return out
 
 
 def face_groups(imgs, tol=0.45):
@@ -731,9 +739,10 @@ def face_groups(imgs, tol=0.45):
     names = perf_names()
     out = {}
     for x, (img, v) in enumerate(pts):
-        out.setdefault(find(x), {'imgs': set(), 'vecs': []})
-        out[find(x)]['imgs'].add(img)
-        out[find(x)]['vecs'].append(v)
+        g = out.setdefault(find(x), {'imgs': set(), 'vecs': [], 'ix': []})
+        g['imgs'].add(img)
+        g['vecs'].append(v)
+        g['ix'].append(x)
     groups = []
     for g in out.values():
         if len(g['imgs']) < 2:
@@ -743,8 +752,11 @@ def face_groups(imgs, tol=0.45):
         bi = np.unravel_index(np.argmin(ds), ds.shape)
         sug = {'pid': pids[bi[1]], 'name': names.get(pids[bi[1]], '#' + pids[bi[1]]),
                'dist': float(ds[bi])} if ds[bi] < 0.55 else None
-        groups.append({'imgs': sorted(g['imgs'], key=int), 'faces': len(g['vecs']), 'sug': sug})
-    groups.sort(key=lambda g: -len(g['imgs']))
+        ix = g['ix']
+        coh = 1.0 - float(np.mean([dist[a, b] for a in ix for b in ix if a < b]))
+        groups.append({'imgs': sorted(g['imgs'], key=int), 'faces': len(g['vecs']),
+                       'sug': sug, 'coh': round(coh, 3)})
+    groups.sort(key=lambda g: -g['coh'])  # tightest face clusters first
     return groups
 
 
@@ -774,8 +786,15 @@ def clip_groups(imgs, tol=0.80):
     groups = {}
     for x in range(len(ids)):
         groups.setdefault(find(x), []).append(ids[x])
-    out = [g for g in groups.values() if len(g) > 1]
-    out.sort(key=len, reverse=True)
+    # sort by cohesion (mean internal similarity) — real sets first, chained blobs last
+    out = []
+    for g in groups.values():
+        if len(g) < 2:
+            continue
+        ix = [ids.index(i) for i in g]
+        s = float(np.mean([sim[a, b] for a in ix for b in ix if a < b]))
+        out.append({'imgs': g, 'coh': round(s, 3)})
+    out.sort(key=lambda g: g['coh'], reverse=True)
     return out
 
 
@@ -1004,7 +1023,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header('Content-Type', ctype)
         self.send_header('Content-Length', str(len(body)))
-        self.send_header('Cache-Control', 'no-cache, must-revalidate')
+        self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate')
         self.end_headers()
         if body:
             self.wfile.write(body)
@@ -1101,6 +1120,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, json.dumps({'stack': [], 'total': 0}).encode(), 'application/json')
         elif p == '/bulk/job':
             self._send(200, json.dumps(JOB).encode(), 'application/json')
+        elif p == '/bulk/recent':
+            try:
+                out = {}
+                d = gql('{ findPerformers(filter:{per_page:10, sort:"created_at", direction:DESC}) { performers { id name } } }')
+                out['performers'] = d['data']['findPerformers']['performers']
+                d = gql('{ findStudios(filter:{per_page:10, sort:"created_at", direction:DESC}) { studios { id name } } }')
+                out['studios'] = d['data']['findStudios']['studios']
+                d = gql('{ findTags(filter:{per_page:20, sort:"created_at", direction:DESC}) { tags { id name } } }')
+                out['tags'] = d['data']['findTags']['tags']
+                self._send(200, json.dumps(out).encode(), 'application/json')
+            except Exception as e:
+                self._send(200, json.dumps({'err': str(e)}).encode(), 'application/json')
         elif p == '/bulk/labels':
             self._send(200, json.dumps({'cats': CLIP_CATS, 'labels': CLIP_LABELS}).encode(), 'application/json')
         elif p == '/review/recent':
@@ -1123,6 +1154,8 @@ class Handler(BaseHTTPRequestHandler):
             self._proxy(f'{STASH}/performer/{p[6:]}/image')
         elif p.startswith('/stud/'):
             self._proxy(f'{STASH}/studio/{p[6:]}/image')
+        elif p.startswith('/tag/'):
+            self._proxy(f'{STASH}/tag/{p[5:]}/image')
         elif p.startswith('/compare/'):
             rel = p[len('/compare/'):] or 'comparison.html'
             f = (REIMAGING_DIR / rel)
@@ -1176,7 +1209,7 @@ class Handler(BaseHTTPRequestHandler):
                     elif kind == 'face':
                         cached = _load_json(FVEC_PATH, {})
                         miss = [i for i in imgs if i not in cached]
-                        out = {'groups': face_groups(imgs), 'uncached': len(miss)}
+                        out = {'groups': face_groups(imgs, float(body.get('tol') or 0.45)), 'uncached': len(miss)}
                     elif kind == 'clip':
                         cached = _load_json(CVEC_PATH, {})
                         miss = [i for i in imgs if i not in cached]
