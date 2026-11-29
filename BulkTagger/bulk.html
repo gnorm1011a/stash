@@ -25,10 +25,16 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 
 /* main */
 .main { flex: 1; display: flex; min-height: 0; position: relative; }
-.side { width: 200px; flex-shrink: 0; border-right: 1px solid #3a3a3a; background: #1c1c1c; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
-.side input, .side select { width: 100%; }
-.side .plbl { font-size: 10px; letter-spacing: .08em; color: #666; text-transform: uppercase; margin-top: 4px; }
-.side .pickres { width: 100%; }
+#srcBtn { cursor: pointer; font-size: 19px; color: #8fb8f0; padding: 0 4px; user-select: none; line-height: 1; }
+#srcBtn:hover { color: #bcd4f7; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 60; display: none; align-items: flex-start; justify-content: center; }
+.modal.open { display: flex; }
+.mbox { background: #1c1c1c; border: 1px solid #3a3a3a; border-radius: 8px; padding: 16px 14px 14px; width: 300px; margin-top: 11vh; display: flex; flex-direction: column; gap: 7px; position: relative; box-shadow: 0 10px 34px rgba(0,0,0,.7); }
+.mbox input, .mbox select { width: 100%; box-sizing: border-box; }
+.mbox .plbl { font-size: 10px; letter-spacing: .08em; color: #666; text-transform: uppercase; margin-top: 4px; }
+.mbox .pickres { width: 100%; }
+.mx { position: absolute; top: 8px; right: 11px; cursor: pointer; color: #888; font-size: 14px; line-height: 1; }
+.mx:hover { color: #fff; }
 .gcol { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
 /* inspector drawer — slides in from the left edge of the grid column */
 #insp { position: absolute; top: 0; left: 0; bottom: 0; width: 420px; background: #1c1c1c; border-right: 1px solid #3a3a3a; z-index: 20; padding: 10px; transform: translateX(-102%); transition: transform .18s ease; box-shadow: 8px 0 18px #0007; display: flex; flex-direction: column; overflow: hidden; }
@@ -76,20 +82,25 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .th:hover { border-color: #555; }
 .th.sel { border-color: #5588e0; }
-.th .badges { position: absolute; bottom: 3px; right: 3px; display: flex; gap: 3px; }
-.th .bd { background: #000c; border-radius: 3px; font-size: 10px; padding: 0 4px; color: #ccc; }
+.th .badges { position: absolute; bottom: 0; right: 0; display: flex; gap: 3px; }
+.th .bd { background: #000a; border-radius: 3px 3px 0 0; font-size: 10px; padding: 0 4px; color: #ccc; }
 .th .bd.p { color: #8fd08f; }
 .th .bd.s { color: #8fb8f0; }
 .th .bd.r { color: #f0c040; }
 .th .bd.rec { color: #e0a050; }
-.th .gmk { position: absolute; top: 0; left: 1px; display: flex; align-items: center; gap: 5px; color: #333; font-size: 11px; font-weight: 700; background: #ffffffb3; border: 1px solid #777; border-radius: 3px; padding: 1px 6px; cursor: pointer; z-index: 3; }
+.th .sbd { position: absolute; top: 0; right: 0; background: #000a; border-radius: 0 0 0 4px; font-size: 10px; padding: 0 4px; color: #8fb8f0; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; z-index: 3; }
+#grid.nostu .th .sbd { display: none; }
+.th .eye { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); background: #000a; border-radius: 3px 3px 0 0; font-size: 11px; padding: 0 5px; color: #ddd; cursor: pointer; z-index: 5; opacity: 0; transition: opacity .15s; }
+.th:hover .eye { opacity: 1; }
+.th .eye:hover { color: #fff; background: #000; }
+.th .gmk { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 5px; color: #ddd; font-size: 11px; font-weight: 700; background: #000a; border: 1px solid #555; border-radius: 0 0 4px 0; padding: 1px 6px; cursor: pointer; z-index: 3; }
 .th .gmk:hover { border-color: #5588e0; }
-.th .gmk .gi { color: #555; border-left: 1px solid #999; padding-left: 5px; }
+.th .gmk .gi { color: #bbb; border-left: 1px solid #666; padding-left: 5px; }
 .th .gmk .gi:hover { color: #5588e0; }
 .th .gmk .gi.on { color: #5588e0; }
 .th.sel::after { content: ''; position: absolute; inset: 0; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.7), inset 0 0 0 1px rgba(0,0,0,.35); border-radius: 5px; z-index: 4; pointer-events: none; }
-.th .pbadges { position: absolute; bottom: 1px; left: 1px; display: flex; gap: 3px; z-index: 3; }
-.th .pfbd { background: #000c; border-radius: 3px; font-size: 10px; padding: 0 4px; color: #8fd08f; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.th .pbadges { position: absolute; bottom: 0; left: 0; display: flex; gap: 3px; z-index: 3; }
+.th .pfbd { background: #000a; border-radius: 3px 3px 0 0; font-size: 10px; padding: 0 4px; color: #8fd08f; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #ptip { position: fixed; z-index: 300; display: none; background: #161616; border: 1px solid #3a5a3a; border-radius: 8px; padding: 8px; box-shadow: 0 4px 20px #000c; min-width: 186px; }
 #ptip .ptp { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 5px 2px; }
 #ptip .ptp + .ptp { border-top: 1px solid #262626; }
@@ -109,7 +120,8 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .gsug .gd { color: #988; }
 
 /* palette */
-.pal { width: 320px; border-left: 1px solid #3a3a3a; background: #1c1c1c; overflow-y: auto; padding: 0 10px 10px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
+.pal { width: 320px; border-right: 1px solid #3a3a3a; background: #1c1c1c; overflow-y: auto; padding: 0 10px 10px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
+.pal-r { border-right: none; border-left: 1px solid #3a3a3a; }
 .ptabs { display: flex; gap: 2px; margin: 0 -10px; padding: 4px 10px 0; border-bottom: 1px solid #3a3a3a; position: sticky; top: 0; background: #1c1c1c; z-index: 5; }
 .ptab { padding: 6px 14px; font-size: 12px; color: #888; cursor: pointer; border-bottom: 2px solid transparent; user-select: none; }
 .ptab:hover { color: #ccc; }
@@ -121,7 +133,7 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .hsec:first-child { margin-top: 0; }
 .hmore { font-size: 11px; color: #8fb8f0; cursor: pointer; text-align: center; padding: 1px; display: none; user-select: none; }
 .hmore:hover { color: #bcd4ff; }
-#tagGrid, #perfGrid, #stuGrid, #homePerfGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#tagGrid, #perfGrid, #stuGrid, #homePerfGrid, #rTagGrid, #rPerfGrid, #rStuGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .pchip .pfb { width: 22px; height: 22px; border-radius: 50%; background: #3a4a5a; color: #cde; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 11px; font-weight: 700; flex-shrink: 0; }
 .tcard.pav img { height: 120px; object-position: top; }
 .tcard.stu img { object-fit: contain; background: #2e2e2e; padding: 4px; box-sizing: border-box; }
@@ -134,6 +146,12 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .tfb { width: 100%; height: 90px; background: #333; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; color: #777; }
 .tcard.pav .tfb { height: 120px; }
 .tcard.stu .tfb { padding: 4px; box-sizing: border-box; }
+/* left-panel grids — horizontal cards: thumb left, name right */
+#tagGrid .tcard, #perfGrid .tcard, #homePerfGrid .tcard { display: flex; align-items: center; height: 44px; }
+#tagGrid .tcard img, #perfGrid .tcard img, #homePerfGrid .tcard img,
+#tagGrid .tfb, #perfGrid .tfb, #homePerfGrid .tfb { width: 38px; height: 42px; flex-shrink: 0; }
+#tagGrid .tfb, #perfGrid .tfb, #homePerfGrid .tfb { font-size: 14px; }
+#tagGrid .tn, #perfGrid .tn, #homePerfGrid .tn { flex: 1; min-width: 0; text-align: left; padding: 3px 20px 3px 6px; }
 .psec { border-top: 1px solid #2e2e2e; padding-top: 8px; }
 .psec .plbl { font-size: 10px; letter-spacing: .08em; color: #666; margin-bottom: 5px; text-transform: uppercase; }
 .prow { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
@@ -181,11 +199,14 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 </style></head><body>
 
 <div class="top">
-  <span class="ttl">Bulk Tagger <span id="buildTag" style="font-size:9px;color:#555;vertical-align:middle"></span></span>
+  <span class="ttl">Bulk Tagger</span>
+  <span id="srcBtn" title="Pool Source">&#8857;</span>
 </div>
 
-<div class="main">
-  <div class="side">
+
+  <div class="modal" id="srcModal">
+    <div class="mbox">
+      <span class="mx" id="srcModalX" title="Close">&#10005;</span>
     <div class="plbl">pool source</div>
     <select id="srcSel">
       <option value="gallery" selected>Gallery…</option>
@@ -207,58 +228,10 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
     <div class="cnt" id="poolCnt"></div>
     <div class="plbl" id="recLbl" style="display:none">recents</div>
     <div id="recentPools" style="display:flex;flex-direction:column;gap:4px"></div>
-  </div>
-  <div class="gcol">
-    <div class="gtools">
-      <span class="cnt">Group</span>
-      <select id="grpSel">
-        <option value="seq">Sequence</option>
-        <option value="dir">Directory</option>
-        <option value="gal">Gallery</option>
-        <option value="similar">Similar (PHash)</option>
-        <option value="faces">Faces</option>
-        <option value="clip">Semantic (CLIP)</option>
-        <option value="none">None</option>
-      </select>
-      <span class="fchip" id="fNop">No Performer</span>
-      <span class="fchip" id="fNos">No Studio</span>
-      <span class="fchip" id="fNot">Untagged</span>
-      <span class="fchip on" id="fBand" title="Show/Hide Cluster Highlighting">◈ Bands</span>
-      <span class="fchip on" id="isoChip" style="display:none;border-color:#8fb8f0;color:#8fb8f0" title="Clear Cluster Isolation">◎ Isolated ×</span>
-      <span id="zoomWrap" title="Thumbnail Size" style="display:flex;align-items:center;gap:5px;margin-left:10px">
-        <span style="font-size:11px;color:#666;line-height:1">⬤</span>
-        <input type="range" id="gridSize" min="0" max="8" step="1" value="4" style="width:110px;accent-color:#5588e0">
-        <span style="font-size:15px;color:#999;line-height:1">⬤</span>
-      </span>
-      <span id="tolWrap" title="Match Sensitivity — how similar images must be to cluster" style="display:none;align-items:center;gap:5px;margin-left:10px">
-        <span class="cnt">Strict</span>
-        <input type="range" id="tolSl" min="0" max="100" step="1" style="width:90px;accent-color:#5588e0">
-        <span class="cnt">Loose</span>
-        <span class="cnt" id="tolVal" style="min-width:44px"></span>
-      </span>
-      <div class="pickwrap" id="exclwrap">
-        <input id="exclQ" placeholder="− Exclude…" autocomplete="off" style="width:130px">
-        <div class="pickres" id="exclres"></div>
-      </div>
-      <span id="exclChips" style="display:flex;gap:4px;flex-wrap:wrap"></span>
-      <span style="flex:1"></span>
-      <span class="cnt" id="selCnt">0 Selected</span>
-      <button class="btn" id="selAll">All</button>
-      <button class="btn" id="selNone">None</button>
-      <button class="btn" id="selInv">Invert</button>
     </div>
-    <div id="procBar" style="display:none"></div>
-    <div id="perfBar" style="display:none">
-      <div class="pbchips" id="pbChips"></div>
-      <div class="pbmore" id="pbMore">Show More ▾</div>
-    </div>
-    <div class="grid" id="grid"><h2 style="padding:30px;color:#666">Load a pool to begin.</h2></div>
   </div>
-  <div id="insp" style="display:none">
-    <span id="inspBack" title="Back">✕</span>
-    <div id="inspBody"></div>
-    <div id="inspHandle"></div>
-  </div>
+
+<div class="main">
   <div class="pal">
     <div class="ptabs">
       <span class="ptab on" id="tabHome">Home</span>
@@ -279,15 +252,11 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
       <div class="hmore" id="homeTagMore">Show More ▾</div>
     </div>
     <div class="ppane" id="panePerfs" style="display:none">
-      <div class="plbl">recently added</div>
-      <div class="chips" id="perfRecent"></div>
       <div class="plbl">all <span class="cnt" id="allPerfCnt"></span></div>
       <input id="perfRepQ" placeholder="Filter Performers…" autocomplete="off">
       <div id="perfGrid"></div>
     </div>
     <div class="ppane" id="paneStudios" style="display:none">
-      <div class="plbl">recently added</div>
-      <div class="chips" id="stuRecent"></div>
       <div class="plbl">all <span class="cnt" id="allStuCnt"></span></div>
       <input id="stuRepQ" placeholder="Filter Studios…" autocomplete="off">
       <div id="stuGrid"></div>
@@ -322,6 +291,86 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
     </div>
     <div class="applyinfo" id="applyInfo"></div>
     </div>
+  </div>
+  <div class="gcol">
+    <div class="gtools">
+      <span class="cnt">Group</span>
+      <select id="grpSel">
+        <option value="seq">Sequence</option>
+        <option value="dir">Directory</option>
+        <option value="gal">Gallery</option>
+        <option value="similar">Similar (PHash)</option>
+        <option value="faces">Faces</option>
+        <option value="clip">Semantic (CLIP)</option>
+        <option value="none">None</option>
+      </select>
+      <span class="fchip" id="fNop">No Performer</span>
+      <span class="fchip" id="fNos">No Studio</span>
+      <span class="fchip" id="fNot">Untagged</span>
+      <span class="fchip on" id="fBand" title="Show/Hide Cluster Highlighting">◈ Bands</span>
+      <span class="fchip on" id="isoChip" style="display:none;border-color:#8fb8f0;color:#8fb8f0" title="Clear Cluster Isolation">◎ Isolated ×</span>
+      <span class="fchip on" id="fStu" title="Show/Hide Studio Name">Studio</span>
+      <span id="zoomWrap" title="Thumbnail Size" style="display:flex;align-items:center;gap:5px;margin-left:10px">
+        <span style="font-size:11px;color:#666;line-height:1">⬤</span>
+        <input type="range" id="gridSize" min="0" max="8" step="1" value="4" style="width:110px;accent-color:#5588e0">
+        <span style="font-size:15px;color:#999;line-height:1">⬤</span>
+      </span>
+      <span id="tolWrap" title="Match Sensitivity — how similar images must be to cluster" style="display:none;align-items:center;gap:5px;margin-left:10px">
+        <span class="cnt">Strict</span>
+        <input type="range" id="tolSl" min="0" max="100" step="1" style="width:90px;accent-color:#5588e0">
+        <span class="cnt">Loose</span>
+        <span class="cnt" id="tolVal" style="min-width:44px"></span>
+      </span>
+      <div class="pickwrap" id="exclwrap">
+        <input id="exclQ" placeholder="− Exclude…" autocomplete="off" style="width:130px">
+        <div class="pickres" id="exclres"></div>
+      </div>
+      <span id="exclChips" style="display:flex;gap:4px;flex-wrap:wrap"></span>
+      <span style="flex:1"></span>
+      <span class="cnt" id="selCnt">0 Selected</span>
+      <button class="btn" id="selAll">All</button>
+      <button class="btn" id="selNone">None</button>
+      <button class="btn" id="selInv">Invert</button>
+    </div>
+    <div id="procBar" style="display:none"></div>
+    <div id="perfBar" style="display:none">
+      <div class="pbchips" id="pbChips"></div>
+      <div class="pbmore" id="pbMore">Show More ▾</div>
+    </div>
+    <div class="grid" id="grid"><h2 style="padding:30px;color:#666">Load a pool to begin.</h2></div>
+  </div>
+  <div class="pal pal-r" id="palR">
+    <div class="ptabs">
+      <span class="ptab on" id="rTabPerfs">Performers</span>
+      <span class="ptab" id="rTabTags">Tags</span>
+      <span class="ptab" id="rTabStudios">Studios</span>
+    </div>
+    <div class="ppane" id="rPanePerfs">
+      <div class="plbl">recently added</div>
+      <div class="chips" id="rPerfRecent"></div>
+      <div class="plbl">all <span class="cnt" id="rAllPerfCnt"></span></div>
+      <input id="rPerfQ" placeholder="Filter Performers…" autocomplete="off">
+      <div id="rPerfGrid"></div>
+    </div>
+    <div class="ppane" id="rPaneTags" style="display:none">
+      <div class="plbl">recent tags</div>
+      <div class="chips" id="rTagRecent"></div>
+      <div class="plbl">all <span class="cnt" id="rAllTagCnt"></span></div>
+      <input id="rTagQ" placeholder="Filter Tags…" autocomplete="off">
+      <div id="rTagGrid"></div>
+    </div>
+    <div class="ppane" id="rPaneStudios" style="display:none">
+      <div class="plbl">recently added</div>
+      <div class="chips" id="rStuRecent"></div>
+      <div class="plbl">all <span class="cnt" id="rAllStuCnt"></span></div>
+      <input id="rStuQ" placeholder="Filter Studios…" autocomplete="off">
+      <div id="rStuGrid"></div>
+    </div>
+  </div>
+  <div id="insp" style="display:none">
+    <span id="inspBack" title="Back">✕</span>
+    <div id="inspBody"></div>
+    <div id="inspHandle"></div>
   </div>
 </div>
 
@@ -499,6 +548,11 @@ const srcWatch = setInterval(() => {
 }, 100);
 setTimeout(() => clearInterval(srcWatch), 4000);
 document.addEventListener('click', e => { if (!e.target.closest('.pickwrap')) { pickres.className='pickres'; exclres.className='pickres'; } });
+const srcModal = document.getElementById('srcModal');
+document.getElementById('srcBtn').onclick = () => srcModal.classList.add('open');
+document.getElementById('srcModalX').onclick = () => srcModal.classList.remove('open');
+srcModal.onclick = e => { if (e.target === srcModal) srcModal.classList.remove('open'); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') srcModal.classList.remove('open'); });
 
 const SRC_LABELS = {queue: 'Review Queue', ids: 'Image Ids', missing_perf: 'Missing Performer',
   missing_studio: 'Missing Studio', missing_tag: 'Missing Tag', gallery: 'Gallery',
@@ -507,6 +561,7 @@ async function loadPool(spec, label, record = true) {
   flash('Loading…');
   const d = await api('/bulk/pool', spec);
   if (!d || d.error || d.err) { flash('Load Failed: ' + ((d && (d.error || d.err)) || 'No Response'), 'err'); return; }
+  srcModal.classList.remove('open');
   pool = d.items || [];
   byImg = Object.fromEntries(pool.map(it => [it.img, it]));
   pool.forEach(it => it.perfs.forEach(p => PIDNAMES[String(p.pid)] = p.name));
@@ -801,7 +856,7 @@ async function renderGrid() {
   const g = document.getElementById('grid');
   document.getElementById('isoChip').style.display = ISO ? '' : 'none';
   syncTolUI();
-  for (const fn of [renderPerfBar, renderTagReport, renderPerfGrid, renderStudioGrid, renderRecentChips]) {
+  for (const fn of [renderPerfBar, renderTagReport, renderPerfGrid, renderStudioGrid, renderRecentChips, renderRightPanel]) {
     try { fn(); } catch (e) { console.error('render fail:', fn.name, e); }
   }
   const items = filtPool();
@@ -918,7 +973,13 @@ function thumbEl(e0) {
   t.dataset.gi = e0.gi;
   t.style.setProperty('--gc', gcolor(e0.gi));
   t.innerHTML = `<img loading="lazy" src="/thumb/${it.img}" onerror="if(this.dataset.i){this.src='/img/'+this.dataset.i;this.dataset.i=''}else{this.onerror=null}" data-i="${it.img}">
-    <div class="pbadges"></div><div class="badges"></div>`;
+    <div class="pbadges"></div><div class="badges"></div><div class="sbd"></div>`;
+  const eye = document.createElement('span');
+  eye.className = 'eye';
+  eye.textContent = '👁';
+  eye.title = 'Inspect';
+  eye.onclick = ev => { ev.stopPropagation(); inspect(it.img); };
+  t.appendChild(eye);
   updBadges(t, it);
   if (e0.start && multi) {
     const grp = GMAP[e0.gi];
@@ -944,7 +1005,6 @@ function thumbEl(e0) {
       sel.has(it.img) ? sel.delete(it.img) : sel.add(it.img);
     }
     lastIdx = i0;
-    inspect(it.img);
     document.querySelectorAll('.th').forEach((th, i) => th.classList.toggle('sel', sel.has(order[i])));
     updSelCnt(); refreshStates();
   };
@@ -963,7 +1023,10 @@ function updBadges(t, it) {
     fb.textContent = '👤' + it.perfs.length;
     pb.appendChild(fb);
   }
-  if (it.studio) b.insertAdjacentHTML('beforeend', `<span class="bd s" title="Studio: ${it.studio.name}">🏢</span>`);
+  const sb = t.querySelector('.sbd');
+  sb.textContent = it.studio ? it.studio.name : '';
+  sb.style.display = it.studio ? '' : 'none';
+  sb.title = it.studio ? 'Studio: ' + it.studio.name : '';
   if (it.rating) b.insertAdjacentHTML('beforeend', `<span class="bd r" title="Rating ${it.rating / 20}/5">★${it.rating / 20}</span>`);
   if (!it.tids.length) b.insertAdjacentHTML('beforeend', `<span class="bd rec" title="No Tags">∅</span>`);
 }
@@ -1024,7 +1087,7 @@ ptip.addEventListener('mouseleave', () => { ptip.style.display = 'none'; });
 function updSelCnt() {
   document.getElementById('selCnt').textContent = sel.size + ' Selected';
   document.getElementById('applyInfo').textContent = sel.size ? `Actions Apply To ${sel.size} Image${sel.size > 1 ? 's' : ''}` : 'Select Images To Act On';
-  for (const fn of [renderPerfBar, renderTagReport, renderPerfGrid, renderStudioGrid, renderRecentChips]) {
+  for (const fn of [renderPerfBar, renderTagReport, renderPerfGrid, renderStudioGrid, renderRecentChips, renderRightPanel]) {
     try { fn(); } catch (e) { console.error('render fail:', fn.name, e); }
   }
 }
@@ -1086,6 +1149,18 @@ document.getElementById('tabPerfs').onclick = () => showTab('perfs');
 document.getElementById('tabTags').onclick = () => showTab('tags');
 document.getElementById('tabStudios').onclick = () => showTab('studios');
 
+/* right-panel tabs — own state, independent of the left tabs */
+function showRTab(t) {
+  for (const k of ['perfs', 'tags', 'studios']) {
+    const cap = k[0].toUpperCase() + k.slice(1);
+    document.getElementById('rTab' + cap).classList.toggle('on', t === k);
+    document.getElementById('rPane' + cap).style.display = t === k ? 'flex' : 'none';
+  }
+}
+document.getElementById('rTabPerfs').onclick = () => showRTab('perfs');
+document.getElementById('rTabTags').onclick = () => showRTab('tags');
+document.getElementById('rTabStudios').onclick = () => showRTab('studios');
+
 /* home grids truncate to 3 rows; per-grid expand state survives re-renders.
    re-measures on image load events (captured — load doesn't bubble) so a clamp
    taken while images were still in flight corrects itself once they arrive */
@@ -1096,14 +1171,19 @@ function truncateGrid(gridId, moreId) {
                                               // collapses its auto rows to ~0; wrapper clips instead
   requestAnimationFrame(() => {
     const kids = grid.children;
-    const over = kids.length > 9;
+    if (!kids.length) { wrap.style.maxHeight = ''; wrap.style.overflow = ''; more.style.display = 'none'; return; }
+    const top = kids[0].offsetTop;
+    let cols = 1;
+    while (cols < kids.length && kids[cols].offsetTop === top) cols++;
+    const lim = 3 * cols; // clamp to 3 rows at whatever column count the grid has
+    const over = kids.length > lim;
     if (!over) { wrap.style.maxHeight = ''; wrap.style.overflow = ''; more.style.display = 'none'; return; }
     if (EXPAND[gridId]) {
       wrap.style.maxHeight = ''; wrap.style.overflow = '';
       more.textContent = 'Show Less ▴'; more.style.display = ''; return;
     }
-    const h = kids[9].offsetTop - kids[0].offsetTop;
-    if (h > 60 && kids[9].offsetTop) {
+    const h = kids[lim].offsetTop - top;
+    if (h > 60) {
       wrap.style.maxHeight = h + 'px';
       wrap.style.overflow = 'hidden';
     }
@@ -1290,7 +1370,74 @@ fetch('/bulk/recent').then(r => r.json()).then(d => {
   RECENT.studios = d.studios || [];
   RECENT.tags = d.tags || [];
   renderRecentChips();
+  renderRightPanel();
 }).catch(() => {});
+
+/* right panel — tagger lists: recently-added entities + every entity in the
+   current view (selection-aware, like the left report lists). card/chip clicks
+   are no-ops for now — they'll assign rather than filter */
+function rCards(gridId, cntId, qId, cnt, names, base, cls) {
+  const grid = document.getElementById(gridId);
+  document.getElementById(cntId).textContent = '· ' + cnt.size;
+  const q = document.getElementById(qId).value.trim().toLowerCase();
+  const rows = [...cnt.entries()].sort((a, b) => b[1] - a[1] || names[a[0]].localeCompare(names[b[0]]))
+    .filter(([id]) => !q || (names[id] || '').toLowerCase().includes(q));
+  grid.innerHTML = '';
+  if (!rows.length) {
+    grid.innerHTML = '<span style="color:#555;font-size:12px">' + (pool.length ? (q ? 'No Matches' : 'None In View') : 'Load A Pool') + '</span>';
+    return;
+  }
+  for (const [id, n] of rows) {
+    const c = document.createElement('div');
+    c.className = 'tcard' + (cls ? ' ' + cls : '');
+    const av = document.createElement('img');
+    av.src = base + id;
+    av.loading = 'lazy';
+    av.onerror = () => {
+      const fb = document.createElement('div'); fb.className = 'tfb';
+      fb.textContent = (names[id] || '?')[0].toUpperCase();
+      av.replaceWith(fb);
+    };
+    c.appendChild(av);
+    const cb = document.createElement('div'); cb.className = 'tc'; cb.textContent = n; c.appendChild(cb);
+    const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = names[id]; c.appendChild(nm);
+    grid.appendChild(c);
+  }
+}
+function renderRightPanel() {
+  const src = pool; // tagger stays constant — selection/filtering is the left panel's job
+  const pc = new Map(), pn = {}, tc = new Map(), tn = {}, sc = new Map(), sn = {};
+  for (const it of src) {
+    for (const p of it.perfs) { const id = String(p.pid); pn[id] = p.name || ''; pc.set(id, (pc.get(id) || 0) + 1); }
+    for (const t of it.tids) { const id = String(t); tn[id] = tagNames[id] || '#' + id; tc.set(id, (tc.get(id) || 0) + 1); }
+    if (it.studio) { const id = String(it.studio.id); sn[id] = it.studio.name || ''; sc.set(id, (sc.get(id) || 0) + 1); }
+  }
+  rCards('rPerfGrid', 'rAllPerfCnt', 'rPerfQ', pc, pn, '/perf/', 'pav');
+  rCards('rTagGrid', 'rAllTagCnt', 'rTagQ', tc, tn, '/tag/', '');
+  rCards('rStuGrid', 'rAllStuCnt', 'rStuQ', sc, sn, '/stud/', 'stu');
+  for (const [eid, items, base] of [['rPerfRecent', RECENT.performers, '/perf/'], ['rTagRecent', RECENT.tags, '/tag/'], ['rStuRecent', RECENT.studios, '/stud/']]) {
+    const el = document.getElementById(eid);
+    el.innerHTML = '';
+    if (!items.length) { el.innerHTML = '<span style="color:#555;font-size:12px">—</span>'; continue; }
+    for (const x of items) {
+      const c = document.createElement('span');
+      c.className = 'pchip';
+      const av = document.createElement('img');
+      av.src = base + x.id;
+      av.onerror = () => {
+        const fb = document.createElement('i'); fb.className = 'pfb';
+        fb.textContent = (x.name || '?')[0].toUpperCase();
+        av.replaceWith(fb);
+      };
+      c.appendChild(av);
+      c.appendChild(document.createTextNode(x.name || ('#' + x.id)));
+      el.appendChild(c);
+    }
+  }
+}
+document.getElementById('rPerfQ').oninput = () => renderRightPanel();
+document.getElementById('rTagQ').oninput = () => renderRightPanel();
+document.getElementById('rStuQ').oninput = () => renderRightPanel();
 document.getElementById('pbMore').onclick = () => {
   const bar = document.getElementById('perfBar');
   bar.classList.toggle('exp');
@@ -1362,6 +1509,15 @@ document.getElementById('fBand').onclick = e => {
 if (localStorage.getItem('bulkBands') === '0') {
   document.getElementById('grid').classList.add('flat');
   document.getElementById('fBand').classList.remove('on');
+}
+document.getElementById('fStu').onclick = e => {
+  const nostu = document.getElementById('grid').classList.toggle('nostu');
+  e.target.classList.toggle('on', !nostu);
+  localStorage.setItem('bulkStu', nostu ? '0' : '1');
+};
+if (localStorage.getItem('bulkStu') === '0') {
+  document.getElementById('grid').classList.add('nostu');
+  document.getElementById('fStu').classList.remove('on');
 }
 
 /* ---------- grid size slider (xxs/xs/s/m/l/xl/xxl) ---------- */
@@ -1753,9 +1909,7 @@ async function pasteTags() {
 }
 
 /* ---------- init ---------- */
-const BUILD = '2025-01-b4';
-document.getElementById('buildTag').textContent = 'b4';
-console.log('BulkTagger build', BUILD);
+
 if (location.protocol === 'file:') {
   document.getElementById('grid').innerHTML = '<h2 style="padding:30px;color:#e05555">Opened via file:// — serve it instead: http://127.0.0.1:8777/bulk</h2>';
 }
