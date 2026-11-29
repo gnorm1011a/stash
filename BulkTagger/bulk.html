@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Bulk Tagger</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { background: #161616; color: #e0e0e0; font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 13px; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+a { color: #8888ff; text-decoration: none; }
+.btn { background: #3a3a3a; border: 1px solid #4a4a4a; color: #e0e0e0; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 13px; }
+.btn:hover { background: #4a4a4a; }
+input, select { background: #1a1a1a; border: 1px solid #4a4a4a; color: #e0e0e0; padding: 6px 9px; border-radius: 5px; font-size: 13px; }
+input:focus, select:focus { outline: none; border-color: #5588e0; }
+
+/* topbar */
+.top { display: flex; align-items: center; gap: 8px; padding: 7px 14px; background: #1f1f1f; border-bottom: 1px solid #3a3a3a; flex-wrap: wrap; }
+.top .ttl { font-size: 15px; font-weight: 600; margin-right: 4px; }
+.top .sep { width: 1px; height: 20px; background: #3a3a3a; margin: 0 4px; }
+.top .cnt { color: #888; font-size: 12px; }
+.pickwrap { position: relative; }
+.pickres { position: absolute; top: 32px; left: 0; width: 260px; max-height: 300px; overflow-y: auto; background: #222; border: 1px solid #4a4a4a; border-radius: 6px; z-index: 30; display: none; }
+.pickres.open { display: block; }
+.rrow { display: flex; align-items: center; gap: 8px; padding: 5px 8px; cursor: pointer; }
+.rrow:hover { background: #333; }
+.rrow img { width: 26px; height: 26px; border-radius: 3px; object-fit: cover; }
+.fchip { padding: 4px 10px; border-radius: 20px; border: 1px solid #4a4a4a; background: #2a2a2a; cursor: pointer; font-size: 12px; color: #aaa; }
+.fchip.on { border-color: #5588e0; color: #cfe0ff; background: #22304a; }
+
+/* main */
+.main { flex: 1; display: flex; min-height: 0; }
+.side { width: 200px; flex-shrink: 0; border-right: 1px solid #3a3a3a; background: #1c1c1c; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
+.side input, .side select { width: 100%; }
+.side .plbl { font-size: 10px; letter-spacing: .08em; color: #666; text-transform: uppercase; margin-top: 4px; }
+.side .pickres { width: 100%; }
+.gcol { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.gtools { display: flex; align-items: center; gap: 7px; padding: 6px 10px; background: #1f1f1f; border-bottom: 1px solid #3a3a3a; flex-wrap: wrap; }
+.gtools .cnt { color: #888; font-size: 12px; }
+.grid { flex: 1; overflow-y: auto; padding: 10px; }
+.gth { display: flex; flex-wrap: wrap; gap: 2px 6px; padding: 4px; position: relative; }
+#perfBar { padding: 10px 6px 8px; border-bottom: 1px solid #2a2a2a; }
+#procBar { padding: 5px 8px; border-bottom: 1px solid #2a2a2a; flex-direction: column; gap: 5px; }
+.procrow { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #aaa; }
+.procrow .pname { color: #8fb8f0; min-width: 90px; }
+.procrow .ptrack { flex: 1; height: 6px; background: #2a2a2a; border-radius: 3px; overflow: hidden; }
+.procrow .pfill { display: block; height: 100%; width: 0%; background: #5588e0; border-radius: 3px; transition: width .3s; }
+.procrow.err .pfill { background: #c05050; }
+.procrow.ok .pfill { background: #3ac46d; }
+.procrow .pstat { min-width: 110px; text-align: right; color: #888; }
+.procrow .px { cursor: pointer; color: #777; padding: 0 5px; font-size: 13px; }
+.procrow .px:hover { color: #f66; }
+.pbchips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-height: 56px; overflow: hidden; }
+#perfBar.exp .pbchips { max-height: 150px; overflow-y: auto; }
+.pchip { display: inline-flex; align-items: center; gap: 6px; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 14px; padding: 1px 9px 1px 1px; cursor: pointer; font-size: 12px; white-space: nowrap; user-select: none; color: #ddd; }
+.pchip:hover { border-color: #6a6a6a; }
+.pchip.on { border-color: #3ac46d; background: #223a2a; color: #d0f0d0; }
+.pchip img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; background: #333; }
+.pchip b { color: #8a8; font-weight: 600; margin-left: 2px; }
+.pchip.on b { color: #bfe8bf; }
+.pbmore { display: none; font-size: 10px; color: #5588e0; cursor: pointer; padding: 3px 2px 1px; }
+.pbmore:hover { text-decoration: underline; }
+.gsep { width: 10px; flex-shrink: 0; }
+.gbg { position: absolute; z-index: 0; pointer-events: none; border-radius: 5px; }
+.th.gmem { background: transparent; border-left: none; border-right: none; }
+.th.gmem img { position: absolute; top: 3px; bottom: 3px; left: 0; width: 100%; height: calc(100% - 6px); }
+.th.gmem.gsegL img { left: 4px; width: calc(100% - 4px); }
+.th.gmem.gsegR img { width: calc(100% - 4px); }
+.th.gmem.gsegL.gsegR img { left: 4px; width: calc(100% - 8px); }
+#grid.flat .gbg { display: none; }
+#grid.flat .th.gmem img { position: static; width: 100%; height: 100%; top: auto; bottom: auto; }
+.th { width: var(--tw, 120px); height: var(--th, 150px); border-radius: 5px; overflow: hidden; position: relative; cursor: pointer; border: 2px solid transparent; flex-shrink: 0; background: #222; z-index: 1; }
+.th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.th:hover { border-color: #555; }
+.th.sel { border-color: #5588e0; }
+.th .badges { position: absolute; bottom: 3px; right: 3px; display: flex; gap: 3px; }
+.th .bd { background: #000c; border-radius: 3px; font-size: 10px; padding: 0 4px; color: #ccc; }
+.th .bd.p { color: #8fd08f; }
+.th .bd.s { color: #8fb8f0; }
+.th .bd.r { color: #f0c040; }
+.th .bd.rec { color: #e0a050; }
+.th .gmk { position: absolute; top: 0; left: 1px; display: flex; align-items: center; gap: 5px; color: #333; font-size: 11px; font-weight: 700; background: #ffffffb3; border: 1px solid #777; border-radius: 3px; padding: 1px 6px; cursor: pointer; z-index: 3; }
+.th .gmk:hover { border-color: #5588e0; }
+.th .gmk .gi { color: #555; border-left: 1px solid #999; padding-left: 5px; }
+.th .gmk .gi:hover { color: #5588e0; }
+.th .gmk .gi.on { color: #5588e0; }
+.th.sel::after { content: ''; position: absolute; inset: 0; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.7), inset 0 0 0 1px rgba(0,0,0,.35); border-radius: 5px; z-index: 4; pointer-events: none; }
+.th .pbadges { position: absolute; bottom: 1px; left: 3px; display: flex; gap: 3px; z-index: 3; }
+.th .pfbd { background: #000c; border-radius: 3px; font-size: 10px; padding: 0 4px; color: #8fd08f; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ptip { position: fixed; z-index: 300; display: none; background: #161616; border: 1px solid #3a5a3a; border-radius: 8px; padding: 8px; box-shadow: 0 4px 20px #000c; min-width: 186px; }
+#ptip .ptp { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 5px 2px; }
+#ptip .ptp + .ptp { border-top: 1px solid #262626; }
+#ptip .ptp img { width: 170px; max-height: 230px; border-radius: 6px; object-fit: cover; background: #333; }
+#ptip .ptn a { color: #cfe8d5; font-size: 13px; font-weight: 600; text-decoration: none; }
+#ptip .ptn a:hover { color: #8fb8f0; text-decoration: underline; }
+#ptip .ptd { color: #888; font-size: 10px; }
+.xchip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; border: 1px solid #6a4a4a; background: #352a2a; font-size: 11px; color: #e0b0b0; cursor: pointer; }
+.xchip:hover { border-color: #e05555; }
+.gchip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; border: 1px solid #4a5a6a; background: #253040; font-size: 11px; color: #b0c8e8; cursor: pointer; }
+.gchip:hover { border-color: #5588e0; }
+#sentinel { width: 100%; height: 2px; }
+.lasso { position: fixed; border: 1px dashed #5588e0; background: #5588e022; z-index: 40; pointer-events: none; }
+.gsug { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border-radius: 12px; border: 1px solid #5a5a3a; background: #33301f; cursor: pointer; font-size: 11px; color: #e0d0a0; }
+.gsug:hover { border-color: #d0b040; }
+.gsug img { width: 18px; height: 18px; border-radius: 9px; object-fit: cover; }
+.gsug .gd { color: #988; }
+
+/* palette */
+.pal { width: 320px; border-left: 1px solid #3a3a3a; background: #1c1c1c; overflow-y: auto; padding: 10px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
+.psec { border-top: 1px solid #2e2e2e; padding-top: 8px; }
+.psec .plbl { font-size: 10px; letter-spacing: .08em; color: #666; margin-bottom: 5px; text-transform: uppercase; }
+.prow { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.tbtn { padding: 4px 9px; font-size: 12px; border-radius: 14px; border: 1px solid #4a4a4a; background: #2a2a2a; color: #ddd; cursor: pointer; white-space: nowrap; }
+.tbtn:hover { border-color: #777; }
+.tbtn.part { border-color: #aa9944; color: #d0c080; }
+.tbtn.on { border-color: #d0b040; background: #3a3020; color: #f0d890; }
+.tbtn.ghost { border-style: dashed; opacity: .75; }
+.tres { margin-top: 4px; }
+.pal input { width: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { display: flex; align-items: center; gap: 5px; padding: 3px 8px 3px 3px; border-radius: 14px; border: 1px solid #4a4a4a; background: #2a2a2a; font-size: 12px; cursor: pointer; }
+.chip:hover { border-color: #777; }
+.chip img { width: 22px; height: 22px; border-radius: 10px; object-fit: cover; }
+.chip.part { border-color: #aa9944; }
+.stars { font-size: 22px; letter-spacing: 3px; color: #555; cursor: pointer; user-select: none; }
+.stars span:hover, .stars span.lit { color: #f0c040; }
+.applyinfo { font-size: 11px; color: #888; min-height: 14px; }
+
+/* inspector */
+#inspBody img.prev { width: 100%; border-radius: 5px; display: block; cursor: zoom-in; }
+#inspBody .ifile { font-size: 11px; color: #999; word-break: break-all; margin-top: 5px; }
+#inspBody .idir { font-size: 10px; color: #666; word-break: break-all; }
+#inspBody .ilbl { font-size: 10px; letter-spacing: .08em; color: #666; text-transform: uppercase; margin: 8px 0 3px; }
+#inspBody .itag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; margin: 2px; border-radius: 12px; border: 1px solid #5a5a3a; background: #33301f; font-size: 11px; color: #e0d0a0; }
+#inspBody .itag b { cursor: pointer; color: #a88; }
+#inspBody .itag b:hover { color: #f66; }
+
+/* lightbox */
+.lb { position: fixed; inset: 0; background: #000d; display: none; z-index: 50; }
+.lb.open { display: flex; }
+.lb .limg { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; }
+.lb .limg img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.lb .lside { width: 280px; background: #1a1a1a; border-left: 1px solid #3a3a3a; padding: 14px; overflow-y: auto; }
+.lb .lside .ls-lbl { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: .08em; margin: 12px 0 5px; }
+.lb .lside .ls-lbl:first-child { margin-top: 0; }
+.lbnav { position: absolute; top: 50%; transform: translateY(-50%); font-size: 40px; color: #fff8; cursor: pointer; padding: 20px; user-select: none; }
+.lbnav:hover { color: #fff; }
+.lbx { position: absolute; top: 12px; right: 12px; font-size: 22px; color: #fff8; cursor: pointer; z-index: 2; }
+.lbx:hover { color: #fff; }
+.flash { position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%); background: #333; border: 1px solid #555; padding: 7px 16px; border-radius: 6px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 99; }
+.flash.show { opacity: 1; }
+.flash.ok { border-color: #3ac46d; }
+.flash.err { border-color: #e05555; }
+</style></head><body>
+
+<div class="top">
+  <span class="ttl">Bulk Tagger</span>
+</div>
+
+<div class="main">
+  <div class="side">
+    <div class="plbl">pool source</div>
+    <select id="srcSel">
+      <option value="gallery" selected>Gallery…</option>
+      <option value="queue">Review Queue</option>
+      <option value="tag">Tag…</option>
+      <option value="performer">Performer…</option>
+      <option value="missing_perf">Missing Performer</option>
+      <option value="missing_studio">Missing Studio</option>
+      <option value="missing_tag">Missing Tag…</option>
+      <option value="ids">Image Ids…</option>
+    </select>
+    <div class="pickwrap" id="pickwrap">
+      <input id="srcQ" placeholder="Search…" autocomplete="off">
+      <div class="pickres" id="pickres"></div>
+    </div>
+    <div id="galChips" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+    <input id="srcIds" placeholder="Ids, Comma Separated" style="display:none">
+    <button class="btn" id="btnLoad">Load</button>
+    <div class="cnt" id="poolCnt"></div>
+    <div class="plbl" id="recLbl" style="display:none">recents</div>
+    <div id="recentPools" style="display:flex;flex-direction:column;gap:4px"></div>
+  </div>
+  <div class="gcol">
+    <div class="gtools">
+      <span class="cnt">Group</span>
+      <select id="grpSel">
+        <option value="seq">Sequence</option>
+        <option value="dir">Directory</option>
+        <option value="gal">Gallery</option>
+        <option value="similar">Similar (PHash)</option>
+        <option value="faces">Faces</option>
+        <option value="clip">Semantic (CLIP)</option>
+        <option value="none">None</option>
+      </select>
+      <span class="fchip" id="fNop">No Performer</span>
+      <span class="fchip" id="fNos">No Studio</span>
+      <span class="fchip" id="fNot">Untagged</span>
+      <span class="fchip on" id="fBand" title="Show/Hide Cluster Highlighting">◈ Bands</span>
+      <span class="fchip on" id="isoChip" style="display:none;border-color:#8fb8f0;color:#8fb8f0" title="Clear Cluster Isolation">◎ Isolated ×</span>
+      <span id="zoomWrap" title="Thumbnail Size" style="display:flex;align-items:center;gap:5px;margin-left:10px">
+        <span style="font-size:11px;color:#666;line-height:1">⬤</span>
+        <input type="range" id="gridSize" min="0" max="8" step="1" value="4" style="width:110px;accent-color:#5588e0">
+        <span style="font-size:15px;color:#999;line-height:1">⬤</span>
+      </span>
+      <div class="pickwrap" id="exclwrap">
+        <input id="exclQ" placeholder="− Exclude…" autocomplete="off" style="width:130px">
+        <div class="pickres" id="exclres"></div>
+      </div>
+      <span id="exclChips" style="display:flex;gap:4px;flex-wrap:wrap"></span>
+      <span style="flex:1"></span>
+      <span class="cnt" id="selCnt">0 Selected</span>
+      <button class="btn" id="selAll">All</button>
+      <button class="btn" id="selNone">None</button>
+      <button class="btn" id="selInv">Invert</button>
+    </div>
+    <div id="procBar" style="display:none"></div>
+    <div id="perfBar" style="display:none">
+      <div class="pbchips" id="pbChips"></div>
+      <div class="pbmore" id="pbMore">Show More ▾</div>
+    </div>
+    <div class="grid" id="grid"><h2 style="padding:30px;color:#666">Load a pool to begin.</h2></div>
+  </div>
+  <div class="pal">
+    <div class="psec" id="insp" style="border-top:none;padding-top:0;display:none">
+      <div class="plbl">inspector</div>
+      <div id="inspBody"></div>
+    </div>
+    <div class="psec" id="tagSec">
+      <div class="plbl">recent tags</div>
+      <div class="prow" id="mruRow"></div>
+      <div class="plbl" id="sugLbl" style="margin-top:6px;display:none">suggested</div>
+      <div class="prow" id="sugRow"></div>
+    </div>
+    <div class="psec" id="tagCats"></div>
+    <div class="psec">
+      <input id="tagQ" placeholder="Search Tags…" autocomplete="off">
+      <div class="prow tres" id="tagRes"></div>
+    </div>
+    <div class="psec">
+      <div class="plbl">performers <span style="text-transform:none;letter-spacing:0">(click=add · shift=remove)</span></div>
+      <div class="chips" id="perfRec" style="margin-bottom:5px"></div>
+      <input id="perfQ" placeholder="Search Performers" autocomplete="off">
+      <div class="chips" id="perfRes" style="margin-top:5px"></div>
+    </div>
+    <div class="psec">
+      <div class="plbl">studio</div>
+      <input id="stuQ" placeholder="Search Studios" autocomplete="off">
+      <div class="chips" id="stuRes" style="margin-top:5px"></div>
+      <button class="btn" id="stuClear" style="margin-top:5px;font-size:11px;padding:4px 9px">clear studio</button>
+    </div>
+    <div class="psec">
+      <div class="plbl">rating</div>
+      <div class="stars" id="stars"></div>
+    </div>
+    <div class="applyinfo" id="applyInfo"></div>
+  </div>
+</div>
+
+<div class="lb" id="lb">
+  <span class="lbx" id="lbX">×</span>
+  <div class="limg">
+    <span class="lbnav" id="lbPrev" style="left:0">‹</span>
+    <img id="lbImg">
+    <span class="lbnav" id="lbNext" style="right:0">›</span>
+  </div>
+  <div class="lside" id="lbSide"></div>
+</div>
+<div class="flash" id="flash"></div>
+
+<script>
+let pool = [], byImg = {}, order = [], sel = new Set(), lastIdx = -1;
+const PIDNAMES = {}; // pid -> performer name (for tooltips)
+let tagNames = {}, tagParents = {};
+const MRU = [];
+
+/* ---------- inspector ---------- */
+let inspImg = null;
+function inspect(imgId) {
+  const it = byImg[imgId]; if (!it) return;
+  inspImg = imgId;
+  const body = document.getElementById('inspBody');
+  body.innerHTML = `
+    <img class="prev" src="/thumb/${imgId}" title="Click For Full View">
+    <div class="ifile">${it.file || ''}</div>
+    <div class="idir">${it.dir || ''} · ${it.w}×${it.h}</div>
+    <div class="ilbl">studio</div><div>${it.studio ? it.studio.name : '<span style="color:#666">—</span>'}</div>
+    <div class="ilbl">performers</div><div>${it.perfs.map(p => p.name).join(', ') || '<span style="color:#666">—</span>'}</div>
+    <div class="ilbl">rating</div><div>${it.rating ? '★'.repeat(it.rating / 20) : '<span style="color:#666">—</span>'}</div>
+    <div class="ilbl">tags (× To Remove)</div><div id="inspTags"></div>`;
+  const tw = body.querySelector('#inspTags');
+  if (!it.tids.length) tw.innerHTML = '<span style="color:#666">—</span>';
+  it.tids.forEach(tid => {
+    const c = document.createElement('span');
+    c.className = 'itag';
+    c.innerHTML = `${tagNames[tid] || '#' + tid} <b>×</b>`;
+    c.querySelector('b').onclick = () => removeTagFromImg(it, String(tid));
+    tw.appendChild(c);
+  });
+  body.querySelector('.prev').onclick = () => openLB(order.indexOf(imgId));
+  document.getElementById('insp').style.display = '';
+}
+async function removeTagFromImg(it, tid) {
+  const r = await api('/bulk/apply', {imgs: [it.img], rem_tags: [tid]});
+  if (r.ok) {
+    it.tids = it.tids.filter(t => t !== String(tid));
+    inspect(it.img); refreshStates();
+    document.querySelectorAll('.th').forEach((th, i) => { const x = byImg[order[i]]; if (x) updBadges(th, x); });
+  }
+}
+
+
+function flash(msg, cls) {
+  const f = document.getElementById('flash');
+  f.textContent = msg; f.className = 'flash show ' + (cls || '');
+  setTimeout(() => f.className = 'flash', 1400);
+}
+async function api(path, body) {
+  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body||{})});
+  return r.json();
+}
+
+/* ---------- pool loading ---------- */
+const srcSel = document.getElementById('srcSel'), srcQ = document.getElementById('srcQ'),
+      srcIds = document.getElementById('srcIds'), pickwrap = document.getElementById('pickwrap'),
+      pickres = document.getElementById('pickres');
+let picked = null, pickTimer = null;
+let pickedGals = [];
+
+function renderGalChips() {
+  const w = document.getElementById('galChips');
+  w.innerHTML = '';
+  pickedGals.forEach((g, i) => {
+    const c = document.createElement('span');
+    c.className = 'gchip';
+    c.innerHTML = `${g.name} <b>×</b>`;
+    c.title = 'Remove Gallery';
+    c.onclick = () => { pickedGals.splice(i, 1); renderGalChips(); };
+    w.appendChild(c);
+  });
+}
+
+const SRC_PLACE = {gallery: 'Search Galleries…', tag: 'Search Tags…', performer: 'Search Performers…', missing_tag: 'Search Tags…'};
+srcSel.onchange = () => {
+  picked = null; pickedGals = []; renderGalChips();
+  srcQ.value = ''; srcIds.value = '';
+  const v = srcSel.value;
+  const searchable = v in SRC_PLACE;
+  srcQ.disabled = !searchable;
+  srcQ.placeholder = searchable ? SRC_PLACE[v] : 'No Search Needed';
+  srcQ.style.opacity = searchable ? '1' : '.45';
+  srcIds.style.display = v === 'ids' ? '' : 'none';
+};
+srcQ.addEventListener('input', () => {
+  clearTimeout(pickTimer); picked = null;
+  const q = srcQ.value.trim();
+  if (q.length < 2) { pickres.className = 'pickres'; return; }
+  pickTimer = setTimeout(async () => {
+    const v = srcSel.value;
+    let rows = [];
+    if (v === 'gallery') {
+      const d = await (await fetch('/bulk/galleries?q=' + encodeURIComponent(q))).json();
+      rows = (d.galleries||[]).map(g => ({id: g.id, name: g.label || g.title || '#' + g.id, kind: 'gallery'}));
+    } else {
+      const d = await (await fetch('/bulk/search?q=' + encodeURIComponent(q))).json();
+      if (v === 'tag' || v === 'missing_tag') rows = (d.tags||[]).map(t => ({id: t.id, name: t.name, kind:'tag'}));
+      else rows = (d.performers||[]).map(p => ({id: p.id, name: p.name, kind:'performer'}));
+    }
+    pickres.innerHTML = '';
+    rows.forEach(r => {
+      const el = document.createElement('div');
+      el.className = 'rrow';
+      el.innerHTML = `<span class="rname">${r.name}</span>`;
+      el.onclick = () => {
+        if (r.kind === 'gallery') {
+          if (!pickedGals.some(g => g.id === r.id)) pickedGals.push(r);
+          renderGalChips(); srcQ.value = '';
+        } else {
+          picked = r; srcQ.value = r.name;
+        }
+        pickres.className = 'pickres';
+      };
+      pickres.appendChild(el);
+    });
+    pickres.className = 'pickres' + (rows.length ? ' open' : '');
+  }, 250);
+});
+srcQ.addEventListener('keydown', e => { if (e.key === 'Escape') pickres.className='pickres'; e.stopPropagation(); });
+srcSel.onchange();
+// browsers restore form values at unpredictable times — watch the value for a few seconds
+let lastSrcV = srcSel.value;
+const srcWatch = setInterval(() => {
+  if (srcSel.value !== lastSrcV) { lastSrcV = srcSel.value; srcSel.onchange(); }
+}, 100);
+setTimeout(() => clearInterval(srcWatch), 4000);
+document.addEventListener('click', e => { if (!e.target.closest('.pickwrap')) { pickres.className='pickres'; exclres.className='pickres'; } });
+
+const SRC_LABELS = {queue: 'Review Queue', ids: 'Image Ids', missing_perf: 'Missing Performer',
+  missing_studio: 'Missing Studio', missing_tag: 'Missing Tag', gallery: 'Gallery',
+  tag: 'Tag', performer: 'Performer'};
+async function loadPool(spec, label, record = true) {
+  flash('Loading…');
+  const d = await api('/bulk/pool', spec);
+  if (d.error) { flash(d.error, 'err'); return; }
+  pool = d.items || [];
+  byImg = Object.fromEntries(pool.map(it => [it.img, it]));
+  pool.forEach(it => it.perfs.forEach(p => PIDNAMES[String(p.pid)] = p.name));
+  sel.clear(); lastIdx = -1; PFILTER.clear(); ISO = null;
+  document.getElementById('poolCnt').textContent = `${pool.length} Loaded${d.total > pool.length ? ' Of ' + d.total : ''}`;
+  if (record) pushRecent(label, spec);
+  renderGrid();
+  flash(pool.length + ' Images Loaded', 'ok');
+}
+document.getElementById('btnLoad').onclick = () => {
+  const v = srcSel.value, spec = {limit: 1000};
+  let label = SRC_LABELS[v] || v;
+  if (v === 'queue') spec.queue = true;
+  else if (v === 'ids') spec.ids = srcIds.value.split(/[,\s]+/).filter(Boolean);
+  else if (v === 'missing_perf') spec.missing_perf = true;
+  else if (v === 'missing_studio') spec.missing_studio = true;
+  else if (v === 'gallery') {
+    if (!pickedGals.length) { flash('Pick A Gallery First', 'err'); return; }
+    spec.galleries = pickedGals.map(g => g.id);
+    label = pickedGals.map(g => g.name).join(' + ');
+  }
+  else {
+    if (!picked) { flash('Pick A ' + v + ' First', 'err'); return; }
+    spec[v === 'missing_tag' ? 'missing_tag' : v] = picked.id;
+    label = `${SRC_LABELS[v]}: ${picked.name}`;
+  }
+  loadPool(spec, label);
+};
+
+/* ---------- exclusion filters ---------- */
+const EXCL = [];
+const exclQ = document.getElementById('exclQ'), exclres = document.getElementById('exclres');
+let xTimer = null;
+function renderExcl() {
+  const w = document.getElementById('exclChips');
+  w.innerHTML = '';
+  EXCL.forEach((x, i) => {
+    const c = document.createElement('span');
+    c.className = 'xchip';
+    c.innerHTML = `−${x.name} <b>×</b>`;
+    c.title = 'Remove Exclusion';
+    c.onclick = () => { EXCL.splice(i, 1); renderExcl(); renderGrid(); };
+    w.appendChild(c);
+  });
+}
+exclQ.addEventListener('input', () => {
+  clearTimeout(xTimer);
+  const q = exclQ.value.trim();
+  if (q.length < 2) { exclres.className = 'pickres'; return; }
+  xTimer = setTimeout(async () => {
+    const d = await (await fetch('/bulk/search?q=' + encodeURIComponent(q))).json();
+    const rows = [
+      ...(d.performers || []).map(p => ({id: p.id, name: p.name, kind: 'performer', icon: '👤'})),
+      ...(d.studios || []).map(s => ({id: s.id, name: s.name, kind: 'studio', icon: '🏢'})),
+      ...(d.tags || []).map(t => ({id: t.id, name: t.name, kind: 'tag', icon: '🏷'})),
+    ];
+    exclres.innerHTML = '';
+    rows.slice(0, 12).forEach(r => {
+      const el = document.createElement('div');
+      el.className = 'rrow';
+      el.innerHTML = `<span class="rname">${r.icon} ${r.name}</span>`;
+      el.onclick = () => {
+        if (!EXCL.some(x => x.kind === r.kind && x.id === r.id)) { EXCL.push(r); renderExcl(); renderGrid(); }
+        exclQ.value = ''; exclres.className = 'pickres';
+      };
+      exclres.appendChild(el);
+    });
+    exclres.className = 'pickres' + (rows.length ? ' open' : '');
+  }, 250);
+});
+exclQ.addEventListener('keydown', e => { if (e.key === 'Escape') exclres.className='pickres'; e.stopPropagation(); });
+
+/* ---------- grouping ---------- */
+/* Signature = digit/alpha token pattern + leading alpha token.
+   059ertg & 060rfge -> 'NA|' (same group); photo_001 & set_002 -> 'AN|photo' / 'AN|set' (split). */
+function fileSig(f) {
+  const stem = (f || '').replace(/\.[^.]+$/, '').toLowerCase();
+  const toks = stem.match(/[a-z]+|\d+/g) || [stem];
+  const types = toks.map(t => /^\d+$/.test(t) ? 'N' : 'A').join('');
+  const lead = /^\d+$/.test(toks[0]) ? '' : toks[0];
+  return types + '|' + lead;
+}
+const FILTERS = {nop: false, nos: false, not: false};
+const PFILTER = new Set();
+let ISO = null; // cluster isolation: Set of img ids when active
+function filtPool(skipPf) {
+  return pool.filter(it => {
+    if (ISO && !ISO.has(it.img)) return false;
+    if (FILTERS.nop && it.perfs.length) return false;
+    if (FILTERS.nos && it.studio) return false;
+    if (FILTERS.not && it.tids.length) return false;
+    if (!skipPf && PFILTER.size && !it.perfs.some(p => PFILTER.has(String(p.pid)))) return false;
+    for (const x of EXCL) {
+      if (x.kind === 'performer' && it.perfs.some(p => p.pid === String(x.id))) return false;
+      if (x.kind === 'tag' && it.tids.includes(String(x.id))) return false;
+      if (x.kind === 'studio' && it.studio && String(it.studio.id) === String(x.id)) return false;
+    }
+    return true;
+  });
+}
+function grouped(items, mode) {
+  if (mode === 'none') return [{label: '', items}];
+  if (mode === 'dir' || mode === 'gal') {
+    const m = new Map();
+    for (const it of items) {
+      const k = mode === 'dir' ? (it.dir || '(no dir)')
+              : (it.gals.length ? it.gals.map(g => g.title || '#' + g.id).join(', ') : '(no gallery)');
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(it);
+    }
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([label, its]) => ({label, items: its.sort((a, b) => a.file.localeCompare(b.file))}));
+  }
+  // sequence: sort by dir+file, run-group on filename signature
+  const sorted = [...items].sort((a, b) => (a.dir + '/' + a.file).localeCompare(b.dir + '/' + b.file));
+  const groups = [];
+  let cur = null;
+  for (const it of sorted) {
+    const k = it.dir + '|' + fileSig(it.file);
+    if (!cur || cur.k !== k) {
+      cur = {k, label: it.file.replace(/\.[^.]+$/, ''), items: []};
+      groups.push(cur);
+    }
+    cur.items.push(it);
+  }
+  return groups.sort((a, b) => b.items.length - a.items.length);  // biggest clusters first
+}
+
+/* ---------- scan-backed groupings ---------- */
+/* process notification rows under the toolbar — one row per active process,
+   each with progress bar, status, and a cancel control */
+function procRow(name) {
+  const bar = document.getElementById('procBar');
+  const row = document.createElement('div');
+  row.className = 'procrow';
+  row.innerHTML = `<span class="pname"></span><span class="ptrack"><span class="pfill"></span></span><span class="pstat"></span><span class="px" title="Cancel">×</span>`;
+  row.querySelector('.pname').textContent = name;
+  bar.appendChild(row);
+  bar.style.display = 'flex';
+  const p = {
+    row, name,
+    fill: row.querySelector('.pfill'),
+    stat: row.querySelector('.pstat'),
+    oncancel: null,
+    set(t, pct) {
+      this.stat.textContent = t;
+      if (pct != null) this.fill.style.width = Math.min(100, Math.max(0, pct)) + '%';
+    },
+    done(msg) {
+      this.row.classList.add('ok');
+      this.row.querySelector('.px').style.visibility = 'hidden';
+      this.set(msg || 'Done', 100);
+      setTimeout(() => this.remove(), 3000);
+    },
+    fail(msg) {
+      this.row.classList.add('err');
+      this.row.querySelector('.px').style.visibility = 'hidden';
+      this.set(msg || 'Error');
+      setTimeout(() => this.remove(), 9000);
+    },
+    remove() {
+      this.row.remove();
+      if (!bar.children.length) bar.style.display = 'none';
+    }
+  };
+  row.querySelector('.px').onclick = () => {
+    if (p.oncancel) { p.oncancel(); p.set('Cancelling…'); }
+    else p.remove();
+  };
+  return p;
+}
+const SCAN_NAMES = {phash: 'PHash', face: 'Face', clip: 'CLIP'};
+let scanFlight = null; // one shared await per kind — extra callers reuse it, no duplicate banners
+async function ensureScanned(kind, imgs) {
+  if (scanFlight && scanFlight.kind === kind) return scanFlight.promise;
+  const p = procRow((SCAN_NAMES[kind] || kind) + ' Scan In Progress');
+  p.oncancel = () => api('/bulk/scan', {cancel: true});
+  const r = await api('/bulk/scan', {kind, imgs});
+  if (!r.ok && !r.busy) { p.fail('Failed: ' + (r.err || '')); return false; }
+  const promise = new Promise(res => {
+    let lastDone = -1, stale = 0, t0 = Date.now();
+    const poll = setInterval(async () => {
+      let j;
+      try { j = await (await fetch('/bulk/job')).json(); }
+      catch (e) { stale += 10; j = {running: true, done: lastDone, total: 1}; }
+      let eta = '';
+      if (j.running && j.done > 2 && j.total > j.done) {
+        const rate = j.done / ((Date.now() - t0) / 1000);
+        if (rate > 0) {
+          const s = Math.round((j.total - j.done) / rate);
+          eta = s > 60 ? ` · Time Remaining ~${Math.round(s / 60)}m` : ` · Time Remaining ~${s}s`;
+        }
+      }
+      p.set(j.running ? `${j.done}/${j.total}${eta}` : 'Finishing…', j.total ? j.done / j.total * 100 : 0);
+      if (j.cancelled && !j.running) { clearInterval(poll); p.fail('Cancelled'); return res(false); }
+      if (j.err && !j.running) { clearInterval(poll); p.fail('Error: ' + j.err); return res(false); }
+      if (!j.running) { clearInterval(poll); p.done(`Done ${j.done}/${j.total}`); return res(true); }
+      if (j.done !== lastDone) { lastDone = j.done; stale = 0; }
+      else if (++stale > 130) { clearInterval(poll); p.fail('Stalled — Try Again'); return res(false); }
+    }, 700);
+  });
+  scanFlight = {kind, promise};
+  promise.finally(() => { if (scanFlight && scanFlight.promise === promise) scanFlight = null; });
+  return promise;
+}
+async function serverGroups(kind, items) {
+  const imgs = items.map(i => i.img);
+  let d = await api('/bulk/groups', {kind, imgs});
+  if (d.uncached > 0) await ensureScanned(kind, imgs);
+  d = await api('/bulk/groups', {kind, imgs});
+  if (!d || d.err) d = {groups: []};
+  const covered = new Set();
+  const groups = (d.groups || []).map(g => {
+    g.imgs.forEach(i => covered.add(i));
+    return {label: '', items: g.imgs.map(i => byImg[i]).filter(Boolean), sug: g.sug, faces: g.faces};
+  }).filter(g => g.items.length);
+  const rest = items.filter(it => !covered.has(it.img));
+  if (rest.length) groups.push({label: kind === 'face' ? 'No Faces' : 'Ungrouped', items: rest});
+  return groups;
+}
+
+/* ---------- grid render (tiled, chunked) ---------- */
+const CHUNK = 200;
+let RQ = [], GMAP = {}, grpIO = null;
+
+async function renderGrid() {
+  const g = document.getElementById('grid');
+  document.getElementById('isoChip').style.display = ISO ? '' : 'none';
+  renderPerfBar();
+  const items = filtPool();
+  const mode = document.getElementById('grpSel').value;
+  let groups;
+  if (mode === 'similar' || mode === 'faces' || mode === 'clip') {
+    // grid keeps its current content while the scan runs — progress shows in the proc bar
+    if (!g.querySelector('.gth')) g.innerHTML = '<h2 style="padding:30px;color:#666">Computing Groups…</h2>';
+    const kind = mode === 'similar' ? 'phash' : (mode === 'faces' ? 'face' : 'clip');
+    groups = await serverGroups(kind, items);
+  } else {
+    groups = grouped(items, mode);
+  }
+  g.innerHTML = '';
+  order = []; RQ = []; GMAP = {};
+  groups.forEach((grp, gi) => {
+    GMAP[gi] = grp;
+    grp.items.forEach((it, j) => RQ.push({it, gi, start: j === 0, end: j === grp.items.length - 1}));
+  });
+  const flow = document.createElement('div');
+  flow.className = 'gth';
+  g.appendChild(flow);
+  const sent = document.createElement('div');
+  sent.id = 'sentinel';
+  g.appendChild(sent);
+  let ptr = 0;
+  if (grpIO) grpIO.disconnect();
+  grpIO = new IntersectionObserver(es => { if (es[0].isIntersecting) addChunk(); },
+    {root: g, rootMargin: '1500px'});
+  function addChunk() {
+    const end = Math.min(ptr + CHUNK, RQ.length);
+    for (; ptr < end; ptr++) {
+      flow.appendChild(thumbEl(RQ[ptr]));
+    }
+    if (ptr >= RQ.length) grpIO.disconnect();
+    paintGRects();
+  }
+  grpIO.observe(sent);
+  addChunk();
+  if (!RQ.length) g.innerHTML = '<h2 style="padding:30px;color:#666">No Images.</h2>';
+  updSelCnt();
+}
+/* highlighter palette: bright rgb triples — translucent fill + solid bright outline */
+const GPAL = [
+  [255, 235, 0],   // yellow
+  [255, 0, 200],   // magenta
+  [0, 220, 255],   // cyan
+  [255, 60, 60],   // red
+  [140, 255, 0],   // lime
+  [255, 140, 0],   // orange
+  [255, 110, 180], // pink
+  [170, 90, 255],  // violet
+  [0, 255, 150],   // spring green
+  [60, 140, 255],  // azure
+];
+function gcolor(gi) { const c = GPAL[gi % GPAL.length]; return `rgb(${c[0]},${c[1]},${c[2]})`; }
+function gfill(gi) { const c = GPAL[gi % GPAL.length]; return `rgba(${c[0]},${c[1]},${c[2]},.28)`; }
+/* paint one continuous tinted band behind each cluster (per wrapped row segment) */
+function paintGRects() {
+  const flow = document.querySelector('.gth');
+  if (!flow) return;
+  flow.querySelectorAll('.gbg').forEach(b => b.remove());
+  flow.querySelectorAll('.th.gsegL,.th.gsegR').forEach(t => t.classList.remove('gsegL', 'gsegR'));
+  const segs = {};
+  flow.querySelectorAll('.th').forEach(t => {
+    const gi = +t.dataset.gi;
+    if (!(GMAP[gi] && GMAP[gi].items.length > 1)) return;
+    const k = gi + '|' + t.offsetTop;
+    const s = segs[k] || (segs[k] = {gi, top: t.offsetTop, h: t.offsetHeight, l: 1e9, r: -1e9});
+    if (t.offsetLeft < s.l) { s.l = t.offsetLeft; s.lTile = t; }
+    if (t.offsetLeft + t.offsetWidth > s.r) { s.r = t.offsetLeft + t.offsetWidth; s.rTile = t; }
+  });
+  for (const s of Object.values(segs)) {
+    // clip image ends so the band reads at segment corners
+    if (s.lTile) s.lTile.classList.add('gsegL');
+    if (s.rTile) s.rTile.classList.add('gsegR');
+    const b = document.createElement('div');
+    b.className = 'gbg';
+    // band overhangs the image edge a uniform 4px on every side
+    // (image sits 5px in from tile top/bottom via border+clip, 4px in at clipped ends)
+    b.style.cssText = `left:${s.l}px;top:${s.top + 1}px;width:${s.r - s.l}px;height:${s.h - 2}px;` +
+      `background:${gfill(s.gi)};border:1.5px solid ${gcolor(s.gi)}`;
+    flow.prepend(b);
+  }
+}
+let gResizeT = null;
+window.addEventListener('resize', () => { clearTimeout(gResizeT); gResizeT = setTimeout(paintGRects, 200); });
+function toggleGroup(gi) {
+  const grp = GMAP[gi]; if (!grp) return;
+  const on = grp.items.every(it => sel.has(it.img));
+  grp.items.forEach(it => on ? sel.delete(it.img) : sel.add(it.img));
+  document.querySelectorAll('.th').forEach((th, i) => th.classList.toggle('sel', sel.has(order[i])));
+  updSelCnt(); refreshStates();
+}
+function isoGroup(gi) {
+  const grp = GMAP[gi]; if (!grp) return;
+  const ids = new Set(grp.items.map(i => i.img));
+  // clicking the active group's isolate again releases the filter
+  ISO = (ISO && ids.size === ISO.size && [...ids].every(x => ISO.has(x))) ? null : ids;
+  renderGrid();
+}
+document.getElementById('isoChip').onclick = () => { ISO = null; renderGrid(); };
+function thumbEl(e0) {
+  const it = e0.it;
+  const t = document.createElement('div');
+  const multi = GMAP[e0.gi].items.length > 1;
+  t.className = 'th' + (sel.has(it.img) ? ' sel' : '') + (multi ? ' gmem' : '');
+  t.dataset.gi = e0.gi;
+  t.style.setProperty('--gc', gcolor(e0.gi));
+  t.innerHTML = `<img loading="lazy" src="/thumb/${it.img}" onerror="this.src='/img/'+this.dataset.i;this.dataset.i=''" data-i="${it.img}">
+    <div class="pbadges"></div><div class="badges"></div>`;
+  updBadges(t, it);
+  if (e0.start && multi) {
+    const grp = GMAP[e0.gi];
+    const mk = document.createElement('span');
+    mk.className = 'gmk';
+    mk.title = (grp.label || 'Group') + ' — ◈ Select All ' + grp.items.length + ' · ◎ Isolate Cluster';
+    mk.appendChild(document.createTextNode('◈ ' + grp.items.length));
+    const iso = document.createElement('span');
+    iso.className = 'gi' + (ISO && ISO.has(it.img) ? ' on' : '');
+    iso.textContent = '◎';
+    iso.onclick = ev => { ev.stopPropagation(); isoGroup(e0.gi); };
+    mk.appendChild(iso);
+    mk.onclick = ev => { ev.stopPropagation(); toggleGroup(e0.gi); };
+    t.appendChild(mk);
+  }
+  const i0 = order.length;
+  order.push(it.img);
+  t.onclick = e => {
+    if (e.shiftKey && lastIdx >= 0) {
+      const [a, b] = [Math.min(lastIdx, i0), Math.max(lastIdx, i0)];
+      for (let i = a; i <= b; i++) sel.add(order[i]);
+    } else {
+      sel.has(it.img) ? sel.delete(it.img) : sel.add(it.img);
+    }
+    lastIdx = i0;
+    inspect(it.img);
+    document.querySelectorAll('.th').forEach((th, i) => th.classList.toggle('sel', sel.has(order[i])));
+    updSelCnt(); refreshStates();
+  };
+  t.ondblclick = () => openLB(i0);
+  return t;
+}
+function updBadges(t, it) {
+  const b = t.querySelector('.badges');
+  b.innerHTML = '';
+  const pb = t.querySelector('.pbadges');
+  pb.innerHTML = '';
+  if (it.perfs.length) {
+    const fb = document.createElement('span');
+    fb.className = 'pfbd';
+    fb.dataset.pids = it.perfs.map(p => p.pid).join(',');
+    fb.textContent = '👤' + it.perfs.length;
+    pb.appendChild(fb);
+  }
+  if (it.studio) b.insertAdjacentHTML('beforeend', `<span class="bd s" title="Studio: ${it.studio.name}">🏢</span>`);
+  if (it.rating) b.insertAdjacentHTML('beforeend', `<span class="bd r" title="Rating ${it.rating / 20}/5">★${it.rating / 20}</span>`);
+  if (!it.tids.length) b.insertAdjacentHTML('beforeend', `<span class="bd rec" title="No Tags">∅</span>`);
+}
+/* performer hover tooltip — avatars, pool counts, stash links (face-matcher pattern) */
+const STASH_URL = 'http://192.168.0.31:9999';
+const ptip = document.createElement('div');
+ptip.id = 'ptip';
+document.body.appendChild(ptip);
+let ptipHide = null;
+document.addEventListener('mouseover', e => {
+  const t = e.target.closest('.pfbd');
+  if (!t) return;
+  clearTimeout(ptipHide);
+  const pids = (t.dataset.pids || '').split(',').filter(Boolean);
+  ptip.innerHTML = '';
+  pids.forEach(pid => {
+    const name = PIDNAMES[pid] || '#' + pid;
+    const cnt = pool.filter(it => it.perfs.some(p => String(p.pid) === pid)).length;
+    const d = document.createElement('div');
+    d.className = 'ptp';
+    const img = document.createElement('img');
+    img.src = `/perf/${pid}`;
+    img.onerror = () => { img.style.display = 'none'; };
+    const n = document.createElement('div'); n.className = 'ptn';
+    const a = document.createElement('a');
+    a.href = `${STASH_URL}/performers/${pid}`; a.target = '_blank'; a.textContent = name;
+    n.appendChild(a);
+    const dd = document.createElement('div'); dd.className = 'ptd';
+    dd.textContent = `${cnt} in pool`;
+    d.appendChild(img); d.appendChild(n); d.appendChild(dd);
+    ptip.appendChild(d);
+  });
+  const r = t.getBoundingClientRect();
+  ptip.style.display = 'block';
+  let x = r.left, y = r.bottom + 6;
+  if (x + 260 > innerWidth) x = Math.max(10, innerWidth - 270);
+  if (y + ptip.offsetHeight > innerHeight) y = Math.max(10, r.top - ptip.offsetHeight - 6);
+  ptip.style.left = x + 'px';
+  ptip.style.top = y + 'px';
+});
+document.addEventListener('mouseout', e => {
+  if (e.target.closest('.pfbd')) ptipHide = setTimeout(() => { ptip.style.display = 'none'; }, 250);
+});
+ptip.addEventListener('mouseenter', () => clearTimeout(ptipHide));
+ptip.addEventListener('mouseleave', () => { ptip.style.display = 'none'; });
+function updSelCnt() {
+  document.getElementById('selCnt').textContent = sel.size + ' Selected';
+  document.getElementById('applyInfo').textContent = sel.size ? `Actions Apply To ${sel.size} Image${sel.size > 1 ? 's' : ''}` : 'Select Images To Act On';
+  renderPerfBar();
+}
+/* performer chip bar — performers in the selection (or filtered pool if none selected),
+   ordered by frequency; click filters the grid to that performer */
+function renderPerfBar() {
+  const bar = document.getElementById('perfBar'), chips = document.getElementById('pbChips'),
+        more = document.getElementById('pbMore');
+  const src = sel.size ? pool.filter(it => sel.has(it.img)) : filtPool(true);
+  const cnt = new Map(), names = {};
+  for (const it of src) for (const p of it.perfs) {
+    const id = String(p.pid); names[id] = p.name;
+    cnt.set(id, (cnt.get(id) || 0) + 1);
+  }
+  const rows = [...cnt.entries()].sort((a, b) => b[1] - a[1] || names[a[0]].localeCompare(names[b[0]]));
+  if (!rows.length) { bar.style.display = 'none'; return; }
+  bar.style.display = '';
+  chips.innerHTML = '';
+  for (const [id, n] of rows) {
+    const c = document.createElement('span');
+    c.className = 'pchip' + (PFILTER.has(id) ? ' on' : '');
+    const av = document.createElement('img');
+    av.src = `/perf/${id}`;
+    av.onerror = () => { av.style.visibility = 'hidden'; av.style.width = '0'; };
+    c.appendChild(av);
+    c.appendChild(document.createTextNode(names[id]));
+    const b = document.createElement('b'); b.textContent = n; c.appendChild(b);
+    c.title = 'Filter To ' + names[id];
+    c.onclick = () => { PFILTER.has(id) ? PFILTER.delete(id) : PFILTER.add(id); renderGrid(); };
+    chips.appendChild(c);
+  }
+  requestAnimationFrame(() => {
+    const over = chips.scrollHeight > chips.clientHeight + 2;
+    more.style.display = over ? '' : 'none';
+    if (!over) { bar.classList.remove('exp'); more.textContent = 'Show More ▾'; }
+  });
+}
+document.getElementById('pbMore').onclick = () => {
+  const bar = document.getElementById('perfBar');
+  bar.classList.toggle('exp');
+  document.getElementById('pbMore').textContent = bar.classList.contains('exp') ? 'Show Less ▴' : 'Show More ▾';
+};
+
+document.getElementById('selAll').onclick = () => { filtPool().forEach(it => sel.add(it.img)); renderGrid(); refreshStates(); };
+document.getElementById('selNone').onclick = () => { sel.clear(); renderGrid(); refreshStates(); };
+document.getElementById('selInv').onclick = () => {
+  filtPool().forEach(it => sel.has(it.img) ? sel.delete(it.img) : sel.add(it.img));
+  renderGrid(); refreshStates();
+};
+document.getElementById('grpSel').onchange = renderGrid;
+
+/* drag-lasso selection on the grid background */
+{
+  const gridEl = document.getElementById('grid');
+  let lasso = null;
+  gridEl.addEventListener('mousedown', e => {
+    if (e.button !== 0 || e.target.closest('.th') || e.target.closest('.ghead')) return;
+    const el = document.createElement('div');
+    el.className = 'lasso';
+    document.body.appendChild(el);
+    lasso = {x0: e.clientX, y0: e.clientY, el,
+             rects: [...document.querySelectorAll('.th')].map(t => t.getBoundingClientRect()),
+             additive: e.ctrlKey || e.shiftKey || e.metaKey, moved: false};
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', e => {
+    if (!lasso) return;
+    const x = Math.min(lasso.x0, e.clientX), y = Math.min(lasso.y0, e.clientY);
+    const w = Math.abs(e.clientX - lasso.x0), h = Math.abs(e.clientY - lasso.y0);
+    Object.assign(lasso.el.style, {left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px'});
+    lasso.moved = lasso.moved || w > 4 || h > 4;
+  });
+  document.addEventListener('mouseup', () => {
+    if (!lasso) return;
+    const r = lasso.el.getBoundingClientRect();
+    lasso.el.remove();
+    if (lasso.moved) {
+      if (!lasso.additive) sel.clear();
+      lasso.rects.forEach((rc, i) => {
+        if (rc.left < r.right && rc.right > r.left && rc.top < r.bottom && rc.bottom > r.top)
+          sel.add(order[i]);
+      });
+      document.querySelectorAll('.th').forEach((th, i) => th.classList.toggle('sel', sel.has(order[i])));
+      updSelCnt(); refreshStates();
+    }
+    lasso = null;
+  });
+}
+
+/* copy/paste tags: C = copy from focused image, V = paste onto selection */
+let clip = null;
+function clipSource() {
+  if (document.getElementById('lb').classList.contains('open') && lbIdx >= 0) return byImg[order[lbIdx]];
+  if (lastIdx >= 0) return byImg[order[lastIdx]];
+  if (sel.size === 1) return byImg[[...sel][0]];
+  return null;
+}
+[['fNop','nop'],['fNos','nos'],['fNot','not']].forEach(([id, k]) => {
+  document.getElementById(id).onclick = e => { FILTERS[k] = !FILTERS[k]; e.target.classList.toggle('on', FILTERS[k]); renderGrid(); };
+});
+document.getElementById('fBand').onclick = e => {
+  const flat = document.getElementById('grid').classList.toggle('flat');
+  e.target.classList.toggle('on', !flat);
+  localStorage.setItem('bulkBands', flat ? '0' : '1');
+};
+if (localStorage.getItem('bulkBands') === '0') {
+  document.getElementById('grid').classList.add('flat');
+  document.getElementById('fBand').classList.remove('on');
+}
+
+/* ---------- grid size slider (xxs/xs/s/m/l/xl/xxl) ---------- */
+const GSIZES = [[48,60],[64,80],[80,100],[100,125],[120,150],[150,188],[190,238],[240,300],[300,375]];
+const gridSizeEl = document.getElementById('gridSize');
+function applyGridSize(i) {
+  const [w, h] = GSIZES[i] || GSIZES[4];
+  const g = document.getElementById('grid');
+  g.style.setProperty('--tw', w + 'px');
+  g.style.setProperty('--th', h + 'px');
+  gridSizeEl.value = i;
+  paintGRects();
+}
+gridSizeEl.addEventListener('input', () => {
+  applyGridSize(+gridSizeEl.value);
+  localStorage.setItem('bulkGridSize', gridSizeEl.value);
+});
+// migrate saved index to the current scale so the physical size is preserved
+if (localStorage.getItem('bulkGridSizeV') !== '9') {
+  localStorage.setItem('bulkGridSize', Math.min(+(localStorage.getItem('bulkGridSize') ?? 3) + 1, 8));
+  localStorage.setItem('bulkGridSizeV', '9');
+}
+applyGridSize(+(localStorage.getItem('bulkGridSize') ?? 4));
+
+/* ---------- recent pools ---------- */
+let recentPools = [];
+try { recentPools = JSON.parse(localStorage.getItem('bulkRecents') || '[]'); } catch (e) {}
+function renderRecents() {
+  const w = document.getElementById('recentPools');
+  document.getElementById('recLbl').style.display = recentPools.length ? '' : 'none';
+  w.innerHTML = '';
+  recentPools.forEach((r, i) => {
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.style.cssText = 'text-align:left;font-size:11px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+    b.textContent = r.label;
+    b.title = r.label;
+    b.onclick = () => loadPool(r.spec, r.label, false);
+    w.appendChild(b);
+  });
+}
+function pushRecent(label, spec) {
+  const key = JSON.stringify(spec);
+  recentPools = recentPools.filter(r => JSON.stringify(r.spec) !== key);
+  recentPools.unshift({label, spec});
+  if (recentPools.length > 8) recentPools.pop();
+  localStorage.setItem('bulkRecents', JSON.stringify(recentPools));
+  renderRecents();
+}
+renderRecents();
+
+/* ---------- palette ---------- */
+function selCoverage(tid) {
+  let n = 0, tot = 0;
+  for (const img of sel) {
+    const it = byImg[img];
+    if (!it) continue;
+    tot++;
+    if (it.tids.includes(String(tid))) n++;
+  }
+  return tot === 0 ? 'none' : n === 0 ? 'none' : n === tot ? 'all' : 'part';
+}
+async function applyTag(tid, name) {
+  if (!sel.size) { flash('Select Images First', 'err'); return; }
+  const cov = selCoverage(tid);
+  const body = {imgs: [...sel]};
+  if (cov === 'all') body.rem_tags = [tid]; else body.add_tags = [tid];
+  const r = await api('/bulk/apply', body);
+  if (r.ok) {
+    for (const img of sel) {
+      const it = byImg[img];
+      if (!it) continue;
+      if (cov === 'all') {
+        it.tids = it.tids.filter(t => t !== String(tid));
+        // parents stay — removing child doesn't strip ancestors
+      } else {
+        const add = [String(tid), ...(tagParents[tid] || [])];
+        for (const a of add) if (!it.tids.includes(a)) it.tids.push(a);
+      }
+    }
+    document.querySelectorAll('.th').forEach((th, i) => {
+      const it = byImg[order[i]];
+      if (it) updBadges(th, it);
+    });
+    bumpMRU(String(tid), name);
+    refreshStates();
+    flash((cov === 'all' ? '− ' : '+ ') + name + ' ×' + r.done, 'ok');
+  } else flash('Apply Failed: ' + (r.err || ''), 'err');
+}
+function tbtn(tid, name, row) {
+  const b = document.createElement('button');
+  b.className = 'tbtn'; b.dataset.tid = tid; b.textContent = name;
+  b.title = tagNames[tid] || name;
+  b.onclick = () => applyTag(tid, name);
+  row.appendChild(b);
+  return b;
+}
+function bumpMRU(tid, name) {
+  const i = MRU.findIndex(x => x.tid === tid);
+  if (i >= 0) MRU.splice(i, 1);
+  MRU.unshift({tid, name});
+  if (MRU.length > 10) MRU.pop();
+  const row = document.getElementById('mruRow');
+  row.innerHTML = '';
+  MRU.forEach(x => tbtn(x.tid, x.name, row));
+}
+/* build tag palette from the real tag structure (server CLIP label map) */
+function buildLabelRows() {
+  fetch('/bulk/labels').then(r => r.json()).then(d => {
+    const host = document.getElementById('tagCats');
+    const catOrder = [...new Set(d.labels.map(l => l[0]))];
+    catOrder.forEach(cat => {
+      const lbl = document.createElement('div');
+      lbl.className = 'plbl';
+      lbl.textContent = cat.replace('_', ' ');
+      host.appendChild(lbl);
+      const row = document.createElement('div');
+      row.className = 'prow';
+      row.style.marginBottom = '6px';
+      host.appendChild(row);
+      d.labels.filter(l => l[0] === cat).forEach(([_, tag]) => {
+        const tid = nameToTag[tag];
+        if (tid) tbtn(String(tid), tag, row);
+      });
+    });
+    refreshStates();
+  }).catch(() => {});
+}
+function refreshStates() {
+  document.querySelectorAll('.tbtn[data-tid]').forEach(b => {
+    const cov = selCoverage(b.dataset.tid);
+    b.classList.toggle('on', cov === 'all');
+    b.classList.toggle('part', cov === 'part');
+  });
+  // performer chips
+  document.querySelectorAll('#perfRec .chip, #perfRes .chip').forEach(ch => {
+    const pid = ch.dataset.pid;
+    let n = 0, tot = 0;
+    for (const img of sel) {
+      const it = byImg[img];
+      if (it) { tot++; if (it.perfs.some(p => p.pid === pid)) n++; }
+    }
+    ch.classList.toggle('part', n > 0 && n < tot);
+    ch.classList.toggle('on', tot > 0 && n === tot);
+  });
+  updStars();
+  updSuggest();
+}
+
+/* ---------- CLIP tag suggestions ---------- */
+let nameToTag = {}, sugTimer = null, sugSeq = 0;
+function updSuggest() {
+  clearTimeout(sugTimer);
+  const row = document.getElementById('sugRow'), lbl = document.getElementById('sugLbl');
+  if (!sel.size) { row.innerHTML = ''; lbl.style.display = 'none'; return; }
+  const seq = ++sugSeq;
+  sugTimer = setTimeout(async () => {
+    const imgs = [...sel].slice(0, 60);
+    const d = await api('/bulk/suggest', {imgs});
+    if (seq !== sugSeq) return;
+    const votes = {};
+    for (const img of imgs) {
+      for (const s of ((d.suggestions || {})[img] || [])) {
+        const v = votes[s.tag] || (votes[s.tag] = {n: 0, max: 0, cat: s.cat});
+        v.n++; v.max = Math.max(v.max, s.score);
+      }
+    }
+    row.innerHTML = '';
+    const entries = Object.entries(votes)
+      .filter(([tag, v]) => nameToTag[tag] && selCoverage(nameToTag[tag]) !== 'all')
+      .sort((a, b) => b[1].n - a[1].n || b[1].max - a[1].max)
+      .slice(0, 24);
+    entries.forEach(([tag, v]) => {
+      const tid = nameToTag[tag];
+      const b = document.createElement('button');
+      b.className = 'tbtn ghost'; b.dataset.tid = tid;
+      b.textContent = tag + (v.n > 1 ? ' ×' + v.n : '');
+      b.title = `${tag} — Suggested On ${v.n}/${imgs.length} Selected`;
+      b.onclick = () => applyTag(String(tid), tag);
+      row.appendChild(b);
+    });
+    lbl.style.display = entries.length ? '' : 'none';
+  }, 250);
+}
+
+/* tag search */
+const tagQ = document.getElementById('tagQ');
+let tTimer = null;
+tagQ.addEventListener('input', () => {
+  clearTimeout(tTimer);
+  const q = tagQ.value.trim();
+  const res = document.getElementById('tagRes');
+  if (q.length < 2) { res.innerHTML = ''; return; }
+  tTimer = setTimeout(async () => {
+    const d = await (await fetch('/bulk/search?q=' + encodeURIComponent(q))).json();
+    res.innerHTML = '';
+    (d.tags || []).forEach(t => tbtn(String(t.id), t.name, res));
+  }, 200);
+});
+tagQ.addEventListener('keydown', e => e.stopPropagation());
+
+/* performers */
+const perfQ = document.getElementById('perfQ');
+let pTimer = null;
+async function assignPerf(p, remove) {
+  if (!sel.size) { flash('Select Images First', 'err'); return; }
+  const body = {imgs: [...sel]};
+  if (remove) body.rem_perfs = [p.pid]; else body.add_perfs = [p.pid];
+  const r = await api('/bulk/apply', body);
+  if (r.ok) {
+    for (const img of sel) {
+      const it = byImg[img];
+      if (!it) continue;
+      it.perfs = remove ? it.perfs.filter(x => x.pid !== String(p.pid))
+                        : (it.perfs.some(x => x.pid === String(p.pid)) ? it.perfs : [...it.perfs, {pid: String(p.pid), name: p.name}]);
+    }
+    document.querySelectorAll('.th').forEach((th, i) => {
+      const it = byImg[order[i]];
+      if (it) updBadges(th, it);
+    });
+    refreshStates();
+    flash((remove ? '− ' : '👤 ') + p.name + ' ×' + r.done, 'ok');
+  } else flash('Apply Failed: ' + (r.err || ''), 'err');
+}
+function perfChip(p, wrap) {
+  const c = document.createElement('div');
+  c.className = 'chip'; c.dataset.pid = String(p.pid);
+  c.innerHTML = `<img src="/perf/${p.pid}" onerror="this.style.visibility='hidden'"><span>${p.name}</span>`;
+  c.onclick = e => assignPerf(p, e.shiftKey);
+  wrap.appendChild(c);
+}
+fetch('/review/recent').then(r => r.json()).then(d => {
+  (d.performers || []).slice(0, 20).forEach(p => perfChip(p, document.getElementById('perfRec')));
+}).catch(() => {});
+perfQ.addEventListener('input', () => {
+  clearTimeout(pTimer);
+  const q = perfQ.value.trim();
+  const res = document.getElementById('perfRes');
+  if (q.length < 2) { res.innerHTML = ''; return; }
+  pTimer = setTimeout(async () => {
+    const d = await (await fetch('/bulk/search?q=' + encodeURIComponent(q))).json();
+    res.innerHTML = '';
+    (d.performers || []).forEach(p => perfChip({pid: p.id, name: p.name}, res));
+    refreshStates();
+  }, 200);
+});
+perfQ.addEventListener('keydown', e => e.stopPropagation());
+
+/* studio */
+const stuQ = document.getElementById('stuQ');
+let sTimer = null;
+async function assignStudio(sid, name) {
+  if (!sel.size) { flash('Select Images First', 'err'); return; }
+  const r = await api('/bulk/apply', {imgs: [...sel], studio: sid});
+  if (r.ok) {
+    for (const img of sel) {
+      const it = byImg[img];
+      if (it) it.studio = sid ? {id: sid, name} : null;
+    }
+    document.querySelectorAll('.th').forEach((th, i) => {
+      const it = byImg[order[i]];
+      if (it) updBadges(th, it);
+    });
+    flash(sid ? '🏢 ' + name + ' ×' + r.done : 'studio cleared ×' + r.done, 'ok');
+  } else flash('Apply Failed: ' + (r.err || ''), 'err');
+}
+stuQ.addEventListener('input', () => {
+  clearTimeout(sTimer);
+  const q = stuQ.value.trim();
+  const res = document.getElementById('stuRes');
+  if (q.length < 2) { res.innerHTML = ''; return; }
+  sTimer = setTimeout(async () => {
+    const d = await (await fetch('/bulk/search?q=' + encodeURIComponent(q))).json();
+    res.innerHTML = '';
+    (d.studios || []).forEach(s => {
+      const c = document.createElement('div');
+      c.className = 'chip';
+      c.innerHTML = `<img src="/stud/${s.id}" onerror="this.style.visibility='hidden'"><span>${s.name}</span>`;
+      c.onclick = () => assignStudio(String(s.id), s.name);
+      res.appendChild(c);
+    });
+  }, 250);
+});
+stuQ.addEventListener('keydown', e => e.stopPropagation());
+document.getElementById('stuClear').onclick = () => assignStudio(null, null);
+
+/* rating */
+const starsEl = document.getElementById('stars');
+for (let i = 1; i <= 5; i++) {
+  const s = document.createElement('span');
+  s.textContent = '★'; s.dataset.v = i;
+  s.onclick = async () => {
+    if (!sel.size) { flash('Select Images First', 'err'); return; }
+    const r = await api('/bulk/apply', {imgs: [...sel], rating: i * 20});
+    if (r.ok) {
+      for (const img of sel) { const it = byImg[img]; if (it) it.rating = i * 20; }
+      document.querySelectorAll('.th').forEach((th, ix) => {
+        const it = byImg[order[ix]]; if (it) updBadges(th, it);
+      });
+      updStars(); flash('★'.repeat(i) + ' ×' + r.done, 'ok');
+    } else flash('Apply Failed', 'err');
+  };
+  starsEl.appendChild(s);
+}
+const clr = document.createElement('span');
+clr.textContent = ' ✕'; clr.title = 'clear rating'; clr.style.fontSize = '13px';
+clr.onclick = async () => {
+  if (!sel.size) return;
+  const r = await api('/bulk/apply', {imgs: [...sel], rating: 0});
+  if (r.ok) { for (const img of sel) { const it = byImg[img]; if (it) it.rating = null; }
+    document.querySelectorAll('.th').forEach((th, ix) => { const it = byImg[order[ix]]; if (it) updBadges(th, it); });
+    updStars(); flash('Rating Cleared', 'ok'); }
+};
+starsEl.appendChild(clr);
+function updStars() {
+  // light the stars matching the selection's common rating (or partial)
+  let v = null, mixed = false;
+  for (const img of sel) {
+    const it = byImg[img];
+    const r = it ? (it.rating || 0) : 0;
+    if (v === null) v = r; else if (v !== r) mixed = true;
+  }
+  const n = mixed ? 0 : (v || 0) / 20;
+  starsEl.querySelectorAll('span[data-v]').forEach(s => s.classList.toggle('lit', +s.dataset.v <= n));
+}
+updStars();
+
+/* ---------- lightbox ---------- */
+let lbIdx = -1;
+function openLB(i) { lbIdx = i; renderLB(); document.getElementById('lb').className = 'lb open'; }
+function renderLB() {
+  const img = order[lbIdx];
+  const it = byImg[img];
+  if (!it) return;
+  document.getElementById('lbImg').src = '/img/' + img;
+  const s = document.getElementById('lbSide');
+  const tnames = it.tids.map(t => tagNames[t] || '#' + t);
+  s.innerHTML = `
+    <div class="ls-lbl">image</div><a href="http://192.168.0.31:9999/images/${it.img}" target="_blank">#${it.img}</a>
+    <div style="font-size:11px;color:#888;margin-top:3px">${it.file}</div>
+    <div class="ls-lbl">studio</div><div>${it.studio ? `<a href="http://192.168.0.31:9999/studios/${it.studio.id}" target="_blank">${it.studio.name}</a>` : '<span style="color:#666">—</span>'}</div>
+    <div class="ls-lbl">performers</div><div>${it.perfs.map(p => `<a href="http://192.168.0.31:9999/performers/${p.pid}" target="_blank">${p.name}</a>`).join('<br>') || '<span style="color:#666">—</span>'}</div>
+    <div class="ls-lbl">rating</div><div>${it.rating ? '★'.repeat(it.rating / 20) : '<span style="color:#666">—</span>'}</div>
+    <div class="ls-lbl">tags (${it.tids.length})</div><div class="chips">${tnames.map(n => `<span class="chip" style="cursor:default">${n}</span>`).join('')}</div>`;
+}
+document.getElementById('lbX').onclick = () => document.getElementById('lb').className = 'lb';
+document.getElementById('lbPrev').onclick = () => { if (lbIdx > 0) { lbIdx--; renderLB(); } };
+document.getElementById('lbNext').onclick = () => { if (lbIdx < order.length - 1) { lbIdx++; renderLB(); } };
+document.getElementById('lb').addEventListener('click', e => {
+  if (e.target.id === 'lb' || e.target.classList.contains('limg')) document.getElementById('lb').className = 'lb';
+});
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const lb = document.getElementById('lb');
+  const k = e.key.toLowerCase();
+  if (lb.classList.contains('open')) {
+    if (k === 'escape') lb.className = 'lb';
+    else if (k === 'arrowleft' && lbIdx > 0) { lbIdx--; renderLB(); }
+    else if (k === 'arrowright' && lbIdx < order.length - 1) { lbIdx++; renderLB(); }
+    else if (k === 'c') copyTags();
+    return;
+  }
+  if (k === 'c') copyTags();
+  else if (k === 'v') pasteTags();
+});
+async function copyTags() {
+  const it = clipSource();
+  if (!it) { flash('Nothing To Copy From', 'err'); return; }
+  clip = [...it.tids];
+  flash('Copied ' + clip.length + ' tags (' + it.file + ')', 'ok');
+}
+async function pasteTags() {
+  if (!clip || !clip.length) { flash('Clipboard Empty — Press C On A Tagged Image', 'err'); return; }
+  if (!sel.size) { flash('Select Images First', 'err'); return; }
+  const r = await api('/bulk/apply', {imgs: [...sel], add_tags: clip});
+  if (r.ok) {
+    for (const img of sel) {
+      const it = byImg[img];
+      if (!it) continue;
+      for (const t of clip) {
+        if (!it.tids.includes(t)) it.tids.push(t);
+        (tagParents[t] || []).forEach(p => { if (!it.tids.includes(p)) it.tids.push(p); });
+      }
+    }
+    document.querySelectorAll('.th').forEach((th, i) => { const it = byImg[order[i]]; if (it) updBadges(th, it); });
+    refreshStates();
+    flash('Pasted ' + clip.length + ' tags ×' + r.done, 'ok');
+  } else flash('Apply Failed', 'err');
+}
+
+/* ---------- init ---------- */
+fetch('/bulk/alltags').then(r => r.json()).then(d => {
+  (d.tags || []).forEach(t => { tagNames[t.id] = t.name; tagParents[t.id] = t.parents || []; nameToTag[t.name] = t.id; });
+  buildLabelRows();
+}).catch(() => {});
+</script></body></html>

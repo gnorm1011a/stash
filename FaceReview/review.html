@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Face Match Review</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #1a1a1a; color: #e0e0e0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+.topbar { background: #2a2a2a; padding: 10px 20px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid #3a3a3a; flex-shrink: 0; }
+.topbar h1 { font-size: 16px; font-weight: 600; white-space: nowrap; }
+.topbar a { color: #8888ff; text-decoration: none; font-size: 13px; }
+.tabs { display: flex; gap: 2px; background: #1a1a1a; border: 1px solid #3a3a3a; border-radius: 6px; overflow: hidden; }
+.tab { padding: 4px 16px; font-size: 13px; cursor: pointer; color: #888; }
+.tab:hover { color: #ccc; }
+.tab.on { background: #5050dd; color: #fff; }
+.progress { font-size: 13px; color: #888; margin-left: auto; }
+.progress b { color: #e0e0e0; }
+
+.main { display: flex; flex: 1; overflow: hidden; }
+
+.target { width: 46%; background: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; border-right: 1px solid #3a3a3a; position: relative; }
+.target img { max-width: 100%; max-height: calc(100% - 40px); object-fit: contain; margin-top: 26px; }
+
+.target .imglink { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); font-size: 12px; color: #666; z-index: 7; }
+.target .imglink a { color: #8888ff; }
+
+.right { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.overlay { position: absolute; inset: 0; background: #1c1c1c; z-index: 30; overflow-y: auto; padding: 14px; display: none; flex-wrap: wrap; gap: 14px; align-content: flex-start; }
+.overlay .ohead { width: 100%; font-size: 12px; color: #888; padding-bottom: 4px; border-bottom: 1px solid #3a3a3a; }
+.candsearch { padding: 10px 14px; background: #242424; border-bottom: 1px solid #3a3a3a; flex-shrink: 0; }
+.candsearch input { width: 100%; background: #1a1a1a; border: 1px solid #4a4a4a; color: #e0e0e0; padding: 8px 12px; border-radius: 5px; font-size: 14px; }
+.candsearch input:focus { outline: none; border-color: #5050dd; }
+.tagflag { background: #2a2a2a; border: 1px solid #4a4535; }
+.tagflag:hover { border-color: #aa9944; }
+.tagflag.on { border-color: #d0b040; background: #332f22; }
+.recentbar { background: #1f1f1f; border-top: 1px solid #3a3a3a; padding: 7px 14px; display: flex; gap: 7px; flex-wrap: wrap; height: 86px; overflow: hidden; flex-shrink: 0; align-items: flex-start; }
+.chip { display: flex; align-items: center; gap: 6px; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 16px; padding: 2px 10px 2px 2px; cursor: pointer; font-size: 12px; }
+.chip:hover { border-color: #6a6a6a; }
+.chip.picked { border-color: #3ac46d; }
+.chip img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: #333; }
+.chip.allpill { border-style: dashed; border-color: #5555aa; color: #8888ff; padding: 2px 12px; font-size: 16px; line-height: 24px; }
+.chip.allpill:hover { border-color: #8888ff; color: #aaaaff; }
+.scroll { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-wrap: wrap; gap: 14px; align-content: flex-start; }
+.reshead { width: 100%; font-size: 12px; color: #777; padding: 2px; text-transform: uppercase; letter-spacing: .5px; }
+
+.card { background: #2a2a2a; border: 2px solid #3a3a3a; border-radius: 8px; width: 200px; overflow: hidden; cursor: pointer; transition: border-color .12s; }
+.card:hover { border-color: #6a6a6a; }
+.card.picked { border-color: #3ac46d; }
+.card .avatar { width: 100%; height: 240px; object-fit: cover; display: block; background: #222; }
+.card .meta { padding: 8px 10px; }
+.card .name { font-size: 14px; font-weight: 600; }
+.card .name a { color: #e0e0e0; text-decoration: none; }
+.card .name a:hover { color: #8888ff; }
+.card .dist { font-size: 11px; color: #888; margin-top: 2px; }
+.card .key { position: absolute; top: 6px; left: 6px; background: #000a; border: 1px solid #555; border-radius: 3px; font-size: 11px; padding: 1px 6px; color: #ccc; }
+.card .gen { margin-left: auto; color: #9ab; font-size: 11px; }
+.card .dist { display: flex; align-items: center; gap: 4px; }
+.card .check { position: absolute; top: 6px; right: 6px; background: #3ac46d; color: #fff; border-radius: 50%; width: 22px; height: 22px; display: none; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
+.card.picked .check { display: flex; }
+.card .wrap { position: relative; }
+
+.actions { display: flex; gap: 10px; padding: 12px 20px; background: #2a2a2a; border-top: 1px solid #3a3a3a; flex-shrink: 0; align-items: center; }
+.btn { border: 1px solid #4a4a4a; color: #e0e0e0; padding: 8px 18px; border-radius: 5px; cursor: pointer; font-size: 14px; }
+.btn:hover { filter: brightness(1.2); }
+.btn-done { background: #245c33; border-color: #3ac46d; }
+.btn-wrong { background: #8a2f2f; }
+.btn-skip { background: #3a3a3a; }
+.btn-back { background: #3a3a3a; }
+.decbar { display: flex; gap: 8px; padding: 8px 14px; background: #242424; border-top: 1px solid #3a3a3a; flex-shrink: 0; }
+.decbar .btn-done { margin-left: auto; }
+.decbar .btn-wrong { width: 120px; text-align: center; }
+.qfloat { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 4px; z-index: 6; align-items: center; max-width: 96%; }
+.qrow { display: flex; gap: 6px; flex-wrap: wrap; min-height: 26px; align-items: center; justify-content: center; }
+.qkids { display: none; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.qbtn { padding: 2px 9px; font-size: 11px; border-radius: 10px; background: rgba(0,0,0,.42); border-color: rgba(255,255,255,.22); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); white-space: nowrap; flex-shrink: 0; }
+.qbtn.tagflag.on { background: rgba(60,50,20,.55); }
+.qgroup { color: #bbb; font-size: 10px; letter-spacing: .5px; margin-right: 2px; text-shadow: 0 1px 3px #000; }
+.pstrip { position: absolute; left: 50%; top: 32px; transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; z-index: 6; max-width: 96%; }
+.pchip { background: rgba(20,60,30,.55); border: 1px solid rgba(120,255,170,.4); color: #cfe8d5; padding: 2px 10px; border-radius: 10px; font-size: 11px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); white-space: nowrap; }
+.pchip::before { content: '👤 '; }
+#btnFirst { margin-left: auto; }
+#gotoImg { width: 90px; background: #1a1a1a; border: 1px solid #4a4a4a; color: #e0e0e0; padding: 8px 10px; border-radius: 5px; font-size: 13px; }
+#gotoImg:focus { outline: none; border-color: #5050dd; }
+.status { font-size: 13px; color: #888; }
+.status.ok { color: #3ac46d; }
+.status.err { color: #e05555; }
+
+.stucards { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sbox { position: relative; width: 240px; flex-shrink: 0; display: none; align-items: center; gap: 6px; }
+.candsearch { position: relative; display: flex; align-items: center; gap: 6px; }
+.candsearch input { flex: 1; }
+.clr { color: #888; cursor: pointer; font-size: 15px; padding: 2px 5px; }
+.clr:hover { color: #eee; }
+.stuact { padding: 4px 12px; font-size: 12px; border-radius: 6px; }
+.scard .sedit { position: absolute; top: 2px; left: 2px; background: #000a; border: 1px solid #555; color: #fff; border-radius: 3px; padding: 0 5px; font-size: 11px; cursor: pointer; }
+.scard .sedit:hover { background: #5588e0; border-color: #5588e0; }
+.scard { width: 110px; background: #2a2a2a; border: 2px solid #3a3a3a; border-radius: 6px; overflow: hidden; cursor: pointer; position: relative; transition: border-color .12s; flex-shrink: 0; }
+.scard:hover { border-color: #6a6a6a; }
+.scard.cur { border-color: #3ac46d; }
+.scard .slogo { width: 100%; height: 40px; object-fit: contain; display: block; background: #1a1a1a; padding: 3px; }
+.scard .sname { padding: 3px 6px; font-size: 11px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scard .sname a { color: #e0e0e0; text-decoration: none; }
+.scard .sname a:hover { color: #8888ff; }
+.scard .sclear { position: absolute; top: 2px; right: 2px; background: #000a; border: 1px solid #555; color: #fff; border-radius: 3px; padding: 0 5px; font-size: 11px; cursor: pointer; }
+.scard .sclear:hover { background: #e05555; border-color: #e05555; }
+.scard .scur { position: absolute; top: 2px; left: 2px; background: #3ac46d; color: #fff; border-radius: 3px; padding: 0 5px; font-size: 10px; }
+.sbox input { flex: 1; min-width: 0; background: #1a1a1a; border: 1px solid #4a4a4a; color: #e0e0e0; padding: 7px 10px; border-radius: 5px; font-size: 13px; }
+.sbox input:focus { outline: none; border-color: #5588e0; }
+.results { position: absolute; bottom: 36px; left: 0; width: 100%; max-height: 320px; overflow-y: auto; background: #222; border: 1px solid #4a4a4a; border-radius: 6px; display: none; z-index: 10; }
+.results.open { display: block; }
+.rrow { display: flex; align-items: center; gap: 10px; padding: 5px 10px; cursor: pointer; border-bottom: 1px solid #2e2e2e; }
+.rrow:hover { background: #333; }
+.rrow img { width: 44px; height: 44px; object-fit: contain; border-radius: 4px; background: #333; flex-shrink: 0; }
+.rrow .rname { font-size: 13px; }
+.nostudio { font-size: 12px; color: #666; }
+.scard.ph { border-style: dashed; border-color: #4a4a4a; opacity: .6; }
+.tgl { position: absolute; left: 10px; bottom: 36px; z-index: 7; width: 30px; height: 30px; padding: 0; border-radius: 50%; background: rgba(230,230,230,.85); color: #333; border: 1px solid rgba(255,255,255,.5); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+#gotoImg { width: 82px; padding: 8px 10px; font-size: 14px; border: 1px solid #4a4a4a; border-radius: 5px; background: #3a3a3a; color: #e0e0e0; text-align: center; }
+#rem { color: #666; font-size: 11px; }
+
+.flash { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); padding: 8px 20px; border-radius: 6px; font-size: 14px; z-index: 9; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.flash.show { opacity: 1; }
+.flash.ok { background: #1f4a2f; border: 1px solid #3ac46d; }
+.flash.bad { background: #4a1f1f; border: 1px solid #e05555; }
+.flash.skip { background: #333; border: 1px solid #777; }
+.flash.stud { background: #1f2f4a; border: 1px solid #5588e0; }
+
+.group { width: 100%; background: #242424; border: 1px solid #3a3a3a; border-radius: 8px; padding: 10px 12px; }
+.ghead { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.ghead .gavatar { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; background: #333; }
+.ghead .gname { font-size: 15px; font-weight: 600; }
+.ghead .gname a { color: #e0e0e0; text-decoration: none; }
+.ghead .gname a:hover { color: #8888ff; }
+.ghead .gmeta { font-size: 11px; color: #888; margin-top: 2px; }
+.gbtns { margin-left: auto; display: flex; gap: 8px; }
+.gthumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.gthumb { position: relative; width: 110px; height: 140px; border: 2px solid #3a3a3a; border-radius: 5px; overflow: hidden; cursor: pointer; }
+.gthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gthumb.ex { border-color: #e05555; }
+.gthumb.ex img { opacity: .35; }
+.gthumb .gt { position: absolute; top: 3px; right: 3px; background: #000c; border: 1px solid #555; border-radius: 3px; color: #3ac46d; font-size: 11px; padding: 0 5px; cursor: pointer; }
+.gthumb .ge { position: absolute; top: 3px; left: 3px; background: #000c; border: 1px solid #555; border-radius: 3px; color: #88aaff; font-size: 11px; padding: 0 5px; cursor: pointer; z-index: 2; }
+.gthumb .ge:hover { background: #3355aa; color: #fff; }
+#abox { position: fixed; z-index: 60; display: none; background: #222; border: 1px solid #5050dd; border-radius: 8px; padding: 8px; box-shadow: 0 4px 20px #000c; }
+#abox input { background: #1a1a1a; border: 1px solid #4a4a4a; color: #e0e0e0; padding: 7px 10px; border-radius: 5px; font-size: 13px; width: 240px; }
+#abox input:focus { outline: none; border-color: #5050dd; }
+#abox .ares { max-height: 260px; overflow-y: auto; margin-top: 6px; }
+.gthumb.ex .gt { color: #e05555; }
+.gthumb .gd { position: absolute; bottom: 3px; left: 3px; background: #000c; border-radius: 3px; font-size: 10px; color: #999; padding: 0 4px; }
+.gsearch { display: none; gap: 8px; margin: 6px 0; position: relative; }
+.gsearch input { background: #1a1a1a; border: 1px solid #4a4a4a; color: #e0e0e0; padding: 7px 10px; border-radius: 5px; font-size: 13px; width: 260px; }
+.gsearch input:focus { outline: none; border-color: #5050dd; }
+.gresults { position: absolute; top: 34px; left: 0; background: #222; border: 1px solid #4a4a4a; border-radius: 6px; z-index: 5; max-height: 280px; overflow-y: auto; width: 280px; }
+.gnew { font-size: 12px; color: #3ac46d; margin-left: 8px; }
+#htip { position: fixed; z-index: 200; display: none; border: 2px solid #5050dd; border-radius: 8px; overflow: hidden; background: #111; pointer-events: none; box-shadow: 0 4px 20px #000c; }
+#htip img { display: block; max-width: 340px; max-height: 420px; object-fit: contain; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="/">←</a>
+  <h1>Face Match Review</h1>
+  <span class="tabs"><span class="tab on" id="tabSingles">Singles</span><span class="tab" id="tabGroups">Groups</span></span>
+  <div class="progress"><b id="pos">–</b> / <span id="total">–</span> <span id="rem"></span> &nbsp;·&nbsp; <span id="done">0</span> decided this session</div>
+</div>
+<div class="main">
+  <div class="target">
+    <div class="imglink"><a id="imgLink" target="_blank"></a></div>
+    <img id="targetImg" alt="target">
+    <div class="pstrip singleonly" id="pstrip"></div>
+    <button class="btn tgl singleonly" id="tglTags" title="toggle quick tags">#</button>
+    <div class="qfloat singleonly">
+      <div class="qrow">
+        <span class="qkids" data-parent="18">
+          <button class="btn qbtn tagflag" data-tid="20" title="Tag: Anal Sex">Anal</button>
+          <button class="btn qbtn tagflag" data-tid="36" title="Tag: Vaginal Sex">Vaginal</button>
+          <button class="btn qbtn tagflag" data-tid="25" title="Tag: Blowjob">Blowjob</button>
+          <button class="btn qbtn tagflag" data-tid="309" title="Tag: Reverse Anal Cowgirl">RAC</button>
+        </span>
+        <span class="qkids" data-parent="748">
+          <button class="btn qbtn tagflag" data-tid="75" title="Tag: Solo Female">Solo F</button>
+          <button class="btn qbtn tagflag" data-tid="939" title="Tag: Female Masturbation">Fem. Mast.</button>
+          <button class="btn qbtn tagflag" data-tid="739" title="Tag: Non-nude">Non-nude</button>
+          <button class="btn qbtn tagflag" data-tid="934" title="Tag: Topless Only">Topless</button>
+          <button class="btn qbtn tagflag" data-tid="241" title="Tag: Teenie">Teenie</button>
+          <button class="btn qbtn tagflag" data-tid="279" title="Tag: Teen Girl (18–22)">Teen Girl</button>
+        </span>
+      </div>
+      <div class="qrow">
+        <button class="btn qbtn tagflag" data-tid="748" title="Tag: Softcore — reveals sub-tags above">Softcore</button>
+        <button class="btn qbtn tagflag" data-tid="18" title="Tag: Hardcore — reveals sub-tags above">Hardcore</button>
+      </div>
+      <div class="qrow">
+        <button class="btn qbtn tagflag" data-tid="107" title="Tag: Amateur">Amateur</button>
+        <button class="btn qbtn tagflag" data-tid="265" title="Tag: Asian Woman">Asian</button>
+        <button class="btn qbtn tagflag" data-tid="513" title="Tag: Black Woman">Black</button>
+        <button class="btn qbtn tagflag" data-tid="105" title="Tag: White Woman">White</button>
+        <button class="btn qbtn tagflag" data-tid="160" title="Tag: Latina Woman">Latina</button>
+        <button class="btn qbtn tagflag" data-tid="199" title="Tag: Red Hair (Female)">Redhead</button>
+        <button class="btn qbtn tagflag" data-tid="798" title="Tag: Transgender (Female)">Trans</button>
+        <button class="btn qbtn tagflag" data-tid="24" title="Tag: MILF (30-50)">MILF</button>
+        <button class="btn qbtn tagflag" data-tid="702" title="Tag: Thick">Thick</button>
+        <button class="btn qbtn tagflag" data-tid="802" title="Tag: Chubby">Chubby</button>
+      </div>
+      <div class="qrow">
+        <button class="btn qbtn tagflag" data-tid="616" title="Tag: Anus">Anus</button>
+        <button class="btn qbtn tagflag" data-tid="495" title="Tag: Spread Ass">Spread Ass</button>
+        <button class="btn qbtn tagflag" data-tid="82" title="Tag: Spread Legs">Spread Legs</button>
+        <button class="btn qbtn tagflag" data-tid="418" title="Tag: Spread Pussy">Spread Pussy</button>
+        <button class="btn qbtn tagflag" data-tid="753" title="Tag: Nice Ass">Nice Ass</button>
+        <button class="btn qbtn tagflag" data-tid="935" title="Tag: View from Behind">Behind</button>
+        <button class="btn qbtn tagflag" data-tid="79" title="Tag: Hairless Genitals (Female)">Hairless</button>
+        <button class="btn qbtn tagflag" data-tid="678" title="Tag: Underboob">Underboob</button>
+        <button class="btn qbtn tagflag" data-tid="452" title="Tag: Sexy Legs">Legs</button>
+        <button class="btn qbtn tagflag" data-tid="21" title="Tag: Anal Gape">Anal Gape</button>
+      </div>
+      <div class="qrow">
+        <button class="btn qbtn tagflag" data-tid="144" title="Tag: Bikini">Bikini</button>
+        <button class="btn qbtn tagflag" data-tid="112" title="Tag: Thong">Thong</button>
+        <button class="btn qbtn tagflag" data-tid="482" title="Tag: Platform Heels">Platform</button>
+        <button class="btn qbtn tagflag" data-tid="116" title="Tag: High Heels">High Heels</button>
+        <button class="btn qbtn tagflag" data-tid="207" title="Tag: Oil">Oil</button>
+        <button class="btn qbtn tagflag" data-tid="58" title="Tag: Dildo">Dildo</button>
+        <button class="btn qbtn tagflag" data-tid="73" title="Tag: Anal Dildo">Anal Dildo</button>
+        <button class="btn qbtn tagflag" data-tid="697" title="Tag: Wide Shot">Wide</button>
+      </div>
+    </div>
+  </div>
+  <div class="right">
+    <div class="candsearch">
+      <input id="psearch" placeholder="Search performers" autocomplete="off"><span class="clr" id="pclr">×</span>
+    </div>
+    <div class="scroll" id="cands"></div>
+    <div class="overlay" id="overlay"></div>
+    <div class="recentbar" id="recentbar"></div>
+    <div class="decbar">
+      <button class="btn tagflag singleonly" data-tid="709" title="Tag: Missing Female Performer">⚑ Missing F</button>
+      <button class="btn tagflag singleonly" data-tid="1022" title="Tag: Missing Performer – To identify">👤 To identify</button>
+      <button class="btn tagflag singleonly" data-tid="1027" title="Tag: Performer in Doubt">? In doubt</button>
+      <button class="btn btn-back" id="btnBack" title="Undo last (Z)">⟲ Undo</button>
+      <button class="btn btn-done singleonly" id="btnDone" title="Commit picks and advance (Enter)">✓ Confirm</button>
+      <button class="btn btn-wrong singleonly" id="btnWrong" title="All candidates wrong (X)">✗ Reject</button>
+    </div>
+  </div>
+</div>
+<div class="actions">
+  <div class="stucards" id="stucards"></div>
+  <div class="sbox">
+    <input id="ssearch" placeholder="Search studios… (B)" autocomplete="off"><span class="clr" id="sclr">×</span>
+    <div class="results" id="sresults"></div>
+  </div>
+  <button class="btn btn-skip singleonly" id="btnFirst" title="First image in queue">⟨⟨ Start</button>
+  <button class="btn btn-skip singleonly" id="btnPrev" title="Previous image (←)">⟨ Back</button>
+  <input id="gotoImg" class="singleonly" placeholder="image #" title="Go to image id or position (Enter)">
+  <button class="btn btn-skip singleonly" id="btnNext" title="Next image (→)">Next ⟩</button>
+  <button class="btn btn-skip singleonly" id="btnLast" title="Last image in queue">End ⟩⟩</button>
+</div>
+<div class="flash" id="flash"></div>
+<script>
+let queue = [], idx = 0, sessionDone = 0;
+const history = [];
+fetch('/review/history').then(r => r.json()).then(d => {
+  history.push(...d.stack.map(img => ({img})));
+}).catch(() => {});
+let perfResults = [];
+let showAll = false, sessionPerfs = null, gridList = [], gridShown = 0;
+let searchPerfs = null;
+let showGroups = false, groups = [], groupExcl = {};
+
+function saveHist() { /* history now lives in the journal server-side */ }
+async function api(path, body) {
+  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body||{})});
+  return r.json();
+}
+async function loadQueue() {
+  const r = await fetch('/review/manifest');
+  const d = await r.json();
+  queue = d.items;
+  document.getElementById('total').textContent = queue.length;
+  try {
+    const pd = await (await fetch('/review/position')).json();
+    const byImg = pd.img ? queue.findIndex(it => it.img === pd.img) : -1;
+    idx = byImg >= 0 ? byImg : Math.min(Math.max(pd.pos || 0, 0), Math.max(queue.length - 1, 0));
+  } catch (e) {}
+  render();
+}
+function setMode(g) {
+  showGroups = g;
+  if (g) showAll = false;
+  document.getElementById('tabSingles').className = 'tab' + (g ? '' : ' on');
+  document.getElementById('tabGroups').className = 'tab' + (g ? ' on' : '');
+  render();
+}
+document.getElementById('tabSingles').onclick = () => setMode(false);
+document.getElementById('tabGroups').onclick = () => setMode(true);
+let histImgs = null, histIdx = -1, histItem = null;  // histIdx >= 0 = browsing already-reviewed images
+function setHist(i) {
+  histIdx = i;
+  histItem = histIdx >= 0 ? {img: histImgs[histIdx], cands: [], _hist: true} : null;
+}
+function cur() { return histIdx >= 0 ? histItem : queue[idx]; }
+async function goBack() {
+  if (histIdx >= 0) {
+    if (histIdx < histImgs.length - 1) { setHist(histIdx + 1); showAll = false; render(); }
+    return;
+  }
+  if (idx > 0) { showAll = false; idx--; render(); return; }
+  if (!histImgs) {
+    histImgs = [];
+    try {
+      const d = await (await fetch('/review/history')).json();
+      const seen = new Set();
+      for (let i = (d.stack || []).length - 1; i >= 0; i--) {
+        const s = String(d.stack[i]);
+        if (!seen.has(s)) { seen.add(s); histImgs.push(s); }
+      }
+    } catch (e) {}
+  }
+  if (histImgs.length) { setHist(0); showAll = false; render(); }
+}
+function goFwd() {
+  if (histIdx >= 0) { setHist(histIdx - 1); showAll = false; render(); return; }
+  skip();
+}
+
+const NOIMG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240"><rect width="100%" height="100%" fill="#333"/><text x="50%" y="50%" fill="#888" text-anchor="middle">no image</text></svg>');
+
+function cardEl(o, i, picked, isResult) {
+  const card = document.createElement('div');
+  card.className = 'card' + (picked ? ' picked' : '');
+  const gsym = GSYM[PERF_G[String(o.pid)]] || '';
+  card.innerHTML = `<div class="wrap">${i != null ? `<span class="key">${i+1}</span>` : ''}<span class="check">✓</span>
+    <img class="avatar" loading="lazy" src="/perf/${o.pid}" onerror="this.src='${NOIMG}'"></div>
+    <div class="meta"><div class="name"><a href="http://192.168.0.31:9999/performers/${o.pid}" target="_blank">${o.name}</a></div>
+    <div class="dist"><span>${o.dist != null ? '@' + o.dist.toFixed(3) + ' · ' : ''}#${o.pid}</span>${gsym ? `<span class="gen" title="${PERF_G[String(o.pid)]}">${gsym}</span>` : ''}</div></div>`;
+  card.onclick = () => { if (!showGroups) togglePick(String(o.pid), o.name, card); };
+  return card;
+}
+
+function render() {
+  savePos();
+  const item = cur();
+  const c = document.getElementById('cands');
+  c.innerHTML = '';
+  if (!item) {
+    document.getElementById('targetImg').src = '';
+    c.innerHTML = '<h2 style="padding:20px">Queue empty — done.</h2>';
+    document.getElementById('pos').textContent = '0';
+    return;
+  }
+  if (!item._picks) item._picks = new Set();
+  document.getElementById('btnWrong').textContent = item.cands.length > 1 ? '✗ Reject All' : '✗ Reject';
+  updDone();
+  if (!showGroups) {
+    document.getElementById('pos').textContent = histIdx >= 0 ? '◂' : idx + 1;
+    document.getElementById('total').textContent = queue.length;
+    document.getElementById('rem').textContent = histIdx >= 0 ? '(reviewed)' : `(${Math.max(queue.length - idx - 1, 0)} remaining)`;
+  }
+  document.getElementById('done').textContent = sessionDone;
+  document.getElementById('targetImg').src = '/img/' + item.img;
+  const lk = document.getElementById('imgLink');
+  lk.href = 'http://192.168.0.31:9999/images/' + item.img;
+  lk.textContent = 'image ' + item.img;
+  document.getElementById('pstrip').innerHTML = '';
+  fetch('/review/iminfo/' + item.img).then(r => r.json()).then(d => {
+    if (cur() === item) {
+      item._studioId = d.studio && d.studio.id ? String(d.studio.id) : null;
+      item._studioName = d.studio && d.studio.name || null;
+      item._tags = new Set((d.tags || []).map(String));
+      item._perfs = d.performers || [];
+      renderStudio(item);
+      renderPstrip();
+      renderRecent(item);
+      document.querySelectorAll('.tagflag').forEach(tc =>
+        tc.classList.toggle('on', item._tags.has(tc.dataset.tid)));
+      syncQkids();
+    }
+  }).catch(() => {});
+  document.querySelectorAll('.singleonly').forEach(el => el.style.display = showGroups ? 'none' : '');
+  document.querySelector('.candsearch').style.display = showGroups ? 'none' : '';
+  const ov = document.getElementById('overlay');
+  if (showGroups) {
+    renderGroups(c);
+    ov.style.display = showAll ? 'flex' : 'none';
+    if (showAll) renderGrid(ov, item, '');
+  } else if (showAll) {
+    ov.style.display = 'none';
+    renderGrid(c, item, fold(document.getElementById('psearch').value.trim()));
+  } else {
+    ov.style.display = 'none';
+    perfResults.forEach(o => c.appendChild(cardEl(o, null, item._picks.has(String(o.pid)), true)));
+    if (perfResults.length && item.cands.length) {
+      const h = document.createElement('div');
+      h.className = 'reshead'; h.textContent = '— candidates —';
+      c.appendChild(h);
+    }
+    item.cands.forEach((cand, i) => c.appendChild(cardEl(cand, i, item._picks.has(String(cand.pid)), false)));
+    if (!item.cands.length && !perfResults.length) {
+      const h = document.createElement('div');
+      h.className = 'reshead';
+      h.textContent = 'no candidates — manual identification: search a name above, or flag + ✗ Wrong';
+      c.appendChild(h);
+    }
+  }
+  renderStudio(item);
+  renderRecent(item);
+}
+
+const TRANS_G = new Set(['TRANSGENDER_FEMALE', 'TRANSGENDER_MALE']);
+const tOnly = () => !!(cur() && cur()._tags && cur()._tags.has('798'));
+const tFilter = list => tOnly() ? list.filter(p => TRANS_G.has(PERF_G[String(p.pid)])) : list;
+function renderGrid(c, item, filter) {
+  const src = tFilter(sessionPerfs || []);
+  gridList = filter ? src.filter(p => fold(p.name).includes(filter)) : src;
+  c.innerHTML = ''; gridShown = 0;
+  if (!gridList.length) {
+    const h = document.createElement('div');
+    h.className = 'reshead'; h.textContent = 'no performers tagged this session yet';
+    c.appendChild(h);
+    return;
+  }
+  appendGrid(c, item);
+}
+function appendGrid(c, item) {
+  if (!item) return;
+  const end = Math.min(gridShown + 120, gridList.length);
+  for (; gridShown < end; gridShown++) {
+    const p = gridList[gridShown];
+    c.appendChild(cardEl({pid: p.pid, name: p.name}, null, item._picks.has(String(p.pid)), true));
+  }
+}
+
+/* group mode — cluster queue by top candidate */
+function renderGroups(c) {
+  fetch('/review/groups').then(r => r.json()).then(d => {
+    if (!showGroups) return;
+    groups = d.groups;
+    c.innerHTML = '';
+    const imgCount = groups.reduce((n, g) => n + g.members.length, 0);
+    document.getElementById('pos').textContent = groups.length;
+    document.getElementById('total').textContent = imgCount;
+    if (!groups.length) {
+      c.innerHTML = '<h2 style="padding:20px">No groups — remaining items are all singles.</h2>';
+      return;
+    }
+    groups.forEach(g => {
+      groupExcl[g.pid] = groupExcl[g.pid] || new Set();
+      const card = document.createElement('div');
+      card.className = 'group';
+      const head = document.createElement('div');
+      head.className = 'ghead';
+      head.innerHTML = `<img class="gavatar hov" src="/perf/${g.pid}" onerror="this.src='${NOIMG}'">
+        <div><div class="gname"><a href="http://192.168.0.31:9999/performers/${g.pid}" target="_blank">${g.name}</a></div>
+        <div class="gmeta">×${g.members.length} · ${g.members.some(m => m.dist != null) ? 'best @' + Math.min(...g.members.filter(m => m.dist != null).map(m => m.dist)).toFixed(3) + ' · ' : ''}#${g.pid}</div></div>`;
+      const btns = document.createElement('div');
+      btns.className = 'gbtns';
+      const bOk = document.createElement('button');
+      bOk.className = 'btn btn-done';
+      const bCh = document.createElement('button');
+      bCh.className = 'btn btn-skip';
+      bCh.textContent = '⇄ change';
+      const bSt = document.createElement('button');
+      bSt.className = 'btn btn-skip';
+      bSt.textContent = '🏢 studio';
+      const bNo = document.createElement('button');
+      bNo.className = 'btn btn-wrong';
+      btns.append(bOk, bCh, bSt, bNo);
+      head.appendChild(btns);
+      card.appendChild(head);
+      // inline search to reassign the group to a different performer
+      const srow = document.createElement('div');
+      srow.className = 'gsearch';
+      srow.innerHTML = `<input placeholder="correct performer…" autocomplete="off"><div class="gresults"></div>`;
+      const sin = srow.querySelector('input'), sres = srow.querySelector('.gresults');
+      let st = null;
+      sin.addEventListener('input', () => {
+        clearTimeout(st);
+        const q = sin.value.trim();
+        if (q.length < 2) { sres.innerHTML = ''; sres.style.display = 'none'; return; }
+        st = setTimeout(async () => {
+          await ensureSearchPerfs();
+          sres.innerHTML = '';
+          matchPerfs(q).slice(0, 10).forEach(p => {
+            const row = document.createElement('div');
+            row.className = 'rrow';
+            row.innerHTML = `<img class="hov" src="/perf/${p.pid}" onerror="this.style.visibility='hidden'"><span class="rname">${p.name}</span>`;
+            row.onclick = () => {
+              g._new = {pid: String(p.pid), name: p.name};
+              srow.style.display = 'none'; sres.innerHTML = '';
+              head.querySelector('.gname').innerHTML =
+                `<a href="http://192.168.0.31:9999/performers/${g.pid}" target="_blank">${g.name}</a><span class="gnew">→ ${p.name}</span>`;
+              bCh.textContent = '⇄ revert';
+              updCount();
+            };
+            sres.appendChild(row);
+          });
+          sres.style.display = sres.children.length ? 'block' : 'none';
+        }, 200);
+      });
+      sin.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { srow.style.display = 'none'; sres.innerHTML=''; }
+        e.stopPropagation();
+      });
+      bCh.onclick = () => {
+        if (g._new) { g._new = null; bCh.textContent = '⇄ change'; updCount();
+          head.querySelector('.gname').innerHTML = `<a href="http://192.168.0.31:9999/performers/${g.pid}" target="_blank">${g.name}</a>`;
+          return; }
+        srow.style.display = srow.style.display === 'none' ? 'flex' : 'none';
+        if (srow.style.display === 'flex') sin.focus();
+      };
+      card.appendChild(srow);
+      // inline studio search — applies to all included members
+      const trow = document.createElement('div');
+      trow.className = 'gsearch';
+      trow.innerHTML = `<input placeholder="studio for included images…" autocomplete="off"><div class="gresults"></div>`;
+      const tin = trow.querySelector('input'), tres = trow.querySelector('.gresults');
+      let tt = null;
+      tin.addEventListener('input', () => {
+        clearTimeout(tt);
+        const q = tin.value.trim();
+        if (q.length < 2) { tres.innerHTML = ''; tres.style.display = 'none'; return; }
+        tt = setTimeout(async () => {
+          const d = await (await fetch('/review/search?q=' + encodeURIComponent(q))).json();
+          tres.innerHTML = '';
+          d.studios.forEach(s => {
+            const row = document.createElement('div');
+            row.className = 'rrow';
+            row.innerHTML = `<img class="hov" src="/stud/${s.id}" onerror="this.style.visibility='hidden'"><span class="rname">${s.name}</span>`;
+            row.onclick = async () => {
+              trow.style.display = 'none'; tres.innerHTML = '';
+              const imgs = g.members.filter(m => !groupExcl[g.pid].has(m.img)).map(m => m.img);
+              if (!imgs.length) return;
+              const r = await api('/review/decision', {img: '', action: 'batch_studio', sid: s.id, imgs});
+              if (r.ok) { history.push(...imgs.map(img => ({img}))); flash(`🏢 ${s.name} ×${r.done || imgs.length}`, 'stud'); }
+              else status('studio error: ' + (r.err || ''), false);
+            };
+            tres.appendChild(row);
+          });
+          tres.style.display = tres.children.length ? 'block' : 'none';
+        }, 250);
+      });
+      tin.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { trow.style.display = 'none'; tres.innerHTML = ''; }
+        e.stopPropagation();
+      });
+      bSt.onclick = () => {
+        trow.style.display = trow.style.display === 'none' ? 'flex' : 'none';
+        if (trow.style.display === 'flex') tin.focus();
+      };
+      card.appendChild(trow);
+      const th = document.createElement('div');
+      th.className = 'gthumbs';
+      const incImgs = () => g.members.filter(m => !groupExcl[g.pid].has(m.img)).map(m => m.img);
+      const updCount = () => {
+        const n = incImgs().length;
+        bOk.textContent = `✓ confirm${g._new ? ' ' + g._new.name : ''} (${n})`;
+        bNo.textContent = `✗ wrong (${n})`;
+      };
+      g.members.forEach(m => {
+        const t = document.createElement('div');
+        const ex = groupExcl[g.pid].has(m.img);
+        t.className = 'gthumb' + (ex ? ' ex' : '');
+        t.innerHTML = `<img class="hov" loading="lazy" src="/img/${m.img}"><span class="ge" title="assign a different performer to this image">✎</span><span class="gt" title="include/exclude from batch">${ex ? '✗' : '✓'}</span><span class="gd">${m.dist != null ? '@' + m.dist.toFixed(3) : ''}</span>`;
+        t.onclick = e => {
+          if (e.target.classList.contains('ge')) {
+            openAssign(t, m, g, updCount);
+          } else if (e.target.classList.contains('gt')) {
+            const s = groupExcl[g.pid];
+            s.has(m.img) ? s.delete(m.img) : s.add(m.img);
+            t.classList.toggle('ex');
+            e.target.textContent = s.has(m.img) ? '✗' : '✓';
+            updCount();
+          } else {
+            document.getElementById('targetImg').src = '/img/' + m.img;
+            const lk = document.getElementById('imgLink');
+            lk.href = 'http://192.168.0.31:9999/images/' + m.img;
+            lk.textContent = 'image ' + m.img;
+          }
+        };
+        th.appendChild(t);
+      });
+      card.appendChild(th);
+      updCount();
+      bOk.onclick = async () => {
+        const imgs = incImgs();
+        if (!imgs.length) return;
+        const pid = g._new ? g._new.pid : g.pid;
+        const nm = g._new ? g._new.name : g.name;
+        bOk.disabled = true;
+        const r = await api('/review/decision', {img: '', action: 'batch_approve', pid, imgs});
+        if (r.ok) {
+          sessionDone += r.done || imgs.length;
+          document.getElementById('done').textContent = sessionDone;
+          dropFromQueue(imgs);
+          groups = groups.filter(x => x.pid !== g.pid);
+          delete groupExcl[g.pid];
+          card.remove();
+          flash(`✓ ${nm} ×${r.done || imgs.length}`, 'ok');
+        } else { bOk.disabled = false; status('error: ' + (r.err || ''), false); }
+      };
+      bNo.onclick = async () => {
+        const imgs = incImgs();
+        if (!imgs.length) return;
+        bNo.disabled = true;
+        const r = await api('/review/decision', {img: '', action: 'batch_reject', imgs});
+        if (r.ok) {
+          sessionDone += r.done || imgs.length;
+          document.getElementById('done').textContent = sessionDone;
+          dropFromQueue(imgs);
+          groups = groups.filter(x => x.pid !== g.pid);
+          delete groupExcl[g.pid];
+          card.remove();
+          flash(`✗ blacklisted${r.flagged ? ` + ⚑ missing ×${r.flagged}` : ''}`, 'bad');
+        } else { bNo.disabled = false; status('error: ' + (r.err || ''), false); }
+      };
+      c.appendChild(card);
+    });
+    if (groups[0] && groups[0].members[0])
+      document.getElementById('targetImg').src = '/img/' + groups[0].members[0].img;
+  });
+}
+
+async function renderRecent(item) {
+  const bar = document.getElementById('recentbar');
+  const d = await (await fetch('/review/recent')).json();
+  if (cur() !== item) return;
+  if (tOnly()) await ensureSearchPerfs();
+  sessionPerfs = d.performers;
+  bar.innerHTML = '';
+  bar.style.display = 'flex';
+  // add chips until one lands on a third row — only keep what fits in two
+  const barTop = bar.getBoundingClientRect().top;
+  let rowH = 0;
+  const rowOf = el => !rowH ? 0 : Math.round((el.getBoundingClientRect().top - barTop) / rowH);
+  for (const p of tFilter(d.performers)) {
+    const chip = document.createElement('div');
+    chip.className = 'chip' + (item._picks.has(String(p.pid)) ? ' picked' : '');
+    chip.innerHTML = `<img class="hov" src="/perf/${p.pid}" onerror="this.style.visibility='hidden'"><span>${p.name}</span>`;
+    chip.onclick = () => { if (!showGroups) togglePick(String(p.pid), p.name, chip); };
+    bar.appendChild(chip);
+    if (!rowH) rowH = chip.offsetHeight + 7;
+    if (rowOf(chip) > 1) { chip.remove(); break; }
+  }
+  const pill = document.createElement('div');
+  pill.className = 'chip allpill';
+  pill.textContent = showAll ? '×' : '＋';
+  pill.title = showAll ? 'close grid' : 'all performers';
+  pill.onclick = () => { showAll = !showAll; render(); };
+  bar.appendChild(pill);
+  // if the pill wrapped to row 3, drop trailing chips until it fits row 2
+  while (bar.children.length > 1 && rowOf(pill) > 1) pill.previousElementSibling.remove();
+}
+
+function scardEl(o, isCur, openSearch) {
+  const card = document.createElement('div');
+  card.className = 'scard';
+  card.innerHTML = `${isCur ? '<span class="sedit" title="change studio">✎</span><span class="sclear" title="remove studio">✕</span>' : ''}
+    <img class="slogo" loading="lazy" src="/stud/${o.sid || o.id}" onerror="this.src='${NOIMG}'">
+    <div class="sname"><a href="http://192.168.0.31:9999/studios/${o.sid || o.id}" target="_blank">${o.name}</a></div>`;
+  if (isCur) {
+    card.querySelector('.sedit').onclick = e => { e.stopPropagation(); openSearch(); };
+    card.querySelector('.sclear').onclick = e => { e.stopPropagation(); applyStudio(null, null); };
+  } else card.onclick = () => applyStudio(o.sid || o.id, o.name);
+  return card;
+}
+
+function renderStudio(item) {
+  const w = document.getElementById('stucards');
+  if (!w || cur() !== item) return;
+  w.innerHTML = '';
+  const sbox = document.querySelector('.sbox');
+  if (sbox) sbox.style.display = 'none';
+  const act = (label, fn) => {
+    const b = document.createElement('button');
+    b.className = 'btn btn-skip stuact';
+    b.textContent = label; b.onclick = fn;
+    w.appendChild(b);
+  };
+  const openSearch = () => {
+    if (!sbox) return;
+    sbox.style.display = 'flex';
+    const si = document.getElementById('ssearch');
+    if (si) si.focus();
+  };
+  if (item._studioId) w.appendChild(scardEl({sid: item._studioId, name: item._studioName}, true, openSearch));
+  (item.studios || []).forEach(s => {
+    if (String(s.sid || s.id) !== item._studioId) w.appendChild(scardEl(s, false));
+  });
+  if (!w.children.length) {
+    const ph = document.createElement('div');
+    ph.className = 'scard ph';
+    ph.innerHTML = `<img class="slogo" src="${NOIMG}"><div class="sname">no studio</div>`;
+    w.appendChild(ph);
+  }
+  if (!item._studioId) act('add', openSearch);
+}
+
+function flash(msg, cls) {
+  const f = document.getElementById('flash');
+  f.textContent = msg; f.className = 'flash show ' + cls;
+  setTimeout(() => f.className = 'flash', 1200);
+}
+function status(msg, ok) {
+  const s = document.getElementById('status');
+  if (!s) return;
+  s.textContent = msg; s.className = 'status ' + (ok === false ? 'err' : ok === true ? 'ok' : '');
+}
+
+function updDone() {
+  const it = cur();
+  const n = it && it._picks ? it._picks.size : 0;
+  document.getElementById('btnDone').textContent = n > 1 ? '✓ Confirm All' : '✓ Confirm';
+}
+
+async function togglePick(pid, name, card) {
+  const item = cur(); if (!item) return;
+  pid = String(pid);
+  if (item._picks.has(pid)) {
+    const r = await api('/review/decision', {img: item.img, action: 'unapprove', pid});
+    if (r.ok) { item._picks.delete(pid); card.classList.remove('picked'); history.push({img: item.img}); saveHist(); status(name + ' removed', true); renderRecent(item); updDone(); }
+    else status('error: ' + (r.err || ''), false);
+  } else {
+    const r = await api('/review/decision', {img: item.img, action: 'approve', pid});
+    if (r.ok) { item._picks.add(pid); card.classList.add('picked'); history.push({img: item.img}); saveHist(); status('✓ ' + name, true); renderRecent(item); updDone(); }
+    else status('error: ' + (r.err || ''), false);
+  }
+}
+
+async function done() {
+  const item = cur(); if (!item) return;
+  if (!item._picks.size) { flash('no picks — use ✗ if all wrong', 'skip'); return; }
+  const r = await api('/review/decision', {img: item.img, action: 'finalize', picks: [...item._picks]});
+  if (r.ok) {
+    history.push({img: item.img}); saveHist();
+    sessionDone++;
+    flash('✓ ' + item._picks.size + ' applied', 'ok');
+    next();
+  } else status('error: ' + (r.err || ''), false);
+}
+
+async function wrong() {
+  const item = cur(); if (!item) return;
+  const r = await api('/review/decision', {img: item.img, action: 'reject'});
+  if (r.ok) {
+    history.push({img: item.img}); saveHist();
+    sessionDone++;
+    flash(r.flagged ? '✗ blacklisted + ⚑ missing-performer' : '✗ blacklisted', 'bad');
+    next();
+  } else status('error: ' + (r.err || ''), false);
+}
+
+function next() {
+  perfResults = []; showAll = false; document.getElementById('psearch').value='';
+  if (histIdx >= 0) { setHist(histIdx - 1); render(); return; }
+  idx++;
+  if (idx >= queue.length) { idx = queue.length - 1; flash('end of queue — no more items', 'skip'); }
+  render();
+}
+function skip() {
+  perfResults = []; showAll = false; document.getElementById('psearch').value='';
+  if (histIdx >= 0) { setHist(histIdx - 1); render(); return; }
+  idx = (idx + 1) % queue.length; render(); flash('skipped', 'skip');
+}
+async function undo() {
+  const last = history.pop(); saveHist();
+  if (!last) { status('nothing to undo', false); return; }
+  const r = await api('/review/decision', {img: last.img, action: 'undo'});
+  if (r.ok) {
+    const it = cur();
+    const u = r.undone || {};
+    if (it && it.img === last.img) {
+      if (u.action === 'approve') it._picks.delete(String(u.pid));
+      else if (u.action === 'unapprove') it._picks.add(String(u.pid));
+      else if (u.action === 'studio') { it._studioId = u.old_sid ? String(u.old_sid) : null; it._studioName = null; }
+      render();
+    } else { showAll = false; idx = Math.max(0, idx - 1); render(); }
+    flash('undone', 'skip');
+  } else status('undo failed: ' + (r.err||''), false);
+}
+
+/* performer search (right panel, full cards) */
+const pIn = document.getElementById('psearch');
+let pTimer = null;
+const GSYM = {FEMALE: '♀', MALE: '♂', TRANSGENDER_FEMALE: '⚧', TRANSGENDER_MALE: '⚧', INTERSEX: '⚥', NON_BINARY: '⚥'};
+let PERF_G = {};
+async function ensureSearchPerfs() {
+  if (!searchPerfs) {
+    const d = await (await fetch('/review/allperfs')).json();
+    searchPerfs = d.performers;
+    PERF_G = Object.fromEntries(searchPerfs.map(p => [String(p.pid), p.gender]));
+  }
+}
+ensureSearchPerfs().then(() => { if (cur()) render(); }).catch(() => {});
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function matchPerfs(q) {
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  const qfull = words.join(' ');
+  const scored = [];
+  for (const p of searchPerfs) {
+    const names = [fold(p.name), ...(p.aliases || []).map(fold)];
+    let s = 0;
+    for (const n of names) {
+      if (n === qfull) { s = Math.max(s, 1000); continue; }
+      if (n.startsWith(qfull)) s = Math.max(s, 300);
+      if (n.includes(qfull)) s = Math.max(s, 200);
+      // every typed word must appear somewhere in the name
+      let ws = 0, ok = true;
+      for (const w of words) {
+        if (n.includes(w)) ws += n.startsWith(w) ? 3 : 1;
+        else { ok = false; break; }
+      }
+      if (ok) s = Math.max(s, ws);
+    }
+    if (s > 0) scored.push([s, p]);
+  }
+  return scored.sort((a, b) => b[0] - a[0] || a[1].name.localeCompare(b[1].name))
+    .slice(0, 30)
+    .map(([, p]) => ({pid: p.pid, name: p.name, dist: null}));
+}
+pIn.addEventListener('input', () => {
+  clearTimeout(pTimer);
+  const q = pIn.value.trim();
+  if (showAll) { renderGrid(document.getElementById('cands'), cur(), fold(q)); return; }
+  if (q.length < 2) { perfResults = []; render(); return; }
+  pTimer = setTimeout(async () => {
+    await ensureSearchPerfs();
+    perfResults = tFilter(matchPerfs(q));
+    render();
+  }, 200);
+});
+document.getElementById('cands').addEventListener('scroll', e => {
+  if (!showAll) return;
+  const el = e.target;
+  if (el.scrollTop + el.clientHeight > el.scrollHeight - 800) appendGrid(el, cur());
+});
+pIn.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { pIn.value=''; perfResults=[]; render(); pIn.blur(); }
+  e.stopPropagation();
+});
+document.getElementById('pclr').onclick = () => {
+  pIn.value = ''; perfResults = [];
+  if (showAll) renderGrid(document.getElementById('cands'), cur(), ''); else render();
+  pIn.focus();
+};
+
+/* studio search (inside right panel, wired per-render) */
+function wireStudioSearch() {
+  const sIn = document.getElementById('ssearch'), sRes = document.getElementById('sresults');
+  if (!sIn) return;
+  let sTimer = null;
+  sIn.addEventListener('input', () => {
+    clearTimeout(sTimer);
+    const q = sIn.value.trim();
+    if (q.length < 2) { sRes.className = 'results'; return; }
+    sTimer = setTimeout(async () => {
+      const d = await (await fetch('/review/search?q=' + encodeURIComponent(q))).json();
+      sRes.innerHTML = '';
+      d.studios.forEach(s => {
+        const row = document.createElement('div');
+        row.className = 'rrow';
+        row.innerHTML = `<img class="hov" src="/stud/${s.id}" onerror="this.style.visibility='hidden'"><span class="rname">${s.name}</span>`;
+        row.onclick = () => { sRes.className='results'; sIn.value=''; sIn.blur(); applyStudio(s.id, s.name); };
+        sRes.appendChild(row);
+      });
+      sRes.className = 'results' + (sRes.children.length ? ' open' : '');
+    }, 250);
+  });
+  sIn.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { sIn.value=''; sRes.className='results'; sIn.blur(); }
+    else if (e.key === 'Enter' && sRes.firstChild) sRes.firstChild.click();
+    e.stopPropagation();
+  });
+  document.getElementById('sclr').onclick = () => { sIn.value=''; sRes.className='results'; sIn.focus(); };
+}
+
+async function applyStudio(sid, name) {
+  const item = cur(); if (!item) return;
+  const r = await api('/review/decision', {img: item.img, action: 'studio', sid: sid ? String(sid) : null});
+  if (r.ok) {
+    history.push({img: item.img}); saveHist();
+    item._studioId = sid ? String(sid) : null;
+    item._studioName = name || null;
+    renderStudio(item);
+    flash(sid ? '🏢 ' + name : 'studio cleared', 'stud');
+  } else status('studio error: ' + (r.err || ''), false);
+}
+
+document.getElementById('btnWrong').onclick = wrong;
+document.getElementById('btnBack').onclick = undo;
+document.getElementById('btnDone').onclick = done;
+document.getElementById('btnPrev').onclick = goBack;
+document.getElementById('btnNext').onclick = goFwd;
+document.getElementById('btnFirst').onclick = () => { setHist(-1); showAll = false; idx = 0; render(); };
+document.getElementById('btnLast').onclick = () => { setHist(-1); showAll = false; idx = Math.max(0, queue.length - 1); render(); };
+const gotoIn = document.getElementById('gotoImg');
+gotoIn.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const v = gotoIn.value.trim();
+  gotoIn.value = '';
+  if (!v) return;
+  let i = queue.findIndex(it => it.img === v);
+  if (i < 0 && /^\d+$/.test(v)) { const p = parseInt(v) - 1; if (p >= 0 && p < queue.length) i = p; }
+  if (i < 0) { status('image not in queue', false); return; }
+  setHist(-1); showAll = false; idx = i; render();
+});
+gotoIn.addEventListener('input', e => e.stopPropagation());
+gotoIn.addEventListener('keydown', e => e.stopPropagation());
+function syncQkids() {
+  const item = cur(); const tags = (item && item._tags) || new Set();
+  document.querySelectorAll('.qkids').forEach(k =>
+    k.style.display = tags.has(k.dataset.parent) ? 'flex' : 'none');
+}
+function renderPstrip() {
+  const w = document.getElementById('pstrip');
+  w.innerHTML = '';
+  const item = cur();
+  ((item && item._perfs) || []).forEach(p => {
+    const c = document.createElement('a');
+    c.className = 'pchip';
+    c.href = 'http://192.168.0.31:9999/performers/' + p.pid;
+    c.target = '_blank';
+    c.textContent = p.name;
+    w.appendChild(c);
+  });
+}
+document.querySelectorAll('.tagflag').forEach(tc => {
+  tc.onclick = async () => {
+    const item = cur(); if (!item) return;
+    const tid = tc.dataset.tid;
+    const on = tc.classList.contains('on');
+    const r = await api('/review/decision', {img: item.img, action: on ? 'remove_tag' : 'add_tag', tid});
+    if (r.ok) {
+      tc.classList.toggle('on', !on);
+      if (!item._tags) item._tags = new Set();
+      on ? item._tags.delete(tid) : item._tags.add(tid);
+      syncQkids();
+      renderRecent(cur());
+      history.push({img: item.img});
+      flash(on ? 'tag removed' : 'tag applied', on ? 'skip' : 'ok');
+    } else status('error: ' + (r.err || ''), false);
+  };
+});
+document.getElementById('tglTags').onclick = () => {
+  const q = document.querySelector('.qfloat');
+  q.style.display = q.style.display === 'none' ? '' : 'none';
+};
+function savePos() { api('/review/decision', {action: 'pos', pos: idx, img: queue[idx] ? queue[idx].img : ''}); }
+function dropFromQueue(imgs) {
+  const rm = new Set(imgs.map(String));
+  const removedBefore = queue.slice(0, idx + 1).filter(it => rm.has(it.img)).length;
+  queue = queue.filter(it => !rm.has(it.img));
+  idx = Math.max(0, idx - removedBefore);
+}
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k === '/') { e.preventDefault(); if (!showGroups) pIn.focus(); }
+  else if (k === 'b') { e.preventDefault(); const el = document.getElementById('ssearch'); if (el) { const sb = el.closest('.sbox'); if (sb) sb.style.display = 'flex'; el.focus(); } }
+  else if (k === 'g') setMode(!showGroups);
+  else if (k === 'enter') { if (!showGroups) done(); }
+  else if (k >= '1' && k <= '9') {
+    if (showAll || showGroups) return;
+    const item = cur(); const i = +k - 1;
+    if (item && i < item.cands.length) {
+      const cards = document.getElementById('cands').querySelectorAll('.card');
+      const cand = item.cands[i];
+      togglePick(String(cand.pid), cand.name, cards[perfResults.length + i]);
+    }
+  }
+  else if (k === 'x') { if (!showGroups) wrong(); }
+  else if (k === 's' || k === 'arrowright') goFwd();
+  else if (k === 'z') undo();
+  else if (k === 'arrowleft') goBack();
+});
+/* hover tooltip for .hov images (group avatar + thumbs) */
+const htip = document.createElement('div');
+htip.id = 'htip';
+htip.innerHTML = '<img>';
+document.body.appendChild(htip);
+document.addEventListener('mouseover', e => {
+  const t = e.target.closest('img.hov');
+  if (!t) return;
+  htip.querySelector('img').src = t.src;
+  const r = t.getBoundingClientRect();
+  htip.style.display = 'block';
+  let x = r.right + 10, y = r.top - 20;
+  if (x + 350 > innerWidth) x = Math.max(10, r.left - 350);
+  if (y + 430 > innerHeight) y = Math.max(10, innerHeight - 430);
+  if (y < 0) y = 10;
+  htip.style.left = x + 'px';
+  htip.style.top = y + 'px';
+});
+document.addEventListener('mouseout', e => {
+  if (e.target.closest('img.hov')) htip.style.display = 'none';
+});
+
+/* per-image performer reassignment inside groups */
+const abox = document.createElement('div');
+abox.id = 'abox';
+abox.innerHTML = '<input placeholder="performer…" autocomplete="off"><div class="ares"></div>';
+document.body.appendChild(abox);
+let assignCtx = null, aTimer = null;
+
+function openAssign(thumbEl, member, g, updCount) {
+  assignCtx = {member, g, updCount, thumbEl};
+  const r = thumbEl.getBoundingClientRect();
+  abox.style.display = 'block';
+  let x = r.left, y = r.bottom + 6;
+  if (x + 270 > innerWidth) x = innerWidth - 280;
+  if (y + 300 > innerHeight) y = Math.max(10, r.top - 306);
+  abox.style.left = x + 'px';
+  abox.style.top = y + 'px';
+  const inp = abox.querySelector('input');
+  inp.value = '';
+  abox.querySelector('.ares').innerHTML = '';
+  inp.focus();
+}
+abox.querySelector('input').addEventListener('input', e => {
+  clearTimeout(aTimer);
+  const q = e.target.value.trim();
+  const res = abox.querySelector('.ares');
+  if (q.length < 2) { res.innerHTML = ''; return; }
+  aTimer = setTimeout(async () => {
+    await ensureSearchPerfs();
+    res.innerHTML = '';
+    matchPerfs(q).slice(0, 10).forEach(p => {
+      const row = document.createElement('div');
+      row.className = 'rrow';
+      row.innerHTML = `<img class="hov" src="/perf/${p.pid}" onerror="this.style.visibility='hidden'"><span class="rname">${p.name}</span>`;
+      row.onclick = () => doAssign(p);
+      res.appendChild(row);
+    });
+  }, 200);
+});
+abox.querySelector('input').addEventListener('keydown', e => {
+  if (e.key === 'Escape') abox.style.display = 'none';
+  e.stopPropagation();
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('#abox') && !e.target.classList.contains('ge')) abox.style.display = 'none';
+  if (!e.target.closest('.gsearch') && !e.target.classList.contains('btn')) {
+    document.querySelectorAll('.gsearch').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.gresults').forEach(el => el.style.display = 'none');
+  }
+});
+
+async function doAssign(p) {
+  const {member, g, updCount, thumbEl} = assignCtx;
+  abox.style.display = 'none';
+  const r1 = await api('/review/decision', {img: member.img, action: 'approve', pid: String(p.pid)});
+  if (!r1.ok) { status('error: ' + (r1.err || ''), false); return; }
+  const r2 = await api('/review/decision', {img: member.img, action: 'finalize', picks: [String(p.pid)]});
+  if (r2.ok) {
+    history.push({img: member.img});
+    sessionDone++;
+    document.getElementById('done').textContent = sessionDone;
+    g.members = g.members.filter(x => x.img !== member.img);
+    groupExcl[g.pid].delete(member.img);
+    thumbEl.remove();
+    updCount();
+    flash(`✓ ${p.name} → ${member.img}`, 'ok');
+  } else status('error: ' + (r2.err || ''), false);
+}
+
+wireStudioSearch();
+loadQueue();
+</script>
+</body>
+</html>

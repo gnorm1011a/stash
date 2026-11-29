@@ -68,3 +68,9 @@ local/
 
 # Large regenerable API caches
 exports/*cache*.json
+
+# ---- Tagger suite runtime data (scan caches, review state — regenerable/local) ----
+BulkTagger/*.json
+FaceReview/*.json
+FaceReview/*.jsonl
+__pycache__/

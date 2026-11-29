@@ -1,0 +1,1207 @@
+"""
+Stash image tools suite — one server, multiple tools.
+
+Routes:
+    /                  launcher page
+    /compare/*         Face Restoration Comparison (Reimaging dir, static)
+    /review            Face Match Review app (FaceReview/review.html)
+    /review/manifest   pending review queue JSON
+    /review/decision   POST {img, action, pid?} -> apply tag / blacklist / undo
+    /img/<id>          proxy Stash image endpoint
+    /perf/<id>         proxy Stash performer avatar endpoint
+
+Rebuild review queue:
+    python serve_suite.py --rebuild
+
+Run:
+    python serve_suite.py            (port 8777)
+"""
+
+import json
+import os
+import sys
+import io
+import time
+import urllib.request
+import urllib.error
+import mimetypes
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+
+STASH = 'http://192.168.0.31:9999'
+PORT = 8777
+REPO = Path(r'M:\Files\Repositories\Personal\Stash')
+REIMAGING_DIR = REPO / 'Reimaging'
+REVIEW_DIR = REPO / 'FaceReview'
+BULK_DIR = REPO / 'BulkTagger'
+QUEUE_PATH = REVIEW_DIR / 'queue.json'
+JOURNAL_PATH = REVIEW_DIR / 'decisions.jsonl'
+STATE_PATH = REVIEW_DIR / 'state.json'
+REJ_PATH = Path(r'M:\Apps\stash\config\plugins\community\star_identifier\star-identifier-encodings\face_rejects.json')
+TMP = Path(r'C:\Users\adam\AppData\Local\Temp')
+
+
+def gql(q, v=None):
+    r = urllib.request.Request(STASH + '/graphql',
+        data=json.dumps({'query': q, 'variables': v or {}}).encode(),
+        headers={'Content-Type': 'application/json'})
+    for a in range(4):
+        try:
+            return json.loads(urllib.request.urlopen(r).read())
+        except Exception:
+            if a == 3:
+                raise
+            time.sleep(2 * (a + 1))
+
+
+def load_rejects():
+    return json.load(open(REJ_PATH, encoding='utf-8'))
+
+
+def save_rejects(rej):
+    json.dump(rej, open(REJ_PATH, 'w', encoding='utf-8'))
+    try:
+        json.dump(rej, open(TMP / 'face_rejects.json', 'w', encoding='utf-8'))
+    except Exception:
+        pass
+
+
+def journal(entry):
+    entry['ts'] = time.time()
+    with open(JOURNAL_PATH, 'a', encoding='utf-8') as f:
+        f.write(json.dumps(entry) + '\n')
+
+
+def load_journal():
+    out = []
+    if JOURNAL_PATH.exists():
+        for line in open(JOURNAL_PATH, encoding='utf-8'):
+            line = line.strip()
+            if line:
+                try:
+                    out.append(json.loads(line))
+                except Exception:
+                    pass
+    return out
+
+
+def image_stacks():
+    """Per-image decision stacks; undo pops the last entry."""
+    stacks = {}
+    for e in load_journal():
+        st = stacks.setdefault(e['img'], [])
+        if e['action'] == 'undo':
+            if st:
+                st.pop()
+        else:
+            st.append(e)
+    return stacks
+
+
+def decided_images():
+    """Images whose last standing decision resolved the review."""
+    return {img for img, st in image_stacks().items()
+            if st and (st[-1]['action'] in ('reject', 'finalize')
+                       or (st[-1]['action'] == 'approve' and 'blacklisted' in st[-1]))}
+
+
+def pending_items():
+    """Queue entries still awaiting a decision, in queue order."""
+    items = json.load(open(QUEUE_PATH)) if QUEUE_PATH.exists() else []
+    stacks = image_stacks()
+
+    def pending(it):
+        st = stacks.get(it['img'], [])
+        dec = [e for e in st if e['action'] in ('approve', 'finalize', 'reject')]
+        if not dec:
+            return True
+        last = dec[-1]
+        if last['action'] == 'finalize' or \
+                (last['action'] == 'approve' and 'blacklisted' in last):
+            return False
+        if last['action'] == 'reject':
+            rejects = sum(1 for e in dec if e['action'] == 'reject')
+            return it.get('manual') and rejects < 2
+        return True
+    return [it for it in items if pending(it)], items
+
+
+def rebuild_queue():
+    """Build queue.json from the latest gal17577 live-candidate file."""
+    kept = json.load(open(TMP / 'gal17577_band3_live.json'))
+    rej = load_rejects()
+    names = {p['id']: p['name'] for p in
+             gql('{ findPerformers(filter:{per_page:-1}) { performers { id name } } }')['data']['findPerformers']['performers']}
+    deleted = set(json.load(open(TMP / 'deleted_vectors.json'))) | {'7291', '7344', '7345', '8872', '8915', '8955', '8899'}
+    done = decided_images()
+    items = []
+    for r in kept:
+        img = r['img']
+        if img in done:
+            continue
+        cands = [{'pid': p, 'name': names.get(p, '#' + p), 'dist': d}
+                 for p, d in r['matches']
+                 if p not in deleted and p in names and p not in rej.get(img, [])]
+        if cands:
+            items.append({'img': img, 'cands': cands})
+    items.sort(key=lambda it: it['cands'][0]['dist'])
+    json.dump(items, open(QUEUE_PATH, 'w'))
+    print(f'{len(items)} items -> {QUEUE_PATH}')
+
+
+def apply_tag(img, pid):
+    cur = gql('query($id:ID!){ findImage(id:$id) { performers { id } } }', {'id': img})
+    perf = {p['id'] for p in (cur['data'].get('findImage') or {}).get('performers') or []}
+    added = pid not in perf
+    perf.add(pid)
+    r = gql('mutation($id:ID!,$p:[ID!]!){ imageUpdate(input:{id:$id, performer_ids:$p}) { id } }',
+            {'id': img, 'p': sorted(perf)})
+    if r.get('errors'):
+        raise RuntimeError(str(r['errors']))
+    return added
+
+
+def remove_tag(img, pid):
+    cur = gql('query($id:ID!){ findImage(id:$id) { performers { id } } }', {'id': img})
+    perf = [p['id'] for p in (cur['data'].get('findImage') or {}).get('performers') or [] if p['id'] != pid]
+    r = gql('mutation($id:ID!,$p:[ID!]!){ imageUpdate(input:{id:$id, performer_ids:$p}) { id } }',
+            {'id': img, 'p': perf})
+    if r.get('errors'):
+        raise RuntimeError(str(r['errors']))
+
+
+def set_studio(img, sid):
+    r = gql('mutation($id:ID!,$s:ID){ imageUpdate(input:{id:$id, studio_id:$s}) { id } }',
+            {'id': img, 's': sid})
+    if r.get('errors'):
+        raise RuntimeError(str(r['errors']))
+
+
+def get_studio(img):
+    cur = gql('query($id:ID!){ findImage(id:$id) { studio { id } } }', {'id': img})
+    st = (cur['data'].get('findImage') or {}).get('studio') or {}
+    return st.get('id')
+
+
+_names_cache = None
+_allperfs_cache = None
+
+
+def perf_names():
+    return {p['id']: p['name'] for p in
+            gql('{ findPerformers(filter:{per_page:-1}) { performers { id name } } }')
+            ['data']['findPerformers']['performers']}
+
+
+def recent_performers(limit=None):
+    """Performers approved via this tool, most-recently-tagged first."""
+    seen = {}
+    for e in load_journal():
+        if e['action'] == 'approve':
+            seen[e['pid']] = e.get('ts', 0)
+    names = perf_names()
+    ordered = sorted(seen.items(), key=lambda kv: kv[1], reverse=True)
+    if limit:
+        ordered = ordered[:limit]
+    return [{'pid': p, 'name': names[p]} for p, _ in ordered if p in names]
+
+
+def group_view(min_size=2):
+    """Cluster pending queue items by top candidate pid."""
+    done = decided_images()
+    items = json.load(open(QUEUE_PATH)) if QUEUE_PATH.exists() else []
+    groups = {}
+    for it in items:
+        if it['img'] in done or not it.get('cands'):
+            continue
+        top = it['cands'][0]
+        g = groups.setdefault(str(top['pid']), {'pid': str(top['pid']), 'name': top['name'], 'members': []})
+        g['members'].append({'img': it['img'], 'dist': top.get('dist')})
+    out = [g for g in groups.values() if len(g['members']) >= min_size]
+    out.sort(key=lambda g: (-len(g['members']), min(m.get('dist') or 9 for m in g['members'])))
+    return out
+
+
+def history_stack():
+    """Current undo stack (image ids in decision order) + total action count."""
+    stack, total = [], 0
+    for e in load_journal():
+        if e['action'] == 'undo':
+            if stack:
+                stack.pop()
+        else:
+            stack.append(e['img'])
+            total += 1
+    return {'stack': stack, 'total': total}
+
+
+def search_both(q):
+    perfs = gql('query($q:String!){ findPerformers(filter:{q:$q, per_page:12}) { performers { id name } } }',
+                {'q': q})['data']['findPerformers']['performers']
+    studs = gql('query($q:String!){ findStudios(filter:{q:$q, per_page:8}) { studios { id name } } }',
+                {'q': q})['data']['findStudios']['studios']
+    return {'performers': perfs, 'studios': studs}
+
+
+# ---------------- bulk tagger ----------------
+
+_tags_cache = None
+
+
+def all_tags():
+    global _tags_cache
+    if _tags_cache is None:
+        d = gql('{ findTags(filter:{per_page:-1}) { tags { id name parents { id } } } }')
+        _tags_cache = {str(t['id']): {'name': t['name'],
+                                     'parents': [str(p['id']) for p in t.get('parents') or []]}
+                       for t in d['data']['findTags']['tags']}
+    return _tags_cache
+
+
+def tag_with_parents(tids):
+    at = all_tags()
+    out, stack = set(), [str(t) for t in tids]
+    while stack:
+        t = stack.pop()
+        if t in out:
+            continue
+        out.add(t)
+        stack.extend(at.get(t, {}).get('parents', []))
+    return out
+
+
+IMG_FIELDS = ('id rating100 files { basename path width height } '
+              'studio { id name } performers { id name } tags { id } '
+              'galleries { id title }')
+
+
+def _pool_item(im):
+    f0 = (im.get('files') or [{}])[0]
+    path = f0.get('path') or ''
+    return {
+        'img': str(im['id']),
+        'file': os.path.basename(path),
+        'dir': os.path.dirname(path),
+        'w': f0.get('width'), 'h': f0.get('height'),
+        'studio': im.get('studio'),
+        'perfs': [{'pid': str(p['id']), 'name': p['name']} for p in im.get('performers') or []],
+        'tids': [str(t['id']) for t in im.get('tags') or []],
+        'rating': im.get('rating100'),
+        'gals': [{'id': str(g['id']), 'title': g.get('title') or ''} for g in im.get('galleries') or []],
+    }
+
+
+def bulk_pool(spec):
+    img_filter = {}
+    gals = spec.get('galleries') or ([spec['gallery']] if spec.get('gallery') else [])
+    if gals:
+        img_filter['galleries'] = {'value': [str(g) for g in gals], 'modifier': 'INCLUDES'}
+    if spec.get('performer'):
+        img_filter['performers'] = {'value': [str(spec['performer'])], 'modifier': 'INCLUDES'}
+    if spec.get('tag'):
+        img_filter['tags'] = {'value': [str(spec['tag'])], 'modifier': 'INCLUDES_ALL'}
+    if spec.get('missing_tag'):
+        img_filter['tags'] = {'value': [str(spec['missing_tag'])], 'modifier': 'EXCLUDES'}
+    if spec.get('missing_perf'):
+        img_filter['performers'] = {'modifier': 'IS_NULL'}
+    if spec.get('missing_studio'):
+        img_filter['studios'] = {'modifier': 'IS_NULL'}
+    ids = None
+    if spec.get('queue'):
+        items, _ = pending_items()
+        ids = [int(it['img']) for it in items if str(it['img']).isdigit()]
+    elif spec.get('ids'):
+        ids = [int(i) for i in spec['ids'] if str(i).isdigit()]
+    limit = min(int(spec.get('limit') or 500), 5000)
+    if ids is not None:
+        d = gql('query($ids:[Int!]){ findImages(image_ids:$ids, filter:{per_page:-1}) '
+                '{ count images { %s } } }' % IMG_FIELDS, {'ids': ids})
+    else:
+        d = gql('query($f:ImageFilterType!,$q:String,$pp:Int){ findImages(image_filter:$f, '
+                'filter:{per_page:$pp, q:$q}) { count images { %s } } }' % IMG_FIELDS,
+                {'f': img_filter, 'q': spec.get('q') or None, 'pp': limit})
+    ims = d['data'].get('findImages') or {}
+    return {'total': ims.get('count') or 0,
+            'items': [_pool_item(im) for im in ims.get('images') or []]}
+
+
+def bulk_apply(body):
+    imgs = [str(i) for i in body.get('imgs', [])]
+    if not imgs:
+        return {'ok': False, 'err': 'no images'}
+    add_t = tag_with_parents(body.get('add_tags') or [])
+    rem_t = {str(t) for t in body.get('rem_tags') or []}
+    add_p = {str(p) for p in body.get('add_perfs') or []}
+    rem_p = {str(p) for p in body.get('rem_perfs') or []}
+    has_stu = 'studio' in body
+    sid = str(body['studio']) if body.get('studio') else None
+    rating = body.get('rating')
+    d = gql('query($ids:[Int!]){ findImages(image_ids:$ids, filter:{per_page:-1}) '
+            '{ images { id tags { id } performers { id } studio { id } rating100 } } }',
+            {'ids': [int(i) for i in imgs]})
+    cur = {str(im['id']): im for im in (d['data'].get('findImages') or {}).get('images') or []}
+    done, errs = 0, []
+    for i in imgs:
+        im = cur.get(i)
+        if not im:
+            errs.append(i)
+            continue
+        inp = {'id': i}
+        if add_t or rem_t:
+            tids = {str(t['id']) for t in im.get('tags') or []}
+            new = sorted((tids | add_t) - rem_t, key=int)
+            if set(new) != tids:
+                inp['tag_ids'] = new
+        if add_p or rem_p:
+            pids = {str(p['id']) for p in im.get('performers') or []}
+            new = sorted((pids | add_p) - rem_p, key=int)
+            if set(new) != pids:
+                inp['performer_ids'] = new
+        if has_stu:
+            inp['studio_id'] = sid
+        if rating is not None:
+            inp['rating100'] = int(rating)
+        if len(inp) > 1:
+            try:
+                r = gql('mutation($in:ImageUpdateInput!){ imageUpdate(input:$in) { id } }', {'in': inp})
+                if r.get('errors'):
+                    errs.append(i)
+                    continue
+            except Exception:
+                errs.append(i)
+                continue
+        journal({'action': 'bulk', 'img': i,
+                 'add_tags': sorted(add_t, key=int), 'rem_tags': sorted(rem_t, key=int),
+                 'add_perfs': sorted(add_p, key=int), 'rem_perfs': sorted(rem_p, key=int),
+                 'sid': sid if has_stu else None, 'rating': rating,
+                 'old_tids': [str(t['id']) for t in im.get('tags') or []],
+                 'old_pids': [str(p['id']) for p in im.get('performers') or []],
+                 'old_sid': (im.get('studio') or {}).get('id'),
+                 'old_rating': im.get('rating100')})
+        done += 1
+    return {'ok': True, 'done': done, 'errs': errs[:10]}
+
+
+def bulk_search(q):
+    r = search_both(q)
+    tags = gql('query($q:String!){ findTags(filter:{q:$q, per_page:15}) { tags { id name } } }',
+               {'q': q})['data']['findTags']['tags']
+    r['tags'] = tags
+    return r
+
+
+def gallery_search(q):
+    d = gql('query($q:String!){ findGalleries(filter:{q:$q, per_page:15}) '
+            '{ galleries { id title folder { path } } } }', {'q': q})
+    out = []
+    for g in d['data']['findGalleries']['galleries']:
+        gpath = (g.get('folder') or {}).get('path') or ''
+        g['label'] = g.get('title') or os.path.basename(gpath.rstrip('/\\')) \
+            or gpath or ('#' + str(g['id']))
+        out.append(g)
+    return {'galleries': out}
+
+
+# ---------- bulk scan jobs (phash / face vectors) ----------
+
+PHASH_PATH = BULK_DIR / 'phash.json'
+FVEC_PATH = BULK_DIR / 'face_vecs.json'
+CVEC_PATH = BULK_DIR / 'clip_vecs.json'
+CTEXT_PATH = BULK_DIR / 'clip_text.json'
+
+# CLIP zero-shot label set mapped to the real tag tree.
+# 'exclusive' categories are mutually-exclusive axes → argmax + margin.
+# 'multi' categories are independent tags → per-tag absolute threshold.
+CLIP_CATS = {
+    'hair_color': 'exclusive', 'hair_length': 'exclusive', 'ethnicity': 'exclusive',
+    'skin': 'exclusive', 'tits': 'exclusive', 'tits_type': 'exclusive',
+    'framing': 'exclusive', 'composition': 'exclusive', 'body': 'exclusive',
+    'age': 'exclusive', 'pussy': 'exclusive', 'pubic': 'exclusive',
+    'attire': 'multi', 'act': 'multi', 'feature': 'multi', 'setting': 'multi',
+}
+CLIP_LABELS = [
+    # --- exclusive axes ---
+    ('hair_color', 'Blonde Hair (Female)', 'a photo of a blonde woman'),
+    ('hair_color', 'Platinum Blond Hair', 'a photo of a platinum blonde woman'),
+    ('hair_color', 'Brown Hair (Female)', 'a photo of a brunette woman'),
+    ('hair_color', 'Black Hair (Female)', 'a photo of a woman with black hair'),
+    ('hair_color', 'Red Hair (Female)', 'a photo of a redhead woman'),
+    ('hair_color', 'Colored Hair (Female)', 'a photo of a woman with brightly dyed hair'),
+    ('hair_length', 'Short Hair (Female)', 'a photo of a woman with short hair'),
+    ('hair_length', 'Medium Hair (Female)', 'a photo of a woman with shoulder-length hair'),
+    ('hair_length', 'Long Hair (Female)', 'a photo of a woman with long hair'),
+    ('ethnicity', 'White Woman', 'a photo of a white woman'),
+    ('ethnicity', 'Asian Woman', 'a photo of an asian woman'),
+    ('ethnicity', 'Black Woman', 'a photo of a black woman'),
+    ('ethnicity', 'Latina Woman', 'a photo of a latina woman'),
+    ('skin', 'Pale Skin', 'a photo of a pale-skinned woman'),
+    ('skin', 'Medium Skin', 'a photo of a woman with medium skin tone'),
+    ('skin', 'Tanned Skin', 'a photo of a tanned woman'),
+    ('skin', 'Dark Skin', 'a photo of a dark-skinned woman'),
+    ('tits', 'Small Tits', 'a photo of a woman with small breasts'),
+    ('tits', 'Medium Tits', 'a photo of a woman with medium breasts'),
+    ('tits', 'Big Tits', 'a photo of a woman with large breasts'),
+    ('tits', 'Huge Tits', 'a photo of a woman with huge breasts'),
+    ('tits_type', 'Natural Tits', 'a photo of a woman with natural breasts'),
+    ('tits_type', 'Fake Tits', 'a photo of a woman with breast implants'),
+    ('framing', 'Close Up', 'a close-up photo'),
+    ('framing', 'Portrait Shot', 'a portrait photo of a woman, head and shoulders'),
+    ('framing', 'Wide Shot', 'a wide shot photo, full body visible'),
+    ('composition', 'Solo Female', 'a photo of a single woman alone'),
+    ('composition', 'Twosome (Straight)', 'a photo of a man and a woman having sex'),
+    ('composition', 'Threesome (BGG)', 'a photo of a man with two women'),
+    ('composition', 'Lesbian Action', 'a photo of two women together'),
+    ('composition', 'Group Sex', 'a photo of a group of people having sex'),
+    ('body', 'Slim', 'a photo of a slim woman'),
+    ('body', 'Average Body', 'a photo of a woman with an average body'),
+    ('body', 'Thick', 'a photo of a thick, curvy woman'),
+    ('body', 'Chubby', 'a photo of a chubby woman'),
+    ('body', 'BBW', 'a photo of a very overweight woman'),
+    ('body', 'Bimbo', 'a photo of a bimbo woman with exaggerated features'),
+    ('age', 'Teen Girl (18–22)', 'a photo of a young woman, late teens'),
+    ('age', 'MILF (30-50)', 'a photo of a middle-aged woman'),
+    ('age', 'MILF (50-70)', 'a photo of an older mature woman'),
+    ('pussy', 'Innie Pussy', 'a photo of a vulva with concealed labia'),
+    ('pussy', 'Outie Pussy', 'a photo of a vulva with protruding labia'),
+    ('pubic', 'Hairy Pussy', 'a photo of a woman with pubic hair'),
+    ('pubic', 'Hairless Genitals (Female)', 'a photo of a woman with shaved pubic area'),
+    # --- attire (multi) ---
+    ('attire', 'Bikini', 'a photo of a woman in a bikini'),
+    ('attire', 'Slingkini', 'a photo of a woman in a slingshot bikini'),
+    ('attire', 'Lingerie', 'a photo of a woman wearing lingerie'),
+    ('attire', 'Garter Belt', 'a photo of a woman wearing a garter belt'),
+    ('attire', 'Slutwear', 'a photo of a woman in revealing clubwear'),
+    ('attire', 'Dress', 'a photo of a woman wearing a dress'),
+    ('attire', 'Sundress', 'a photo of a woman wearing a sundress'),
+    ('attire', 'Mini Skirt', 'a photo of a woman wearing a mini skirt'),
+    ('attire', 'Thong', 'a photo of a woman wearing a thong'),
+    ('attire', 'Underwear', 'a photo of a woman in underwear'),
+    ('attire', 'One-piece', 'a photo of a woman in a one-piece swimsuit'),
+    ('attire', 'Stockings', 'a photo of a woman wearing stockings'),
+    ('attire', 'Black Stockings', 'a photo of a woman wearing black stockings'),
+    ('attire', 'White Stockings', 'a photo of a woman wearing white stockings'),
+    ('attire', 'Fishnet Stockings', 'a photo of a woman wearing fishnet stockings'),
+    ('attire', 'Pantyhose', 'a photo of a woman wearing pantyhose'),
+    ('attire', 'High Heels', 'a photo of a woman wearing high heels'),
+    ('attire', 'Platform Heels', 'a photo of a woman wearing platform heels'),
+    ('attire', 'Wedge Heels', 'a photo of a woman wearing wedge heel shoes'),
+    ('attire', 'Platform Boots', 'a photo of a woman wearing platform boots'),
+    ('attire', 'Latex', 'a photo of a woman wearing latex clothing'),
+    ('attire', 'Leather', 'a photo of a woman wearing leather clothing'),
+    ('attire', 'Cop', 'a photo of a woman in a police costume'),
+    ('attire', 'Nurse', 'a photo of a woman in a nurse costume'),
+    ('attire', 'Stewardess', 'a photo of a woman in a flight attendant uniform'),
+    ('attire', 'Schoolgirl Outfit', 'a photo of a woman in a schoolgirl outfit'),
+    ('attire', 'Maid Outfit', 'a photo of a woman in a maid outfit'),
+    ('attire', 'Bra and Panties', 'a photo of a woman in bra and panties'),
+    ('attire', 'Non-nude', 'a photo of a fully clothed woman'),
+    ('attire', 'Topless Only', 'a photo of a topless woman'),
+    # --- acts (multi) ---
+    ('act', 'Blowjob', 'a photo of oral sex, fellatio'),
+    ('act', 'Vaginal Sex', 'a photo of vaginal sex, penetration'),
+    ('act', 'Anal Sex', 'a photo of anal sex'),
+    ('act', 'Oral Sex', 'a photo of oral sex'),
+    ('act', 'Pussy Licking', 'a photo of cunnilingus'),
+    ('act', 'Kissing', 'a photo of two people kissing'),
+    ('act', 'Female Masturbation', 'a photo of a woman masturbating'),
+    ('act', 'Fingering', 'a photo of fingering'),
+    ('act', 'Vaginal Dildo', 'a photo of a dildo inserted vaginally'),
+    ('act', 'Anal Dildo', 'a photo of a dildo inserted anally'),
+    ('act', 'Dildo Sucking', 'a photo of a woman sucking a dildo'),
+    ('act', 'Toys', 'a photo of a woman using a sex toy'),
+    ('act', 'Scissoring', 'a photo of two women scissoring'),
+    ('act', 'Missionary', 'a photo of sex in missionary position'),
+    ('act', 'Doggy Style', 'a photo of sex from behind, doggy style'),
+    ('act', 'Cowgirl', 'a photo of a woman on top during sex'),
+    ('act', 'Titty Fuck', 'a photo of titty fucking, breasts around penis'),
+    ('act', 'Spread Legs', 'a photo of a woman with spread legs'),
+    ('act', 'Spread Pussy', 'a photo of a woman spreading her labia'),
+    ('act', 'Spread Ass', 'a photo of a woman spreading her buttocks'),
+    ('act', 'Anal Gape', 'a photo of an anal gape'),
+    ('act', 'Striptease', 'a photo of a woman undressing, striptease'),
+    ('act', 'Facesitting', 'a photo of facesitting'),
+    ('act', 'View from Behind', 'a photo of a woman viewed from behind'),
+    # --- features (multi) ---
+    ('feature', 'Tattoos', 'a photo of a tattooed woman'),
+    ('feature', 'Heavily Tattooed', 'a photo of a heavily tattooed woman'),
+    ('feature', 'Freckles', 'a photo of a woman with freckles'),
+    ('feature', 'Pregnant', 'a photo of a pregnant woman'),
+    ('feature', 'Bangs (Hairstyle)', 'a photo of a woman with bangs, fringe hairstyle'),
+    ('feature', 'Wavy Hair', 'a photo of a woman with wavy hair'),
+    ('feature', 'Curly Hair', 'a photo of a woman with curly hair'),
+    ('feature', 'Hair Updo', 'a photo of a woman with her hair up'),
+    ('feature', 'Ponytail', 'a photo of a woman with a ponytail'),
+    ('feature', 'Oil', 'a photo of a woman covered in oil'),
+    ('feature', 'Wet Look', 'a photo of a wet woman, wet skin'),
+    ('feature', 'Glasses', 'a photo of a woman wearing glasses'),
+    ('feature', 'Tongue Out', 'a photo of a woman with her tongue out'),
+    ('feature', 'Camel Toe', 'a photo of a camel toe'),
+    ('feature', 'Nice Ass', 'a photo of a woman with an attractive butt'),
+    # --- setting (multi) ---
+    ('setting', 'Outdoors', 'an outdoor photo'),
+    ('setting', 'Indoors', 'an indoor photo'),
+    ('setting', 'Bedroom', 'a photo taken in a bedroom'),
+    ('setting', 'Beach', 'a photo taken at the beach'),
+    ('setting', 'Poolside', 'a photo taken by a swimming pool'),
+    ('setting', 'Shower', 'a photo taken in a shower'),
+    ('setting', 'Bathroom', 'a photo taken in a bathroom'),
+    ('setting', 'Kitchen', 'a photo taken in a kitchen'),
+    ('setting', 'Office', 'a photo taken in an office'),
+]
+JOB = {'name': '', 'done': 0, 'total': 0, 'running': False, 'err': '', 'hb': 0, 'cancel': False, 'cancelled': False}
+FACE_NPZ = Path(r'M:\Apps\stash\config\plugins\community\star_identifier\star-identifier-encodings\star-identifier-encodings.npz')
+
+
+def _load_json(p, default):
+    try:
+        return json.load(open(p, encoding='utf-8'))
+    except Exception:
+        return default
+
+
+def _phash_one(img_id):
+    try:
+        data = urllib.request.urlopen(f'{STASH}/image/{img_id}/thumbnail', timeout=30).read()
+        from PIL import Image
+        import imagehash
+        return img_id, str(imagehash.phash(Image.open(io.BytesIO(data))))
+    except Exception:
+        return img_id, None
+
+
+def _face_one(img_id):
+    try:
+        data = urllib.request.urlopen(f'{STASH}/image/{img_id}/image', timeout=90).read()
+        import face_recognition
+        pic = face_recognition.load_image_file(io.BytesIO(data))
+        return img_id, [list(map(float, e)) for e in face_recognition.face_encodings(pic)]
+    except Exception:
+        return img_id, []
+
+
+_CLIP_MODEL = None
+
+
+def _clip_chunk(ids):
+    """Worker: embed a chunk of thumbnails with CLIP ViT-B-32 (one model load per process)."""
+    global _CLIP_MODEL
+    out = {}
+    try:
+        if _CLIP_MODEL is None:
+            import torch, open_clip
+            model, _, prep = open_clip.create_model_and_transforms(
+                'ViT-B-32', pretrained='laion2b_s34b_b79k')
+            model.eval()
+            try:
+                import torch_directml
+                if torch_directml.is_available():
+                    model = model.to(torch_directml.device())
+            except Exception:
+                pass
+            _CLIP_MODEL = (torch, model, prep)
+        torch, model, prep = _CLIP_MODEL
+        dev = next(model.parameters()).device
+        from PIL import Image
+        ims, keys = [], []
+        for i in ids:
+            try:
+                data = urllib.request.urlopen(f'{STASH}/image/{i}/thumbnail', timeout=30).read()
+                ims.append(prep(Image.open(io.BytesIO(data)).convert('RGB')))
+                keys.append(i)
+            except Exception:
+                out[i] = []
+        if ims:
+            batch = torch.stack(ims).to(dev)
+            with torch.no_grad():
+                v = model.encode_image(batch)
+                v = v / v.norm(dim=-1, keepdim=True)
+            for k, row in zip(keys, v.cpu().tolist()):
+                out[k] = row
+    except Exception:
+        for i in ids:
+            out.setdefault(i, [])
+    return out
+
+
+def run_scan(kind, imgs):
+    """Background: compute phash/face/clip vectors for uncached imgs."""
+    path = {'phash': PHASH_PATH, 'face': FVEC_PATH, 'clip': CVEC_PATH}[kind]
+    cache = _load_json(path, {})
+    todo = [str(i) for i in imgs if str(i) not in cache]
+    JOB.update(name=kind, total=len(todo), done=0, running=True, err='', hb=time.time(), cancel=False, cancelled=False)
+    try:
+        from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
+        if kind == 'clip':
+            # one worker keeps the model resident; chunks give progress + incremental saves
+            chunks = [todo[i:i + 32] for i in range(0, len(todo), 32)]
+            with ProcessPoolExecutor(1) as ex:
+                for part in ex.map(_clip_chunk, chunks):
+                    if JOB['cancel']:
+                        JOB['cancelled'] = True
+                        ex.shutdown(wait=False, cancel_futures=True)
+                        break
+                    cache.update(part)
+                    JOB['done'] += len(part)
+                    JOB['hb'] = time.time()
+                    json.dump(cache, open(path, 'w', encoding='utf-8'))
+        else:
+            fn = _phash_one if kind == 'phash' else _face_one
+            # dlib is not thread-safe — face encodings run in processes, phash in threads
+            Ex = ThreadPoolExecutor(8) if kind == 'phash' else ProcessPoolExecutor(4)
+            with Ex as ex:
+                for i, v in ex.map(fn, todo):
+                    if JOB['cancel']:
+                        JOB['cancelled'] = True
+                        ex.shutdown(wait=False, cancel_futures=True)
+                        break
+                    if v:
+                        cache[i] = v
+                    else:
+                        cache[i] = [] if kind == 'face' else cache.get(i)
+                    JOB['done'] += 1
+                    JOB['hb'] = time.time()
+                    if JOB['done'] % 25 == 0:
+                        json.dump(cache, open(path, 'w', encoding='utf-8'))
+        json.dump(cache, open(path, 'w', encoding='utf-8'))
+    except Exception as e:
+        JOB['err'] = str(e)
+    JOB['running'] = False
+
+
+def hash_groups(imgs, tol=10):
+    """Union-find groups by phash hamming distance <= tol."""
+    import numpy as np
+    cache = _load_json(PHASH_PATH, {})
+    ids = [str(i) for i in imgs if cache.get(str(i))]
+    if len(ids) < 2:
+        return []
+    bits = np.array([list(np.unpackbits(np.array([int(cache[i], 16)], dtype=np.uint64).view(np.uint8)))
+                     for i in ids], dtype=np.int32)
+    sums = bits.sum(1)
+    dist = sums[:, None] + sums[None, :] - 2 * (bits @ bits.T)
+    par = list(range(len(ids)))
+
+    def find(x):
+        while par[x] != x:
+            par[x] = par[par[x]]
+            x = par[x]
+        return x
+
+    ii, jj = np.where((dist <= tol) & (dist > 0))
+    for a, b in zip(ii, jj):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            par[rb] = ra
+    groups = {}
+    for x in range(len(ids)):
+        groups.setdefault(find(x), []).append(ids[x])
+    return [g for g in groups.values() if len(g) > 1]
+
+
+def face_groups(imgs, tol=0.45):
+    """Cluster cached face vectors; each cluster => group of imgs + top performer suggestion."""
+    import numpy as np
+    vecs = _load_json(FVEC_PATH, {})
+    pts = []
+    for i in imgs:
+        for v in vecs.get(str(i), []) or []:
+            pts.append((str(i), v))
+    if len(pts) < 2:
+        return []
+    mat = np.array([v for _, v in pts])
+    sq = (mat ** 2).sum(1)
+    dist = np.sqrt(np.maximum(sq[:, None] + sq[None, :] - 2 * (mat @ mat.T), 0))
+    par = list(range(len(pts)))
+
+    def find(x):
+        while par[x] != x:
+            par[x] = par[par[x]]
+            x = par[x]
+        return x
+
+    ii, jj = np.where(dist < tol)
+    for a, b in zip(ii, jj):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            par[rb] = ra
+    # performer reference matrix
+    npz = np.load(FACE_NPZ)
+    pids = npz.files
+    pmat = np.array([npz[k] for k in pids])
+    names = perf_names()
+    out = {}
+    for x, (img, v) in enumerate(pts):
+        out.setdefault(find(x), {'imgs': set(), 'vecs': []})
+        out[find(x)]['imgs'].add(img)
+        out[find(x)]['vecs'].append(v)
+    groups = []
+    for g in out.values():
+        if len(g['imgs']) < 2:
+            continue
+        vm = np.array(g['vecs'])
+        ds = np.sqrt(np.maximum((vm ** 2).sum(1)[:, None] + (pmat ** 2).sum(1)[None, :] - 2 * (vm @ pmat.T), 0))
+        bi = np.unravel_index(np.argmin(ds), ds.shape)
+        sug = {'pid': pids[bi[1]], 'name': names.get(pids[bi[1]], '#' + pids[bi[1]]),
+               'dist': float(ds[bi])} if ds[bi] < 0.55 else None
+        groups.append({'imgs': sorted(g['imgs'], key=int), 'faces': len(g['vecs']), 'sug': sug})
+    groups.sort(key=lambda g: -len(g['imgs']))
+    return groups
+
+
+def clip_groups(imgs, tol=0.80):
+    """Union-find groups by CLIP cosine similarity >= tol."""
+    import numpy as np
+    vecs = _load_json(CVEC_PATH, {})
+    ids = [str(i) for i in imgs if vecs.get(str(i))]
+    if len(ids) < 2:
+        return []
+    mat = np.array([vecs[i] for i in ids], dtype=np.float32)
+    sim = mat @ mat.T  # vectors are unit-norm
+    par = list(range(len(ids)))
+
+    def find(x):
+        while par[x] != x:
+            par[x] = par[par[x]]
+            x = par[x]
+        return x
+
+    ii, jj = np.where(sim >= tol)
+    for a, b in zip(ii, jj):
+        if a != b:
+            ra, rb = find(a), find(b)
+            if ra != rb:
+                par[rb] = ra
+    groups = {}
+    for x in range(len(ids)):
+        groups.setdefault(find(x), []).append(ids[x])
+    out = [g for g in groups.values() if len(g) > 1]
+    out.sort(key=len, reverse=True)
+    return out
+
+
+def clip_suggest(imgs, margin=0.015, floor=0.10, multi_floor=0.20, multi_max=4):
+    """Suggest tags from cached CLIP image vecs vs cached text vecs.
+    Exclusive cats → argmax if it beats runner-up by `margin` and scores >= `floor`.
+    Multi cats → every label scoring >= `multi_floor` (top `multi_max`).
+    Returns {img: [{cat, tag, score}]}."""
+    import numpy as np
+    tvecs = _load_json(CTEXT_PATH, {})
+    ivecs = _load_json(CVEC_PATH, {})
+    if not tvecs:
+        return {}
+    tags = list(tvecs)
+    cats = [tvecs[t]['cat'] for t in tags]
+    tmat = np.array([tvecs[t]['vec'] for t in tags], dtype=np.float32)
+    cat_idx = {}
+    for i, c in enumerate(cats):
+        cat_idx.setdefault(c, []).append(i)
+    out = {}
+    for img in imgs:
+        v = ivecs.get(str(img))
+        if not v:
+            continue
+        sims = tmat @ np.array(v, dtype=np.float32)
+        sugs = []
+        for cat, idxs in cat_idx.items():
+            if CLIP_CATS.get(cat) == 'multi':
+                picks = sorted(((sims[i], i) for i in idxs if sims[i] >= multi_floor), reverse=True)
+                sugs += [{'cat': cat, 'tag': tags[i], 'score': float(s)} for s, i in picks[:multi_max]]
+            else:
+                s = sorted(((sims[i], i) for i in idxs), reverse=True)
+                best_s, best_i = s[0]
+                runner = s[1][0] if len(s) > 1 else -1
+                if best_s >= floor and (best_s - runner) >= margin:
+                    sugs.append({'cat': cat, 'tag': tags[best_i], 'score': float(best_s)})
+        if sugs:
+            out[str(img)] = sugs
+    return out
+
+
+def apply_img_tag(img, tid):
+    cur = gql('query($id:ID!){ findImage(id:$id) { tags { id } } }', {'id': img})
+    tags = {t['id'] for t in (cur['data'].get('findImage') or {}).get('tags') or []}
+    added = tid not in tags
+    tags.add(tid)
+    r = gql('mutation($id:ID!,$t:[ID!]!){ imageUpdate(input:{id:$id, tag_ids:$t}) { id } }',
+            {'id': img, 't': sorted(tags)})
+    if r.get('errors'):
+        raise RuntimeError(str(r['errors']))
+    return added
+
+
+def remove_img_tag(img, tid):
+    cur = gql('query($id:ID!){ findImage(id:$id) { tags { id } } }', {'id': img})
+    tags = [t['id'] for t in (cur['data'].get('findImage') or {}).get('tags') or [] if t['id'] != tid]
+    r = gql('mutation($id:ID!,$t:[ID!]!){ imageUpdate(input:{id:$id, tag_ids:$t}) { id } }',
+            {'id': img, 't': tags})
+    if r.get('errors'):
+        raise RuntimeError(str(r['errors']))
+
+
+MISSING_F_TAG = '709'
+
+
+def auto_flag_missing(img):
+    """Tag 709 when a rejected image has no performer assigned."""
+    cur = gql('query($id:ID!){ findImage(id:$id) { performers { id } } }', {'id': img})
+    if (cur['data'].get('findImage') or {}).get('performers'):
+        return False
+    if apply_img_tag(img, MISSING_F_TAG):
+        journal({'action': 'add_tag', 'img': img, 'tid': MISSING_F_TAG,
+                 'added': True, 'auto': 'reject'})
+        return True
+    return False
+
+
+def handle_decision(body):
+    img, action = str(body.get('img', '')), body.get('action')
+    if action == 'pos':
+        json.dump({'pos': int(body.get('pos', 0)), 'img': str(body.get('img', ''))},
+                  open(STATE_PATH, 'w'))
+        return {'ok': True}
+    if action == 'studio':
+        sid = body.get('sid')
+        sid = str(sid) if sid else None
+        old = get_studio(img)
+        set_studio(img, sid)
+        journal({'action': 'studio', 'img': img, 'sid': sid, 'old_sid': old})
+        return {'ok': True}
+    if action in ('batch_approve', 'batch_reject'):
+        pid = str(body.get('pid') or '')
+        imgs = [str(i) for i in body.get('imgs', [])]
+        if action == 'batch_approve':
+            d = gql('query($id:ID!){ findPerformer(id:$id) { id } }', {'id': pid})
+            if not d['data'].get('findPerformer'):
+                return {'ok': False, 'err': 'performer #' + pid + ' no longer exists (deleted?)'}
+        queue = {it['img']: it for it in json.load(open(QUEUE_PATH))}
+        rej = load_rejects()
+        done_ct = 0
+        flagged = 0
+        for i in imgs:
+            it = queue.get(i)
+            if not it:
+                continue
+            if action == 'batch_approve':
+                added = apply_tag(i, pid)
+                others = [str(c['pid']) for c in it['cands'] if str(c['pid']) != pid]
+                rej[i] = sorted(set(rej.get(i, [])) | set(others), key=int)
+                journal({'action': 'approve', 'img': i, 'pid': pid, 'added': added})
+                journal({'action': 'finalize', 'img': i, 'blacklisted': others})
+            else:
+                pids = [str(c['pid']) for c in it['cands']]
+                rej[i] = sorted(set(rej.get(i, [])) | set(pids), key=int)
+                journal({'action': 'reject', 'img': i, 'blacklisted': pids})
+                if auto_flag_missing(i):
+                    flagged += 1
+            done_ct += 1
+        save_rejects(rej)
+        return {'ok': True, 'done': done_ct, 'flagged': flagged}
+    if action == 'batch_studio':
+        sid = str(body.get('sid') or '')
+        imgs = [str(i) for i in body.get('imgs', [])]
+        n = 0
+        for i in imgs:
+            try:
+                old = get_studio(i)
+                set_studio(i, sid)
+                journal({'action': 'studio', 'img': i, 'sid': sid, 'old_sid': old})
+                n += 1
+            except Exception:
+                pass
+        return {'ok': True, 'done': n}
+    if action == 'add_tag':
+        tid = str(body['tid'])
+        added = apply_img_tag(img, tid)
+        journal({'action': 'add_tag', 'img': img, 'tid': tid, 'added': added})
+        return {'ok': True}
+    if action == 'remove_tag':
+        tid = str(body['tid'])
+        remove_img_tag(img, tid)
+        journal({'action': 'remove_tag', 'img': img, 'tid': tid})
+        return {'ok': True}
+    if action == 'approve':
+        pid = str(body['pid'])
+        d = gql('query($id:ID!){ findPerformer(id:$id) { id } }', {'id': pid})
+        if not d['data'].get('findPerformer'):
+            return {'ok': False, 'err': 'performer #' + pid + ' no longer exists (deleted?)'}
+        added = apply_tag(img, pid)
+        journal({'action': 'approve', 'img': img, 'pid': pid, 'added': added})
+        return {'ok': True}
+    if action == 'unapprove':
+        pid = str(body['pid'])
+        remove_tag(img, pid)
+        journal({'action': 'unapprove', 'img': img, 'pid': pid})
+        return {'ok': True}
+    if action == 'finalize':
+        # blacklist the candidates the user did NOT pick
+        picks = {str(p) for p in body.get('picks', [])}
+        queue = {it['img']: it for it in json.load(open(QUEUE_PATH))}
+        others = [str(c['pid']) for c in queue.get(img, {}).get('cands', []) if str(c['pid']) not in picks]
+        rej = load_rejects()
+        cur = set(rej.get(img, [])) | set(others)
+        rej[img] = sorted(cur, key=int)
+        save_rejects(rej)
+        journal({'action': 'finalize', 'img': img, 'blacklisted': others})
+        return {'ok': True}
+    if action == 'reject':
+        queue = {it['img']: it for it in json.load(open(QUEUE_PATH))}
+        pids = [str(c['pid']) for c in queue.get(img, {}).get('cands', [])]
+        rej = load_rejects()
+        cur = set(rej.get(img, [])) | set(pids)
+        rej[img] = sorted(cur, key=int)
+        save_rejects(rej)
+        journal({'action': 'reject', 'img': img, 'blacklisted': pids})
+        flagged = auto_flag_missing(img)
+        return {'ok': True, 'flagged': flagged}
+    if action == 'undo':
+        st = image_stacks().get(img, [])
+        if not st:
+            return {'ok': False, 'err': 'no decision to undo'}
+        last = st[-1]
+        rej = load_rejects()
+        for p in last.get('blacklisted', []):
+            if img in rej and p in rej[img]:
+                rej[img].remove(p)
+        if img in rej and not rej[img]:
+            del rej[img]
+        save_rejects(rej)
+        if last['action'] == 'approve' and last.get('added'):
+            remove_tag(img, last['pid'])
+        elif last['action'] == 'unapprove':
+            apply_tag(img, last['pid'])
+        elif last['action'] == 'add_tag' and last.get('added'):
+            remove_img_tag(img, last['tid'])
+        elif last['action'] == 'remove_tag':
+            apply_img_tag(img, last['tid'])
+        elif last['action'] == 'studio':
+            set_studio(img, last.get('old_sid'))
+        journal({'action': 'undo', 'img': img})
+        return {'ok': True, 'undone': {k: last[k] for k in ('action', 'pid', 'sid', 'old_sid') if k in last}}
+    return {'ok': False, 'err': 'unknown action'}
+
+
+INDEX_HTML = """<!DOCTYPE html><html><head><meta charset="utf-8"><title>Stash Image Tools</title>
+<style>
+body{background:#1a1a1a;color:#e0e0e0;font-family:-apple-system,'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;padding-top:10vh}
+h1{font-size:22px;margin-bottom:30px}
+a.tool{display:block;width:420px;background:#2a2a2a;border:1px solid #3a3a3a;border-radius:8px;padding:18px 22px;margin:10px 0;color:#e0e0e0;text-decoration:none}
+a.tool:hover{border-color:#5050dd}
+a.tool b{font-size:16px}
+a.tool span{display:block;font-size:12px;color:#888;margin-top:4px}
+</style></head><body>
+<h1>Stash Image Tools</h1>
+<a class="tool" href="/review"><b>Face Match Review</b><span>Approve/reject face-match candidates — writes tags & blacklist</span></a>
+<a class="tool" href="/bulk"><b>Bulk Tagger</b><span>Pool → group → select → apply performers, studios, tags & ratings in bulk</span></a>
+<a class="tool" href="/compare/comparison.html"><b>Face Restoration Comparison</b><span>GFPGAN / Real-ESRGAN / CodeFormer output comparison</span></a>
+</body></html>"""
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, body=b'', ctype='text/plain'):
+        self.send_response(code)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-cache, must-revalidate')
+        self.end_headers()
+        if body:
+            self.wfile.write(body)
+
+    def _proxy(self, url):
+        try:
+            r = urllib.request.urlopen(url)
+            data = r.read()
+            ctype = r.headers.get('Content-Type', 'image/jpeg')
+            self._send(200, data, ctype)
+        except urllib.error.HTTPError as e:
+            self._send(e.code, e.read())
+        except Exception as e:
+            self._send(502, str(e).encode())
+
+    def do_GET(self):
+        p = self.path.split('?')[0]
+        if p == '/' or p == '/index.html':
+            self._send(200, INDEX_HTML.encode(), 'text/html')
+        elif p == '/review' or p == '/review/':
+            self._send(200, (REVIEW_DIR / 'review.html').read_bytes(), 'text/html')
+        elif p == '/bulk' or p == '/bulk/':
+            self._send(200, (BULK_DIR / 'bulk.html').read_bytes(), 'text/html')
+        elif p == '/bulk/alltags':
+            try:
+                self._send(200, json.dumps({'tags': [{'id': k, **v} for k, v in all_tags().items()]}).encode(), 'application/json')
+            except Exception as e:
+                self._send(200, json.dumps({'tags': [], 'err': str(e)}).encode(), 'application/json')
+        elif p == '/bulk/search' or p == '/bulk/galleries':
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query).get('q', [''])[0]
+            try:
+                fn = bulk_search if p == '/bulk/search' else gallery_search
+                self._send(200, json.dumps(fn(q)).encode(), 'application/json')
+            except Exception as e:
+                self._send(200, json.dumps({'err': str(e)}).encode(), 'application/json')
+        elif p == '/review/manifest':
+            items, _ = pending_items()
+            self._send(200, json.dumps({'items': items}).encode(), 'application/json')
+        elif p.startswith('/review/iminfo/'):
+            try:
+                d = gql('query($id:ID!){ findImage(id:$id) { studio { id name } tags { id } performers { id name } } }',
+                        {'id': p[len('/review/iminfo/'):]})
+                im = d['data'].get('findImage') or {}
+                st = im.get('studio') or {}
+                tids = [t['id'] for t in im.get('tags') or []]
+                perfs = [{'pid': x['id'], 'name': x['name']} for x in im.get('performers') or []]
+                self._send(200, json.dumps({'studio': st, 'tags': tids, 'performers': perfs}).encode(), 'application/json')
+            except Exception as e:
+                self._send(200, json.dumps({'studio': {}, 'tags': [], 'performers': []}).encode(), 'application/json')
+        elif p == '/review/groups':
+            try:
+                self._send(200, json.dumps({'groups': group_view()}).encode(), 'application/json')
+            except Exception as e:
+                self._send(200, json.dumps({'groups': [], 'err': str(e)}).encode(), 'application/json')
+        elif p == '/review/allperfs':
+            try:
+                d = gql('{ findPerformers(filter:{per_page:-1}) { performers { id name gender alias_list } } }')
+                perfs = sorted(
+                    [{'pid': x['id'], 'name': x['name'], 'gender': x.get('gender') or '',
+                      'aliases': x.get('alias_list') or []}
+                     for x in d['data']['findPerformers']['performers']],
+                    key=lambda x: x['name'].lower())
+                self._send(200, json.dumps({'performers': perfs}).encode(), 'application/json')
+            except Exception as e:
+                self._send(200, json.dumps({'performers': [], 'err': str(e)}).encode(), 'application/json')
+        elif p == '/review/position':
+            st = {}
+            if STATE_PATH.exists():
+                try:
+                    st = json.load(open(STATE_PATH))
+                except Exception:
+                    pass
+            items, full = pending_items()
+            imgs = [str(i['img']) for i in items]
+            saved = str(st.get('img', ''))
+            pos = st.get('pos', 0)
+            if saved in imgs:
+                pos = imgs.index(saved)
+            else:
+                full_imgs = [str(i['img']) for i in full]
+                if saved in full_imgs:
+                    after = set(full_imgs[full_imgs.index(saved) + 1:])
+                    pos = next((i for i, g in enumerate(imgs) if g in after),
+                               max(len(imgs) - 1, 0))
+                else:
+                    pos = min(max(pos, 0), max(len(imgs) - 1, 0))
+            self._send(200, json.dumps({'pos': pos,
+                                        'img': imgs[pos] if imgs else ''}).encode(), 'application/json')
+        elif p == '/review/history':
+            try:
+                self._send(200, json.dumps(history_stack()).encode(), 'application/json')
+            except Exception as e:
+                self._send(200, json.dumps({'stack': [], 'total': 0}).encode(), 'application/json')
+        elif p == '/bulk/job':
+            self._send(200, json.dumps(JOB).encode(), 'application/json')
+        elif p == '/bulk/labels':
+            self._send(200, json.dumps({'cats': CLIP_CATS, 'labels': CLIP_LABELS}).encode(), 'application/json')
+        elif p == '/review/recent':
+            try:
+                self._send(200, json.dumps({'performers': recent_performers()}).encode(), 'application/json')
+            except Exception as e:
+                self._send(200, json.dumps({'performers': [], 'err': str(e)}).encode(), 'application/json')
+        elif p == '/review/search':
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query).get('q', [''])[0]
+            try:
+                self._send(200, json.dumps(search_both(q)).encode(), 'application/json')
+            except Exception as e:
+                self._send(200, json.dumps({'performers': [], 'studios': [], 'err': str(e)}).encode(), 'application/json')
+        elif p.startswith('/img/'):
+            self._proxy(f'{STASH}/image/{p[5:]}/image')
+        elif p.startswith('/thumb/'):
+            self._proxy(f'{STASH}/image/{p[7:]}/thumbnail')
+        elif p.startswith('/perf/'):
+            self._proxy(f'{STASH}/performer/{p[6:]}/image')
+        elif p.startswith('/stud/'):
+            self._proxy(f'{STASH}/studio/{p[6:]}/image')
+        elif p.startswith('/compare/'):
+            rel = p[len('/compare/'):] or 'comparison.html'
+            f = (REIMAGING_DIR / rel)
+            try:
+                f = f.resolve()
+                if not str(f).startswith(str(REIMAGING_DIR.resolve())) or not f.is_file():
+                    self._send(404, b'not found'); return
+                ctype = mimetypes.guess_type(str(f))[0] or 'application/octet-stream'
+                self._send(200, f.read_bytes(), ctype)
+            except Exception as e:
+                self._send(404, str(e).encode())
+        elif p == '/compare':
+            self.send_response(302)
+            self.send_header('Location', '/compare/comparison.html')
+            self.end_headers()
+        else:
+            self._send(404, b'not found')
+
+    def do_POST(self):
+        p = self.path.split('?')[0]
+        if p in ('/review/decision', '/bulk/pool', '/bulk/apply', '/bulk/scan', '/bulk/groups', '/bulk/suggest'):
+            n = int(self.headers.get('Content-Length', 0))
+            body = json.loads(self.rfile.read(n) or b'{}')
+            try:
+                if p == '/review/decision':
+                    out = handle_decision(body)
+                elif p == '/bulk/pool':
+                    out = bulk_pool(body)
+                elif p == '/bulk/apply':
+                    out = bulk_apply(body)
+                elif p == '/bulk/scan':
+                    # a job whose heartbeat is stale >3min is dead — clear it instead of blocking forever
+                    if JOB['running'] and time.time() - (JOB.get('hb') or 0) > 180:
+                        JOB.update(running=False, err='stalled')
+                    if body.get('cancel'):
+                        JOB['cancel'] = True
+                        out = {'ok': True, 'cancelling': True}
+                    elif JOB['running']:
+                        out = {'ok': False, 'err': 'scan already running', 'busy': True}
+                    else:
+                        import threading
+                        threading.Thread(target=run_scan, args=(body.get('kind', 'phash'), body.get('imgs', [])), daemon=True).start()
+                        out = {'ok': True, 'started': True}
+                elif p == '/bulk/groups':
+                    kind = body.get('kind')
+                    imgs = [str(i) for i in body.get('imgs', [])]
+                    if kind == 'phash':
+                        cached = _load_json(PHASH_PATH, {})
+                        miss = [i for i in imgs if i not in cached]
+                        out = {'groups': hash_groups(imgs, int(body.get('tol') or 10)), 'uncached': len(miss)}
+                    elif kind == 'face':
+                        cached = _load_json(FVEC_PATH, {})
+                        miss = [i for i in imgs if i not in cached]
+                        out = {'groups': face_groups(imgs), 'uncached': len(miss)}
+                    elif kind == 'clip':
+                        cached = _load_json(CVEC_PATH, {})
+                        miss = [i for i in imgs if i not in cached]
+                        out = {'groups': clip_groups(imgs, float(body.get('tol') or 0.80)), 'uncached': len(miss)}
+                    else:
+                        out = {'groups': []}
+                elif p == '/bulk/suggest':
+                    out = {'suggestions': clip_suggest([str(i) for i in body.get('imgs', [])])}
+                self._send(200, json.dumps(out).encode(), 'application/json')
+            except Exception as e:
+                self._send(200, json.dumps({'ok': False, 'err': str(e)}).encode(), 'application/json')
+        else:
+            self._send(404, b'not found')
+
+
+if __name__ == '__main__':
+    if '--rebuild' in sys.argv:
+        rebuild_queue()
+    REVIEW_DIR.mkdir(exist_ok=True)
+    QUEUE_PATH.touch(exist_ok=True)
+    if QUEUE_PATH.stat().st_size == 0:
+        QUEUE_PATH.write_text('[]')
+    srv = ThreadingHTTPServer(('0.0.0.0', PORT), Handler)
+    print(f'Stash image tools on http://localhost:{PORT}')
+    print(f'  launcher:   http://localhost:{PORT}/')
+    print(f'  review:     http://localhost:{PORT}/review')
+    print(f'  compare:    http://localhost:{PORT}/compare')
+    srv.serve_forever()
