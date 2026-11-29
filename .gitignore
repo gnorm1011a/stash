@@ -74,3 +74,7 @@ BulkTagger/*.json
 FaceReview/*.json
 FaceReview/*.jsonl
 __pycache__/
+
+# ---- BulkTagger generated data (vector segments, op log) ----
+BulkTagger/data/
+BulkTagger/**/__pycache__/
