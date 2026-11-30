@@ -248,14 +248,89 @@ def search_both(q):
 _tags_cache = None
 
 
+TAG_BLACKLIST_PATH = BULK_DIR / 'tag_blacklist.txt'
+_tag_bl = {'mtime': None, 'ids': set(), 'names': set()}
+
+
+def tag_blacklist():
+    """Tags hidden from the tagger catalog/search (workflow markers, etc.).
+    Reloaded when tag_blacklist.txt changes — one name or numeric id per line."""
+    try:
+        mt = TAG_BLACKLIST_PATH.stat().st_mtime
+    except OSError:
+        _tag_bl['mtime'] = None
+        _tag_bl['ids'], _tag_bl['names'] = set(), set()
+        return _tag_bl
+    if mt != _tag_bl['mtime']:
+        ids, names = set(), set()
+        for ln in open(TAG_BLACKLIST_PATH, encoding='utf-8'):
+            ln = ln.strip()
+            if not ln or ln.startswith('#'):
+                continue
+            if ln.isdigit():
+                ids.add(ln)
+            else:
+                names.add(ln.lower())
+        _tag_bl['mtime'], _tag_bl['ids'], _tag_bl['names'] = mt, ids, names
+    return _tag_bl
+
+
 def all_tags():
     global _tags_cache
     if _tags_cache is None:
-        d = gql('{ findTags(filter:{per_page:-1}) { tags { id name parents { id } } } }')
+        d = gql('{ findTags(filter:{per_page:-1}) { tags { id name image_count parents { id } } } }')
         _tags_cache = {str(t['id']): {'name': t['name'],
+                                     'count': t.get('image_count') or 0,
                                      'parents': [str(p['id']) for p in t.get('parents') or []]}
                        for t in d['data']['findTags']['tags']}
     return _tags_cache
+
+
+_schema_cache = {'mtime': None, 'data': {}}
+def tag_schema():
+    """BulkTagger/tag_schema.json — gates, views, quick filters, blocked lists.
+    mtime-watched like the blacklist: edits apply without a restart."""
+    f = BULK_DIR / 'tag_schema.json'
+    try:
+        mt = f.stat().st_mtime
+        if _schema_cache['mtime'] != mt:
+            try:
+                _schema_cache['data'] = json.loads(f.read_text(encoding='utf-8'))
+            except Exception as e:
+                print(f'tag_schema: parse failed, keeping last good: {e}')
+            _schema_cache['mtime'] = mt
+    except OSError:
+        if _schema_cache['data']:
+            _schema_cache.update(mtime=None, data={})
+    return _schema_cache['data']
+
+
+def blocked_tags():
+    """Merged blocklist: legacy tag_blacklist.txt + schema blocked/blocked_subtrees."""
+    bl = tag_blacklist()
+    ids, names = set(bl['ids']), set(bl['names'])
+    sc = tag_schema()
+    for x in sc.get('blocked') or []:
+        if isinstance(x, int) or (isinstance(x, str) and x.strip().isdigit()): ids.add(str(x).strip())
+        else: names.add(str(x).strip().lower())
+    # blocked_subtrees: a tag is blocked if it's a member of, or descends from,
+    # any named root — resolves through the hierarchy so children block too.
+    # `seen` tracks traversal separately from `ids` — a node already blocked by
+    # another means still gets its children visited.
+    at = all_tags()
+    kids = {}
+    for tid, t in at.items():
+        for p in t['parents']: kids.setdefault(p, set()).add(tid)
+    for root in sc.get('blocked_subtrees') or []:
+        rid = next((k for k, t in at.items() if t['name'].lower() == str(root).strip().lower()), str(root).strip())
+        stack, seen = [rid], set()
+        while stack:
+            cur = stack.pop()
+            if cur in seen: continue
+            seen.add(cur)
+            ids.add(cur)
+            stack.extend(kids.get(cur, ()))
+    return ids, names
 
 
 def tag_with_parents(tids):
@@ -329,47 +404,65 @@ def bulk_apply(body):
     imgs = [str(i) for i in body.get('imgs', [])]
     if not imgs:
         return {'ok': False, 'err': 'no images'}
-    add_t = tag_with_parents(body.get('add_tags') or [])
+    # virtual parents — write only the explicitly chosen tags; ancestors are
+    # inferred for display/filtering, not stored
+    add_t = {str(t) for t in body.get('add_tags') or []}
     rem_t = {str(t) for t in body.get('rem_tags') or []}
     add_p = {str(p) for p in body.get('add_perfs') or []}
     rem_p = {str(p) for p in body.get('rem_perfs') or []}
     has_stu = 'studio' in body
     sid = str(body['studio']) if body.get('studio') else None
     rating = body.get('rating')
+    if not (add_t or rem_t or add_p or rem_p or has_stu or rating is not None):
+        return {'ok': True, 'done': 0, 'errs': []}
+    # snapshot current state for the journal + missing-image detection
     d = gql('query($ids:[Int!]){ findImages(image_ids:$ids, filter:{per_page:-1}) '
             '{ images { id tags { id } performers { id } studio { id } rating100 } } }',
             {'ids': [int(i) for i in imgs]})
-    cur = {str(im['id']): im for im in (d['data'].get('findImages') or {}).get('images') or []}
-    done, errs = 0, []
-    for i in imgs:
-        im = cur.get(i)
-        if not im:
-            errs.append(i)
-            continue
-        inp = {'id': i}
-        if add_t or rem_t:
-            tids = {str(t['id']) for t in im.get('tags') or []}
-            new = sorted((tids | add_t) - rem_t, key=int)
-            if set(new) != tids:
-                inp['tag_ids'] = new
-        if add_p or rem_p:
-            pids = {str(p['id']) for p in im.get('performers') or []}
-            new = sorted((pids | add_p) - rem_p, key=int)
-            if set(new) != pids:
-                inp['performer_ids'] = new
-        if has_stu:
-            inp['studio_id'] = sid
-        if rating is not None:
-            inp['rating100'] = int(rating)
-        if len(inp) > 1:
-            try:
-                r = gql('mutation($in:ImageUpdateInput!){ imageUpdate(input:$in) { id } }', {'in': inp})
-                if r.get('errors'):
-                    errs.append(i)
-                    continue
-            except Exception:
-                errs.append(i)
-                continue
+    cur = {str(im['id']): im for im in (((d or {}).get('data') or {}).get('findImages') or {}).get('images') or []}
+    found = [i for i in imgs if i in cur]
+    missing = [i for i in imgs if i not in cur]
+    if not found:
+        return {'ok': True, 'done': 0, 'errs': missing[:10]}
+    # atomic bulk update — ADD/REMOVE modes, no read-modify-write race
+    calls = []
+    op = {}
+    if add_t:
+        op['tag_ids'] = {'mode': 'ADD', 'ids': [int(t) for t in add_t]}
+    if add_p:
+        op['performer_ids'] = {'mode': 'ADD', 'ids': [int(p) for p in add_p]}
+    if op:
+        calls.append(op)
+    op = {}
+    if rem_t:
+        op['tag_ids'] = {'mode': 'REMOVE', 'ids': [int(t) for t in rem_t]}
+    if rem_p:
+        op['performer_ids'] = {'mode': 'REMOVE', 'ids': [int(p) for p in rem_p]}
+    if op:
+        calls.append(op)
+    op = {}
+    if has_stu:
+        op['studio_id'] = int(sid) if sid else None
+    if rating is not None:
+        op['rating100'] = int(rating) if int(rating) else None
+    if op:
+        calls.append(op)
+    updated = set()
+    try:
+        for op in calls:
+            r = gql('mutation($in:BulkImageUpdateInput!){ bulkImageUpdate(input:$in) { id } }',
+                    {'in': {'ids': [int(i) for i in found], **op}})
+            if r.get('errors'):
+                return {'ok': False, 'err': r['errors'][0].get('message', 'mutation failed'),
+                        'done': len(updated), 'errs': [i for i in imgs if i not in updated][:10]}
+            updated |= {str(im['id']) for im in (r['data'].get('bulkImageUpdate') or [])}
+    except Exception as e:
+        return {'ok': False, 'err': str(e), 'done': len(updated),
+                'errs': [i for i in imgs if i not in updated][:10]}
+    # no mutation errors → every found image was processed; images absent from
+    # 'updated' were no-ops (already in the target state), not failures
+    for i in found:
+        im = cur[i]
         journal({'action': 'bulk', 'img': i,
                  'add_tags': sorted(add_t, key=int), 'rem_tags': sorted(rem_t, key=int),
                  'add_perfs': sorted(add_p, key=int), 'rem_perfs': sorted(rem_p, key=int),
@@ -378,15 +471,16 @@ def bulk_apply(body):
                  'old_pids': [str(p['id']) for p in im.get('performers') or []],
                  'old_sid': (im.get('studio') or {}).get('id'),
                  'old_rating': im.get('rating100')})
-        done += 1
-    return {'ok': True, 'done': done, 'errs': errs[:10]}
+    return {'ok': True, 'done': len(found), 'errs': missing[:10]}
 
 
 def bulk_search(q):
     r = search_both(q)
     tags = gql('query($q:String!){ findTags(filter:{q:$q, per_page:15}) { tags { id name } } }',
                {'q': q})['data']['findTags']['tags']
-    r['tags'] = tags
+    ids, names = blocked_tags()
+    r['tags'] = [t for t in tags
+                 if str(t['id']) not in ids and t['name'].lower() not in names]
     return r
 
 
@@ -1049,7 +1143,15 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (BULK_DIR / 'bulk.html').read_bytes(), 'text/html')
         elif p == '/bulk/alltags':
             try:
-                self._send(200, json.dumps({'tags': [{'id': k, **v} for k, v in all_tags().items()]}).encode(), 'application/json')
+                # ship ALL tags plus the resolved blocked id set — the client
+                # hides them in the tagger but still names them on images
+                ids, names = blocked_tags()
+                at = all_tags()
+                ids |= {k for k, v in at.items() if v['name'].lower() in names}
+                out = [{'id': k, **v} for k, v in at.items()]
+                sc = tag_schema()
+                schema = {k: sc[k] for k in ('gates', 'gate_groups', 'views', 'quickFilters') if k in sc}
+                self._send(200, json.dumps({'tags': out, 'schema': schema, 'blocked': sorted(ids)}).encode(), 'application/json')
             except Exception as e:
                 self._send(200, json.dumps({'tags': [], 'err': str(e)}).encode(), 'application/json')
         elif p == '/bulk/search' or p == '/bulk/galleries':

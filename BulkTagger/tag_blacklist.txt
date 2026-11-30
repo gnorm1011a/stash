@@ -1,0 +1,26 @@
+# DEPRECATED — use tag_schema.json "blocked" / "blocked_subtrees" instead.
+# This file still merges server-side so nothing breaks mid-migration.
+# BulkTagger tag blacklist — one tag NAME or numeric ID per line, '#' = comment.
+# Matched case-insensitively by name. These tags are hidden from the tagger
+# (catalog + search) but stay applied where they already exist on images.
+
+[No Automatch]
+[Set Profile Image]
+[Stashbox Performer Gallery]
+[Timestamp]
+[Timestamp: Auto Gallery]
+[Timestamp: Skip Sync]
+_DuplicateMarkForDeletion_0
+HOF - Face Checked
+Missing Female Performer
+Missing Male Performer
+Missing Trans Performer
+Missing Performer - No name match
+Missing Performer - To identify
+Missing or Removed
+
+# --- borderline candidates: uncomment to blacklist ---
+# Duplicate
+# Broken
+# HOF
+# 4K Available

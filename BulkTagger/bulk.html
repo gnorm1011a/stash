@@ -7,6 +7,10 @@ a { color: #8888ff; text-decoration: none; }
 .btn { background: #3a3a3a; border: 1px solid #4a4a4a; color: #e0e0e0; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 13px; }
 .btn:hover { background: #4a4a4a; }
 input, select { background: #1a1a1a; border: 1px solid #4a4a4a; color: #e0e0e0; padding: 6px 9px; border-radius: 5px; font-size: 13px; }
+.qxw { position: relative; display: block; }
+.qxw input { width: 100%; box-sizing: border-box; padding-right: 20px; }
+.qx { display: none; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #777; font-size: 14px; line-height: 1; padding: 1px 3px; z-index: 2; }
+.qx:hover { color: #ddd; }
 input:focus, select:focus { outline: none; border-color: #5588e0; }
 
 /* topbar */
@@ -25,8 +29,15 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 
 /* main */
 .main { flex: 1; display: flex; min-height: 0; position: relative; }
-#srcBtn { cursor: pointer; font-size: 19px; color: #8fb8f0; padding: 0 4px; user-select: none; line-height: 1; }
-#srcBtn:hover { color: #bcd4f7; }
+.pico { cursor: pointer; color: #8fb8f0; display: inline-flex; align-items: center; padding: 4px; border-radius: 4px; }
+.pico:hover { color: #bcd4f7; background: #ffffff12; }
+.pico svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#srcBtn { margin-left: auto; }
+#navEdge { position: absolute; left: 0; top: 44px; width: 14px; height: 64px; cursor: pointer; display: flex; align-items: center; justify-content: center; background: #1c1c1c; border: 1px solid #3a3a3a; border-left: none; border-radius: 0 6px 6px 0; z-index: 8; }
+#navEdge:hover { background: #26262e; }
+#navEdge svg { width: 10px; height: 10px; fill: none; stroke: #999; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+#navEdge:hover svg { stroke: #bcd4f7; }
+#navEdge.closed svg { transform: scaleX(-1); }
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 60; display: none; align-items: flex-start; justify-content: center; }
 .modal.open { display: flex; }
 .mbox { background: #1c1c1c; border: 1px solid #3a3a3a; border-radius: 8px; padding: 16px 14px 14px; width: 300px; margin-top: 11vh; display: flex; flex-direction: column; gap: 7px; position: relative; box-shadow: 0 10px 34px rgba(0,0,0,.7); }
@@ -59,11 +70,21 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .procrow .pstat { min-width: 110px; text-align: right; color: #888; }
 .procrow .px { cursor: pointer; color: #777; padding: 0 5px; font-size: 13px; }
 .procrow .px:hover { color: #f66; }
+/* perfBar — active filter chips always render (even when the entity is out
+   of view); hover reveals a × overlay on the count spot, like the cards */
+.pbchips .pchip { position: relative; }
+.pbchips .pchip i { display: none; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; line-height: 16px; text-align: center; border-radius: 9px; background: #c05555; color: #fff; font-style: normal; font-weight: 700; font-size: 11px; }
+.pbchips .pchip.on { padding-right: 20px; }
+.pbchips .pchip.on:hover { border-color: #c05555; color: #ffd0d0; }
+.pbchips .pchip.on:hover b { visibility: hidden; }
+.pbchips .pchip.on:hover i { display: block; }
 .pbchips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-height: 56px; overflow: hidden; }
 #perfBar.exp .pbchips { max-height: 116px; overflow-y: auto; }
 .pchip { display: inline-flex; align-items: center; gap: 6px; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 14px; padding: 1px 9px 1px 1px; cursor: pointer; font-size: 12px; white-space: nowrap; user-select: none; color: #ddd; }
 .pchip:hover { border-color: #6a6a6a; }
 .pchip.on { border-color: #3ac46d; background: #223a2a; color: #d0f0d0; }
+.pchip.on.neg { border-color: #c05555; background: #3a2222; color: #f0d0d0; }
+.pchip.on.neg:hover { border-color: #e05555; }
 .pchip img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; background: #333; }
 .pchip b { color: #8a8; font-weight: 600; margin-left: 2px; }
 .pchip.on b { color: #bfe8bf; }
@@ -88,7 +109,9 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .th .bd.s { color: #8fb8f0; }
 .th .bd.r { color: #f0c040; }
 .th .bd.rec { color: #e0a050; }
-.th .sbd { position: absolute; top: 0; right: 0; background: #000a; border-radius: 0 0 0 4px; font-size: 10px; padding: 0 4px; color: #8fb8f0; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; z-index: 3; }
+.th .sbd { position: absolute; top: 0; left: 0; background: #000a; border-radius: 0 0 4px 0; font-size: 10px; padding: 0 4px; color: #8fb8f0; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; z-index: 3; }
+.th:has(.gmk) .sbd { top: 23px; } /* drop below the group marker when both exist */
+.th .tbd { position: absolute; top: 0; right: 0; background: #000a; border-radius: 0 0 0 4px; font-size: 10px; padding: 0 4px; color: #ccc; z-index: 3; }
 #grid.nostu .th .sbd { display: none; }
 .th .eye { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); background: #000a; border-radius: 3px 3px 0 0; font-size: 11px; padding: 0 5px; color: #ddd; cursor: pointer; z-index: 5; opacity: 0; transition: opacity .15s; }
 .th:hover .eye { opacity: 1; }
@@ -108,8 +131,7 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 #ptip .ptn a { color: #cfe8d5; font-size: 13px; font-weight: 600; text-decoration: none; }
 #ptip .ptn a:hover { color: #8fb8f0; text-decoration: underline; }
 #ptip .ptd { color: #888; font-size: 10px; }
-.xchip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; border: 1px solid #6a4a4a; background: #352a2a; font-size: 11px; color: #e0b0b0; cursor: pointer; }
-.xchip:hover { border-color: #e05555; }
+
 .gchip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; border: 1px solid #4a5a6a; background: #253040; font-size: 11px; color: #b0c8e8; cursor: pointer; }
 .gchip:hover { border-color: #5588e0; }
 #sentinel { width: 100%; height: 2px; }
@@ -122,6 +144,8 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 /* palette */
 .pal { width: 320px; border-right: 1px solid #3a3a3a; background: #1c1c1c; overflow-y: auto; padding: 0 10px 10px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
 .pal-r { border-right: none; border-left: 1px solid #3a3a3a; }
+#palRHandle { width: 6px; flex-shrink: 0; cursor: ew-resize; }
+#palRHandle:hover, #palRHandle.drag { background: #5588e044; }
 .ptabs { display: flex; gap: 2px; margin: 0 -10px; padding: 4px 10px 0; border-bottom: 1px solid #3a3a3a; position: sticky; top: 0; background: #1c1c1c; z-index: 5; }
 .ptab { padding: 6px 14px; font-size: 12px; color: #888; cursor: pointer; border-bottom: 2px solid transparent; user-select: none; }
 .ptab:hover { color: #ccc; }
@@ -129,29 +153,83 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .ppane { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
 .ppane .plbl { font-size: 10px; letter-spacing: .08em; color: #666; text-transform: uppercase; margin-bottom: -4px; }
 .ppane .plbl .cnt { text-transform: none; letter-spacing: 0; }
-.hsec { font-size: 13px; font-weight: 700; color: #bbb; text-transform: uppercase; letter-spacing: .08em; margin-top: 6px; }
+.hsec { font-size: 13px; font-weight: 700; color: #bbb; text-transform: uppercase; letter-spacing: .08em; margin-top: 6px; display: flex; align-items: center; }
 .hsec:first-child { margin-top: 0; }
 .hmore { font-size: 11px; color: #8fb8f0; cursor: pointer; text-align: center; padding: 1px; display: none; user-select: none; }
 .hmore:hover { color: #bcd4ff; }
-#tagGrid, #perfGrid, #stuGrid, #homePerfGrid, #rTagGrid, #rPerfGrid, #rStuGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#perfGrid, #homePerfGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 6px; }
+#tagGrid, #stuGrid, #rPerfGrid, #rStuGrid, #navTagGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; }
 .pchip .pfb { width: 22px; height: 22px; border-radius: 50%; background: #3a4a5a; color: #cde; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 11px; font-weight: 700; flex-shrink: 0; }
 .tcard.pav img { height: 120px; object-position: top; }
 .tcard.stu img { object-fit: contain; background: #2e2e2e; padding: 4px; box-sizing: border-box; }
 .tcard { position: relative; border: 1px solid #3a3a3a; border-radius: 6px; overflow: hidden; cursor: pointer; background: #242424; }
 .tcard:hover { border-color: #6a6a6a; }
+.tcard:focus { outline: 2px solid #5588e0; outline-offset: -1px; border-color: #5588e0; }
+.tbtn:focus, .chip:focus { outline: 2px solid #5588e0; outline-offset: -1px; }
 .tcard.on { border-color: #3ac46d; box-shadow: inset 0 0 0 1px #3ac46d; }
+.tcard.part { border-color: #aa9944; }
 .tcard img { width: 100%; height: 90px; object-fit: cover; display: block; background: #333; }
 .tcard .tn { font-size: 10px; color: #ccc; text-align: center; padding: 3px 4px; line-height: 1.25; word-break: break-word; }
 .tcard .tc { position: absolute; top: 3px; right: 3px; background: #000a; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 9px; }
+/* hover × overlay — removes the tag from the selection (navigator tag cards) */
+.tcard .tx { position: absolute; top: 0; right: 0; width: 17px; height: 17px; display: none; align-items: center; justify-content: center; background: #b04040; color: #fff; font-size: 12px; font-weight: 700; line-height: 1; border-radius: 0 5px 0 4px; cursor: pointer; z-index: 3; }
+.tcard .tx:hover { background: #d05050; }
 .tfb { width: 100%; height: 90px; background: #333; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; color: #777; }
 .tcard.pav .tfb { height: 120px; }
 .tcard.stu .tfb { padding: 4px; box-sizing: border-box; }
-/* left-panel grids — horizontal cards: thumb left, name right */
-#tagGrid .tcard, #perfGrid .tcard, #homePerfGrid .tcard { display: flex; align-items: center; height: 44px; }
-#tagGrid .tcard img, #perfGrid .tcard img, #homePerfGrid .tcard img,
-#tagGrid .tfb, #perfGrid .tfb, #homePerfGrid .tfb { width: 38px; height: 42px; flex-shrink: 0; }
-#tagGrid .tfb, #perfGrid .tfb, #homePerfGrid .tfb { font-size: 14px; }
-#tagGrid .tn, #perfGrid .tn, #homePerfGrid .tn { flex: 1; min-width: 0; text-align: left; padding: 3px 20px 3px 6px; }
+/* tagGrid + tagger view — horizontal cards: thumb left, name right */
+#tagGrid .tcard, #navTagGrid .tcard, .tvgrid .tcard { display: flex; align-items: center; height: 44px; }
+#tagGrid .tcard img, #tagGrid .tfb, #navTagGrid .tcard img, #navTagGrid .tfb, .tvgrid .tcard img, .tvgrid .tfb { width: 38px; height: 42px; flex-shrink: 0; }
+#tagGrid .tfb, #navTagGrid .tfb, .tvgrid .tfb { font-size: 14px; }
+#tagGrid .tn, #navTagGrid .tn, .tvgrid .tn { flex: 1; min-width: 0; text-align: left; padding: 3px 6px; }
+/* tagger view engine — context + quick-filter chips, sectioned views */
+.qrow { display: flex; flex-wrap: wrap; gap: 4px; }
+.qchip { padding: 3px 9px; font-size: 11px; border: 1px solid #444; border-radius: 10px; color: #aaa; cursor: pointer; user-select: none; }
+.qchip:hover { color: #ddd; border-color: #666; }
+.qchip.on { background: #2a4a7a; border-color: #5588e0; color: #e8e8e8; }
+/* global context bar — gate groups sit above the panel tabs, always visible
+   regardless of the active tag view; collapsible via the header */
+.ctxbar { background: #221d30; border-bottom: 1px solid #332a48; border-radius: 6px; padding: 4px 6px 6px; margin: 0 0 6px; position: relative; }
+/* the caret floats over the bar's top-right — it never consumes layout space,
+   so a collapsed bar shrinks to zero height with only the caret left visible */
+.ctxhd { position: absolute; top: 1px; right: 5px; cursor: pointer; user-select: none; z-index: 2; }
+.ctxbar .qrow { padding-right: 14px; }
+.ctxtog { color: #8a7fd0; font-size: 11px; transition: transform .15s; line-height: 1; }
+#ctxBar.closed { padding: 0; margin: 0; border: 0; background: transparent; height: 0; }
+#ctxBar.closed #rCtxChips { display: none; }
+#ctxBar.closed .ctxtog { transform: rotate(-90deg); }
+.qchip.ctx { border-color: #5a4a3a; }
+.qchip.ctx.on { background: #3a2a5a; border-color: #8a6ad0; }
+.qgrp { display: inline-flex; }
+.qgrp .qchip { border-radius: 0; margin-left: -1px; }
+.qgrp .qchip:first-child { border-radius: 10px 0 0 10px; margin-left: 0; }
+.qgrp .qchip:last-child { border-radius: 0 10px 10px 0; }
+.qgrp .qchip:only-child { border-radius: 10px; }
+.qgrp .qchip.on { z-index: 1; position: relative; }
+.qlbl { font-size: 10px; letter-spacing: .08em; color: #666; text-transform: uppercase; padding: 4px 2px 0 0; user-select: none; }
+.qtools { display: flex; gap: 6px; align-items: center; }
+.qtools input { flex: 1; }
+.qtools .qxw { flex: 1; }
+#rLayout { cursor: pointer; color: #888; font-size: 15px; user-select: none; padding: 0 4px; }
+#rLayout:hover { color: #ccc; }
+.tvsec { margin-top: 4px; }
+.tvsec .plbl { margin-bottom: 4px; }
+.tvgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; }
+.tvgrid .tcard { border: 1px solid #333; border-radius: 4px; background: #242424; overflow: hidden; cursor: pointer; }
+.tvgrid .tcard:hover { border-color: #5588e0; }
+.tvgrid .tcard .ts { font-size: 9px; color: #7fd48a; padding: 0 5px 0 0; flex-shrink: 0; }
+.tvgrid .tcard.hot { border-color: #d46a7f; }
+.tvgrid .tcard.on { border-color: #3ac46d; box-shadow: inset 0 0 0 1px #3ac46d; }
+.tvgrid .tcard.part { border-color: #aa9944; }
+body.tagchips .tvgrid { display: flex; flex-wrap: wrap; gap: 4px; }
+body.tagchips .tvgrid .tcard { display: inline-flex; height: auto; padding: 2px 8px 2px 3px; border-radius: 10px; align-items: center; }
+body.tagchips .tvgrid .tcard img, body.tagchips .tvgrid .tfb { width: 18px; height: 18px; border-radius: 50%; font-size: 9px; }
+body.tagchips .tvgrid .tcard .tn { padding: 0 0 0 4px; font-size: 11px; }
+body.tagchips .tvgrid .tcard .ts { padding: 0 0 0 4px; }
+.tvempty { color: #555; font-size: 12px; padding: 4px 0; }
+/* perfGrid/homePerfGrid — 4-col portrait cards, scaled to the narrower width */
+#perfGrid .tcard.pav img, #homePerfGrid .tcard.pav img { height: 88px; }
+#perfGrid .tcard.pav .tfb, #homePerfGrid .tcard.pav .tfb { height: 88px; }
 .psec { border-top: 1px solid #2e2e2e; padding-top: 8px; }
 .psec .plbl { font-size: 10px; letter-spacing: .08em; color: #666; margin-bottom: 5px; text-transform: uppercase; }
 .prow { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
@@ -200,7 +278,6 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 
 <div class="top">
   <span class="ttl">Bulk Tagger</span>
-  <span id="srcBtn" title="Pool Source">&#8857;</span>
 </div>
 
 
@@ -240,7 +317,7 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
       <span class="ptab" id="tabStudios">Studios</span>
     </div>
     <div class="ppane" id="paneHome">
-      <div class="hsec">performers</div>
+      <div class="hsec">performers <span class="pico" id="srcBtn" title="Pool Source"><svg viewBox="0 0 16 16"><path d="M2 4.5h4l1.6 1.6H14V12H2z"/><path d="M8 8v3.2M6.4 9.6h3.2"/></svg></span></div>
       <div class="plbl">all <span class="cnt" id="homePerfCnt"></span></div>
       <input id="homePerfQ" placeholder="Filter Performers…" autocomplete="off">
       <div class="tclamp" id="homePerfClamp"><div id="homePerfGrid"></div></div>
@@ -248,7 +325,7 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
       <div class="hsec">tags</div>
       <div class="plbl">all <span class="cnt" id="allTagCnt"></span></div>
       <input id="tagRepQ" placeholder="Filter Tags…" autocomplete="off">
-      <div class="tclamp" id="tagClamp"><div id="tagGrid"></div></div>
+      <div class="tclamp" id="homeTagClamp"><div id="tagGrid"></div></div>
       <div class="hmore" id="homeTagMore">Show More ▾</div>
     </div>
     <div class="ppane" id="panePerfs" style="display:none">
@@ -262,16 +339,10 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
       <div id="stuGrid"></div>
     </div>
     <div class="ppane" id="paneTags" style="display:none">
-    <div class="psec" id="tagSec" style="border-top:none;padding-top:0">
-      <div class="plbl">recent tags</div>
-      <div class="prow" id="mruRow"></div>
-      <div class="plbl" id="sugLbl" style="margin-top:6px;display:none">suggested</div>
-      <div class="prow" id="sugRow"></div>
-    </div>
-    <div class="psec" id="tagCats"></div>
-    <div class="psec">
-      <input id="tagQ" placeholder="Search Tags…" autocomplete="off">
-      <div class="prow tres" id="tagRes"></div>
+    <div class="psec" style="border-top:none;padding-top:0">
+      <div class="plbl">all <span class="cnt" id="navTagCnt"></span></div>
+      <input id="navTagQ" placeholder="Filter Tags…" autocomplete="off">
+      <div id="navTagGrid"></div>
     </div>
     <div class="psec">
       <div class="plbl">performers <span style="text-transform:none;letter-spacing:0">(click=add · shift=remove)</span></div>
@@ -293,6 +364,7 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
     </div>
   </div>
   <div class="gcol">
+  <div id="navEdge" title="Hide Navigator"><svg viewBox="0 0 16 16"><path d="M10 2.5L4.5 8 10 13.5"/></svg></div>
     <div class="gtools">
       <span class="cnt">Group</span>
       <select id="grpSel">
@@ -321,13 +393,9 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
         <span class="cnt">Loose</span>
         <span class="cnt" id="tolVal" style="min-width:44px"></span>
       </span>
-      <div class="pickwrap" id="exclwrap">
-        <input id="exclQ" placeholder="− Exclude…" autocomplete="off" style="width:130px">
-        <div class="pickres" id="exclres"></div>
-      </div>
-      <span id="exclChips" style="display:flex;gap:4px;flex-wrap:wrap"></span>
       <span style="flex:1"></span>
       <span class="cnt" id="selCnt">0 Selected</span>
+      <span class="cnt" id="syncInd" style="display:none;color:#e0a050" title="Changes Queued — Syncing To Stash In The Background"></span>
       <button class="btn" id="selAll">All</button>
       <button class="btn" id="selNone">None</button>
       <button class="btn" id="selInv">Invert</button>
@@ -339,28 +407,37 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
     </div>
     <div class="grid" id="grid"><h2 style="padding:30px;color:#666">Load a pool to begin.</h2></div>
   </div>
+  <div id="palRHandle" title="Drag To Resize"></div>
   <div class="pal pal-r" id="palR">
     <div class="ptabs">
-      <span class="ptab on" id="rTabPerfs">Performers</span>
-      <span class="ptab" id="rTabTags">Tags</span>
+      <span class="ptab on" id="rTabTags">Tags</span>
+      <span class="ptab" id="rTabPerfs">Performers</span>
       <span class="ptab" id="rTabStudios">Studios</span>
     </div>
-    <div class="ppane" id="rPanePerfs">
-      <div class="plbl">recently added</div>
+    <div class="ppane" id="rPaneTags">
+      <div class="qrow" id="rQFChips"></div>
+      <div class="qtools">
+        <input id="rTagQ" placeholder="Filter Tags…" autocomplete="off">
+        <span id="rLayout" title="Toggle Card/Chip Layout">▦</span>
+      </div>
+      <div class="ctxbar" id="ctxBar">
+        <div class="ctxhd" id="ctxHd" title="Context filters — shape which tags rank and show in the tagger">
+          <span class="ctxtog">▾</span>
+        </div>
+        <div class="qrow" id="rCtxChips"></div>
+      </div>
+      <div id="rTagView"></div>
+      <div class="hmore" id="rCatMore"></div>
+    </div>
+    <div class="ppane" id="rPanePerfs" style="display:none">
+      <div class="plbl">recently used</div>
       <div class="chips" id="rPerfRecent"></div>
-      <div class="plbl">all <span class="cnt" id="rAllPerfCnt"></span></div>
-      <input id="rPerfQ" placeholder="Filter Performers…" autocomplete="off">
+      <div class="plbl"><span id="rPerfLbl">in pool</span> <span class="cnt" id="rAllPerfCnt"></span></div>
+      <input id="rPerfQ" placeholder="Search All Performers…" autocomplete="off">
       <div id="rPerfGrid"></div>
     </div>
-    <div class="ppane" id="rPaneTags" style="display:none">
-      <div class="plbl">recent tags</div>
-      <div class="chips" id="rTagRecent"></div>
-      <div class="plbl">all <span class="cnt" id="rAllTagCnt"></span></div>
-      <input id="rTagQ" placeholder="Filter Tags…" autocomplete="off">
-      <div id="rTagGrid"></div>
-    </div>
     <div class="ppane" id="rPaneStudios" style="display:none">
-      <div class="plbl">recently added</div>
+      <div class="plbl">recently used</div>
       <div class="chips" id="rStuRecent"></div>
       <div class="plbl">all <span class="cnt" id="rAllStuCnt"></span></div>
       <input id="rStuQ" placeholder="Filter Studios…" autocomplete="off">
@@ -387,8 +464,15 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 
 <script>
 let pool = [], byImg = {}, order = [], sel = new Set(), lastIdx = -1;
+/* optimistic apply — /bulk/apply is slow on big selections (pre-fetch +
+   journal + bulk mutation), so callers mutate local state and render instantly
+   while the Stash call drains through a serial queue in the background. On
+   failure the queued op reverts the failed images (or all, if the call died). */
+const _applyQ = [];
+let _applyRun = false, _applyPending = 0;
 const PIDNAMES = {}; // pid -> performer name (for tooltips)
-let tagNames = {}, tagParents = {};
+const SIDNAMES = {}; // sid -> studio name (for the filter tray)
+let tagNames = {}, tagParents = {}, nameToTag = {};
 const MRU = [];
 
 /* ---------- inspector ---------- */
@@ -448,10 +532,33 @@ document.getElementById('inspBack').onclick = closeInsp;
     document.addEventListener('mouseup', up);
   });
 }
+/* right panel — left-edge drag resize, width persists in localStorage */
+{
+  const pal = document.getElementById('palR'), hd = document.getElementById('palRHandle');
+  const savedW = +localStorage.getItem('bulkPalRW');
+  if (savedW) pal.style.width = savedW + 'px';
+  hd.addEventListener('mousedown', e => {
+    e.preventDefault();
+    hd.classList.add('drag');
+    const x0 = e.clientX, w0 = pal.offsetWidth;
+    const mv = ev => {
+      pal.style.width = Math.min(Math.max(w0 + x0 - ev.clientX, 260), window.innerWidth * 0.5) + 'px';
+    };
+    const up = () => {
+      hd.classList.remove('drag');
+      localStorage.setItem('bulkPalRW', pal.offsetWidth);
+      document.removeEventListener('mousemove', mv);
+      document.removeEventListener('mouseup', up);
+    };
+    document.addEventListener('mousemove', mv);
+    document.addEventListener('mouseup', up);
+  });
+}
 async function removeTagFromImg(it, tid) {
   const r = await api('/bulk/apply', {imgs: [it.img], rem_tags: [tid]});
   if (r.ok) {
     it.tids = it.tids.filter(t => t !== String(tid));
+    poolVer++;
     inspect(it.img); refreshStates();
     document.querySelectorAll('.th').forEach((th, i) => { const x = byImg[order[i]]; if (x) updBadges(th, x); });
   }
@@ -470,6 +577,56 @@ async function api(path, body) {
   } catch (e) {
     return {ok: false, err: 'Network: ' + e.message};
   }
+}
+function updThumbBadges() {
+  document.querySelectorAll('.th').forEach((th, i) => { const it = byImg[order[i]]; if (it) updBadges(th, it); });
+}
+function updSyncInd() {
+  const el = document.getElementById('syncInd');
+  el.style.display = _applyPending ? '' : 'none';
+  el.textContent = '⇅ ' + _applyPending;
+}
+/* mutate runs now; the request queues behind any in-flight apply. revert is a
+   full per-image snapshot (tids/perfs/studio/rating) so any op type restores */
+function applySync(body, mutate, label) {
+  const imgs = [...sel];
+  const prev = new Map();
+  for (const img of imgs) {
+    const it = byImg[img];
+    if (it) { prev.set(img, {tids: [...it.tids], perfs: [...it.perfs], studio: it.studio, rating: it.rating}); mutate(it); }
+  }
+  poolVer++;
+  updThumbBadges();
+  refreshStates();
+  _applyQ.push({body: {...body, imgs}, prev, label});
+  _applyPending++;
+  updSyncInd();
+  _drainApply();
+}
+async function _drainApply() {
+  if (_applyRun) return;
+  _applyRun = true;
+  while (_applyQ.length) {
+    const op = _applyQ.shift();
+    const r = await api('/bulk/apply', op.body);
+    const errs = r.errs || [];
+    if (r.ok && !errs.length) {
+      flash(op.label + ' ×' + r.done, 'ok');
+    } else {
+      const failed = r.ok ? new Set(errs.map(String)) : new Set(op.prev.keys());
+      for (const img of failed) {
+        const it = byImg[img], p = op.prev.get(img);
+        if (it && p) { it.tids = p.tids; it.perfs = p.perfs; it.studio = p.studio; it.rating = p.rating; }
+      }
+      poolVer++;
+      updThumbBadges();
+      refreshStates();
+      flash(op.label + (r.ok ? ` — ${errs.length} Failed, Reverted` : ' Failed: ' + (r.err || '') + ' — Reverted'), 'err');
+    }
+    _applyPending--;
+    updSyncInd();
+  }
+  _applyRun = false;
 }
 
 /* ---------- pool loading ---------- */
@@ -547,12 +704,29 @@ const srcWatch = setInterval(() => {
   if (gv !== lastGrpV) { lastGrpV = gv; syncTolUI(); if (pool.length) renderGrid(); }
 }, 100);
 setTimeout(() => clearInterval(srcWatch), 4000);
-document.addEventListener('click', e => { if (!e.target.closest('.pickwrap')) { pickres.className='pickres'; exclres.className='pickres'; } });
+document.addEventListener('click', e => { if (!e.target.closest('.pickwrap')) { pickres.className='pickres'; } });
 const srcModal = document.getElementById('srcModal');
 document.getElementById('srcBtn').onclick = () => srcModal.classList.add('open');
 document.getElementById('srcModalX').onclick = () => srcModal.classList.remove('open');
 srcModal.onclick = e => { if (e.target === srcModal) srcModal.classList.remove('open'); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') srcModal.classList.remove('open'); });
+/* navigator collapse — small tab pinned below the filter bar's bottom edge;
+   lives inside .gcol so it lands on the seam whether the panel is shown or not */
+{
+  const edge = document.getElementById('navEdge'), pal = document.querySelector('.pal');
+  const setEdgeTop = () => { edge.style.top = (document.querySelector('.gtools').offsetHeight + 6) + 'px'; };
+  const setNav = on => {
+    pal.style.display = on ? '' : 'none';
+    edge.classList.toggle('closed', !on);
+    edge.title = on ? 'Hide Navigator' : 'Show Navigator';
+    localStorage.setItem('bulkNav', on ? '1' : '0');
+    paintGRects();
+  };
+  edge.onclick = () => setNav(pal.style.display === 'none');
+  setEdgeTop();
+  window.addEventListener('resize', setEdgeTop);
+  if (localStorage.getItem('bulkNav') === '0') setNav(false);
+}
 
 const SRC_LABELS = {queue: 'Review Queue', ids: 'Image Ids', missing_perf: 'Missing Performer',
   missing_studio: 'Missing Studio', missing_tag: 'Missing Tag', gallery: 'Gallery',
@@ -563,12 +737,14 @@ async function loadPool(spec, label, record = true) {
   if (!d || d.error || d.err) { flash('Load Failed: ' + ((d && (d.error || d.err)) || 'No Response'), 'err'); return; }
   srcModal.classList.remove('open');
   pool = d.items || [];
+  poolVer++;
   byImg = Object.fromEntries(pool.map(it => [it.img, it]));
   pool.forEach(it => it.perfs.forEach(p => PIDNAMES[String(p.pid)] = p.name));
+  pool.forEach(it => { if (it.studio) SIDNAMES[String(it.studio.id)] = it.studio.name; });
   sel.clear(); lastIdx = -1; ISO = null; PFILTER.clear(); TFILTER.clear(); SFILTER.clear(); inspImg = null;
+  _grpCache = null;
   EXCL.length = 0; FILTERS.nop = FILTERS.nos = FILTERS.not = false;
   for (const id of ['fNop', 'fNos', 'fNot']) document.getElementById(id).classList.remove('on');
-  renderExcl();
   showTab('home');
   document.getElementById('insp').classList.remove('open');
   document.getElementById('insp').style.display = 'none';
@@ -599,46 +775,16 @@ document.getElementById('btnLoad').onclick = () => {
 
 /* ---------- exclusion filters ---------- */
 const EXCL = [];
-const exclQ = document.getElementById('exclQ'), exclres = document.getElementById('exclres');
-let xTimer = null;
-function renderExcl() {
-  const w = document.getElementById('exclChips');
-  w.innerHTML = '';
-  EXCL.forEach((x, i) => {
-    const c = document.createElement('span');
-    c.className = 'xchip';
-    c.innerHTML = `−${x.name} <b>×</b>`;
-    c.title = 'Remove Exclusion';
-    c.onclick = () => { EXCL.splice(i, 1); renderExcl(); renderGrid(); };
-    w.appendChild(c);
-  });
+/* add an exclusion — dedupes, and clears the matching positive filter
+   (include AND exclude of the same entity would just empty the view).
+   renders as a negated chip in the perfBar filter tray */
+function addExcl(kind, id, name) {
+  id = String(id);
+  (kind === 'performer' ? PFILTER : kind === 'tag' ? TFILTER : SFILTER).delete(id);
+  if (EXCL.some(x => x.kind === kind && String(x.id) === id)) { flash(name + ' Already Excluded', 'err'); return; }
+  EXCL.push({kind, id, name});
+  renderGrid();
 }
-exclQ.addEventListener('input', () => {
-  clearTimeout(xTimer);
-  const q = exclQ.value.trim();
-  if (q.length < 2) { exclres.className = 'pickres'; return; }
-  xTimer = setTimeout(async () => {
-    const d = await (await fetch('/bulk/search?q=' + encodeURIComponent(q))).json();
-    const rows = [
-      ...(d.performers || []).map(p => ({id: p.id, name: p.name, kind: 'performer', icon: '👤'})),
-      ...(d.studios || []).map(s => ({id: s.id, name: s.name, kind: 'studio', icon: '🏢'})),
-      ...(d.tags || []).map(t => ({id: t.id, name: t.name, kind: 'tag', icon: '🏷'})),
-    ];
-    exclres.innerHTML = '';
-    rows.slice(0, 12).forEach(r => {
-      const el = document.createElement('div');
-      el.className = 'rrow';
-      el.innerHTML = `<span class="rname">${r.icon} ${r.name}</span>`;
-      el.onclick = () => {
-        if (!EXCL.some(x => x.kind === r.kind && x.id === r.id)) { EXCL.push(r); renderExcl(); renderGrid(); }
-        exclQ.value = ''; exclres.className = 'pickres';
-      };
-      exclres.appendChild(el);
-    });
-    exclres.className = 'pickres' + (rows.length ? ' open' : '');
-  }, 250);
-});
-exclQ.addEventListener('keydown', e => { if (e.key === 'Escape') exclres.className='pickres'; e.stopPropagation(); });
 
 /* ---------- grouping ---------- */
 /* Signature = digit/alpha token pattern + leading alpha token.
@@ -654,6 +800,9 @@ const FILTERS = {nop: false, nos: false, not: false};
 const PFILTER = new Set(); // active performer grid filters (chip toggles)
 const TFILTER = new Set(); // active tag grid filters (pool-tag report toggles)
 const SFILTER = new Set(); // active studio grid filters (studio report toggles)
+/* entities applied this session — pinned to the top of their navigator report
+   and exempt from the report's name filter, so an apply is always visible */
+const HOTTAGS = new Set(), HOTPERF = new Set(), HOTSTU = new Set();
 let ISO = null; // cluster isolation: Set of img ids when active
 function filtPool(skipPf, skipTf, skipSf) {
   return pool.filter(it => {
@@ -671,6 +820,46 @@ function filtPool(skipPf, skipTf, skipSf) {
     }
     return true;
   });
+}
+/* filter gestures — click / ctrl+click toggles that entity additively in its
+   own set (perf + tag + studio filters stack and narrow the view together).
+   shift+click fills the inclusive RANGE between the last-clicked card (per
+   set anchor) and this card in the clicked grid. selection is untouched —
+   filters affect the view, not the selection. */
+const FILTER_ANCHOR = {p: null, t: null, s: null};
+function cardFilter(set, id, e, grid) {
+  const key = set === PFILTER ? 'p' : set === TFILTER ? 't' : 's';
+  id = String(id);
+  /* alt+click — exclude this entity from the view entirely (the "not: X"
+     filter): drops it into EXCL and out of the active filter set */
+  if (e && e.altKey) {
+    const kind = key === 'p' ? 'performer' : key === 't' ? 'tag' : 'studio';
+    const nm = (key === 'p' ? PIDNAMES : key === 't' ? tagNames : SIDNAMES)[id] || '#' + id;
+    addExcl(kind, id, nm);
+    FILTER_ANCHOR[key] = id;
+    return;
+  }
+  let ranged = false;
+  if (e && e.shiftKey && FILTER_ANCHOR[key] && grid) {
+    const ids = [...grid.querySelectorAll('.tcard')].map(c => c.dataset.fid);
+    const a = ids.indexOf(String(FILTER_ANCHOR[key])), b = ids.indexOf(id);
+    if (a >= 0 && b >= 0) {
+      const [lo, hi] = a < b ? [a, b] : [b, a];
+      for (let i = lo; i <= hi; i++) set.add(ids[i]);
+      ranged = true;
+    }
+  }
+  if (!ranged) {
+    if (set.has(id)) set.delete(id);
+    else {
+      set.add(id);
+      const kind = key === 'p' ? 'performer' : key === 't' ? 'tag' : 'studio';
+      const xi = EXCL.findIndex(x => x.kind === kind && String(x.id) === id);
+      if (xi >= 0) EXCL.splice(xi, 1);
+    }
+  }
+  FILTER_ANCHOR[key] = id;
+  renderGrid();
 }
 function grouped(items, mode) {
   if (mode === 'none') return [{label: '', items}];
@@ -821,13 +1010,29 @@ async function ensureScanned(kind, imgs, p) {
   return promise;
 }
 let grpRows = {}; // one reusable notification row per kind — slider changes reset it in place
+/* clustering result cache — grouping only depends on image pixels/faces, so a
+   completed clustering is reused for any SUBSET of its image set: filter
+   toggles narrow the cached groups instantly instead of re-scanning */
+let _grpCache = null; // {kind, tol, set:Set(img), covered:Set(img), groups:[{imgs,sug,faces,coh}]}
+function groupsFromCache(kind, items) {
+  const want = new Set(items.map(i => i.img));
+  const groups = _grpCache.groups.map(g => ({
+    label: '', sug: g.sug, faces: g.faces, coh: g.coh,
+    items: g.imgs.filter(i => want.has(i)).map(i => byImg[i]).filter(Boolean)
+  })).filter(g => g.items.length);
+  const rest = items.filter(it => !_grpCache.covered.has(it.img));
+  if (rest.length) groups.push({label: kind === 'face' ? 'No Faces' : 'Ungrouped', items: rest});
+  return groups;
+}
 async function serverGroups(kind, items) {
   const imgs = items.map(i => i.img);
+  const tol = tolFor(kind);
+  if (_grpCache && _grpCache.kind === kind && _grpCache.tol === tol && imgs.every(i => _grpCache.set.has(i)))
+    return groupsFromCache(kind, items);
   const p = (grpRows[kind] && document.contains(grpRows[kind].row))
     ? grpRows[kind].reset()
     : (grpRows[kind] = procRow((SCAN_NAMES[kind] || kind) + ' Grouping'));
   p.set('Checking Cache…');
-  const tol = tolFor(kind);
   let d = await api('/bulk/groups', {kind, imgs, tol});
   if (d.uncached > 0) {
     const ok = await ensureScanned(kind, imgs, p);
@@ -842,6 +1047,8 @@ async function serverGroups(kind, items) {
     g.imgs.forEach(i => covered.add(i));
     return {label: '', items: g.imgs.map(i => byImg[i]).filter(Boolean), sug: g.sug, faces: g.faces, coh: g.coh};
   }).filter(g => g.items.length);
+  _grpCache = {kind, tol, set: new Set(imgs), covered,
+    groups: groups.map(g => ({imgs: g.items.map(i => i.img), sug: g.sug, faces: g.faces, coh: g.coh}))};
   const rest = items.filter(it => !covered.has(it.img));
   if (rest.length) groups.push({label: kind === 'face' ? 'No Faces' : 'Ungrouped', items: rest});
   return groups;
@@ -851,14 +1058,18 @@ async function serverGroups(kind, items) {
 const CHUNK = 200;
 let RQ = [], GMAP = {}, grpIO = null, renderSeq = 0;
 
+function renderReports() {
+  for (const fn of [renderPerfBar, renderTagReport, renderNavTags, renderPerfGrid, renderStudioGrid, renderRecentChips, renderRightPanel]) {
+    try { fn(); } catch (e) { console.error('render fail:', fn.name, e); }
+  }
+}
+
 async function renderGrid() {
   const seq = ++renderSeq;
   const g = document.getElementById('grid');
   document.getElementById('isoChip').style.display = ISO ? '' : 'none';
   syncTolUI();
-  for (const fn of [renderPerfBar, renderTagReport, renderPerfGrid, renderStudioGrid, renderRecentChips, renderRightPanel]) {
-    try { fn(); } catch (e) { console.error('render fail:', fn.name, e); }
-  }
+  renderReports();
   const items = filtPool();
   const mode = document.getElementById('grpSel').value;
   let groups;
@@ -973,7 +1184,7 @@ function thumbEl(e0) {
   t.dataset.gi = e0.gi;
   t.style.setProperty('--gc', gcolor(e0.gi));
   t.innerHTML = `<img loading="lazy" src="/thumb/${it.img}" onerror="if(this.dataset.i){this.src='/img/'+this.dataset.i;this.dataset.i=''}else{this.onerror=null}" data-i="${it.img}">
-    <div class="pbadges"></div><div class="badges"></div><div class="sbd"></div>`;
+    <div class="pbadges"></div><div class="badges"></div><div class="sbd"></div><div class="tbd"></div>`;
   const eye = document.createElement('span');
   eye.className = 'eye';
   eye.textContent = '👁';
@@ -1001,8 +1212,10 @@ function thumbEl(e0) {
     if (e.shiftKey && lastIdx >= 0) {
       const [a, b] = [Math.min(lastIdx, i0), Math.max(lastIdx, i0)];
       for (let i = a; i <= b; i++) sel.add(order[i]);
-    } else {
+    } else if (e.ctrlKey || e.metaKey) {
       sel.has(it.img) ? sel.delete(it.img) : sel.add(it.img);
+    } else {
+      sel.clear(); sel.add(it.img);
     }
     lastIdx = i0;
     document.querySelectorAll('.th').forEach((th, i) => th.classList.toggle('sel', sel.has(order[i])));
@@ -1027,8 +1240,10 @@ function updBadges(t, it) {
   sb.textContent = it.studio ? it.studio.name : '';
   sb.style.display = it.studio ? '' : 'none';
   sb.title = it.studio ? 'Studio: ' + it.studio.name : '';
+  const tb = t.querySelector('.tbd');
+  tb.textContent = it.tids.length;
+  tb.title = it.tids.length + ' Tag' + (it.tids.length === 1 ? '' : 's');
   if (it.rating) b.insertAdjacentHTML('beforeend', `<span class="bd r" title="Rating ${it.rating / 20}/5">★${it.rating / 20}</span>`);
-  if (!it.tids.length) b.insertAdjacentHTML('beforeend', `<span class="bd rec" title="No Tags">∅</span>`);
 }
 /* performer hover tooltip — avatars, pool counts, stash links (face-matcher pattern) */
 const STASH_URL = 'http://192.168.0.31:9999';
@@ -1085,11 +1300,10 @@ document.addEventListener('mouseout', e => {
 ptip.addEventListener('mouseenter', () => clearTimeout(ptipHide));
 ptip.addEventListener('mouseleave', () => { ptip.style.display = 'none'; });
 function updSelCnt() {
+  document.body.classList.toggle('selon', sel.size > 0);
   document.getElementById('selCnt').textContent = sel.size + ' Selected';
   document.getElementById('applyInfo').textContent = sel.size ? `Actions Apply To ${sel.size} Image${sel.size > 1 ? 's' : ''}` : 'Select Images To Act On';
-  for (const fn of [renderPerfBar, renderTagReport, renderPerfGrid, renderStudioGrid, renderRecentChips, renderRightPanel]) {
-    try { fn(); } catch (e) { console.error('render fail:', fn.name, e); }
-  }
+  renderReports();
 }
 /* performer chip bar — filter chips like Stash's: click toggles the chip active and
    filters the grid to that performer; all chips stay visible (counts ignore the perf
@@ -1097,6 +1311,11 @@ function updSelCnt() {
 function renderPerfBar() {
   const bar = document.getElementById('perfBar'), chips = document.getElementById('pbChips'),
         more = document.getElementById('pbMore');
+  /* the bar is an ACTIVE-FILTER tray — it only appears when a p/t/s filter is
+     on or when a selection exists (selection performers as removable chips).
+     it never lists performers just for being in the filtered view */
+  const hasAct = PFILTER.size || TFILTER.size || SFILTER.size || EXCL.length;
+  if (!hasAct && !sel.size) { chips.innerHTML = ''; more.style.display = 'none'; bar.style.display = 'none'; return; }
   const src = sel.size ? pool.filter(it => sel.has(it.img)) : filtPool(true);
   const cnt = new Map(), names = {};
   for (const it of src) for (const p of it.perfs) {
@@ -1104,20 +1323,75 @@ function renderPerfBar() {
     cnt.set(id, (cnt.get(id) || 0) + 1);
   }
   const rows = [...cnt.entries()].sort((a, b) => b[1] - a[1] || names[a[0]].localeCompare(names[b[0]]));
-  if (!rows.length) { bar.style.display = 'none'; return; }
+  const tcount = new Map(), scount = new Map();
+  for (const it of src) {
+    for (const t of it.tids) tcount.set(t, (tcount.get(t) || 0) + 1);
+    if (it.studio) { const sid = String(it.studio.id); scount.set(sid, (scount.get(sid) || 0) + 1); }
+  }
+  if (!rows.length && !hasAct) { chips.innerHTML = ''; more.style.display = 'none'; bar.style.display = 'none'; return; }
   bar.style.display = '';
   chips.innerHTML = '';
-  for (const [id, n] of rows) {
+  // solo: with any filter active the bar shows ONLY the active filter chips —
+  // always rendered even when the entity drops out of view, so a persisted
+  // filter can't hide; click clears only that filter
+  const act = (set, imgPath, map, counts, kind) => {
+    for (const id of set) {
+      const c = document.createElement('span');
+      c.className = 'pchip on';
+      const av = document.createElement('img');
+      av.src = imgPath + id;
+      av.onerror = () => { av.style.visibility = 'hidden'; av.style.width = '0'; };
+      c.appendChild(av);
+      c.appendChild(document.createTextNode(map[id] || names[id] || '#' + id));
+      if (counts.has(id)) { const b = document.createElement('b'); b.textContent = counts.get(id); c.appendChild(b); }
+      const i = document.createElement('i'); i.textContent = '×'; c.appendChild(i);
+      c.title = 'Click To Remove This Filter · Shift+Click To Exclude It Instead';
+      c.onclick = e => {
+        set.delete(id);
+        if (e && e.shiftKey) addExcl(kind, id, map[id] || names[id] || '#' + id);
+        else renderGrid();
+      };
+      chips.appendChild(c);
+    }
+  };
+  if (hasAct) {
+    act(PFILTER, '/perf/', PIDNAMES, cnt, 'performer');
+    act(TFILTER, '/tag/', tagNames, tcount, 'tag');
+    act(SFILTER, '/stud/', SIDNAMES, scount, 'studio');
+    /* negated filters — same tray, red. click clears the exclusion;
+       shift+click flips it back into a positive filter */
+    const KIND2SET = {performer: PFILTER, tag: TFILTER, studio: SFILTER};
+    const KIND2IMG = {performer: '/perf/', tag: '/tag/', studio: '/stud/'};
+    const KIND2MAP = {performer: PIDNAMES, tag: tagNames, studio: SIDNAMES};
+    EXCL.forEach(x => {
+      const c = document.createElement('span');
+      c.className = 'pchip on neg';
+      const av = document.createElement('img');
+      av.src = KIND2IMG[x.kind] + x.id;
+      av.onerror = () => { av.style.visibility = 'hidden'; av.style.width = '0'; };
+      c.appendChild(av);
+      c.appendChild(document.createTextNode('−' + (x.name || KIND2MAP[x.kind][x.id] || '#' + x.id)));
+      const i = document.createElement('i'); i.textContent = '×'; c.appendChild(i);
+      c.title = 'Hiding Images With ' + (x.name || '#' + x.id) + ' — Click To Remove · Shift+Click To Filter To It';
+      c.onclick = e => {
+        const xi = EXCL.indexOf(x);
+        if (xi >= 0) EXCL.splice(xi, 1);
+        if (e && e.shiftKey) KIND2SET[x.kind].add(String(x.id));
+        renderGrid();
+      };
+      chips.appendChild(c);
+    });
+  } else for (const [id, n] of rows) {
     const c = document.createElement('span');
-    c.className = 'pchip' + (PFILTER.has(id) ? ' on' : '');
+    c.className = 'pchip';
     const av = document.createElement('img');
     av.src = `/perf/${id}`;
     av.onerror = () => { av.style.visibility = 'hidden'; av.style.width = '0'; };
     c.appendChild(av);
     c.appendChild(document.createTextNode(names[id]));
     const b = document.createElement('b'); b.textContent = n; c.appendChild(b);
-    c.title = (PFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + names[id];
-    c.onclick = () => { PFILTER.has(id) ? PFILTER.delete(id) : PFILTER.add(id); renderGrid(); };
+    c.title = 'Filter Grid To ' + names[id] + ' · Alt+Click = Exclude';
+    c.onclick = e => cardFilter(PFILTER, id, e);
     chips.appendChild(c);
   }
   requestAnimationFrame(() => {
@@ -1139,10 +1413,8 @@ function showTab(t) {
   const insp = document.getElementById('insp');
   insp.classList.remove('open');
   insp.style.display = 'none';
-  if (t === 'home') {
-    truncateGrid('homePerfGrid', 'homePerfMore');
-    truncateGrid('tagGrid', 'homeTagMore');
-  }
+  if (t === 'home') { truncateGrid('homePerfGrid', 'homePerfMore'); truncateGrid('tagGrid', 'homeTagMore'); }
+  if (t === 'tags') renderNavTags();
 }
 document.getElementById('tabHome').onclick = () => showTab('home');
 document.getElementById('tabPerfs').onclick = () => showTab('perfs');
@@ -1161,65 +1433,116 @@ document.getElementById('rTabPerfs').onclick = () => showRTab('perfs');
 document.getElementById('rTabTags').onclick = () => showRTab('tags');
 document.getElementById('rTabStudios').onclick = () => showRTab('studios');
 
-/* home grids truncate to 3 rows; per-grid expand state survives re-renders.
-   re-measures on image load events (captured — load doesn't bubble) so a clamp
-   taken while images were still in flight corrects itself once they arrive */
-const EXPAND = {};
+/* home grids truncate to a default row count; Show More pages +TRUNC_PAGE rows
+   at a time rather than jumping straight to the full list. per-grid page state
+   survives re-renders. re-measures on image load events (captured — load
+   doesn't bubble) so a clamp taken while images were in flight corrects
+   itself once they arrive */
+const TRUNC = {}, TRUNC_DEF = {homePerfGrid: 3, tagGrid: 8}, TRUNC_PAGE = 10;
+function gridCols(grid) {
+  const kids = grid.children;
+  if (!kids.length) return 1;
+  const top = kids[0].offsetTop;
+  let cols = 1;
+  while (cols < kids.length && kids[cols].offsetTop === top) cols++;
+  return cols;
+}
+/* keyboard nav — report/tagger cards are tabbable so a filter input's Tab
+   lands on the first card in the list; Enter/Space activates the card,
+   arrow keys walk the grid */
+function cardKeys(c) {
+  c.tabIndex = 0;
+  c.onkeydown = e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); return; }
+    if (!e.key.startsWith('Arrow')) return;
+    const cards = [...c.parentElement.children].filter(x => x.classList && x.classList.contains('tcard'));
+    const i = cards.indexOf(c);
+    if (i < 0) return;
+    let j = i;
+    if (e.key === 'ArrowRight') j = i + 1;
+    else if (e.key === 'ArrowLeft') j = i - 1;
+    else {
+      const cols = gridCols(c.parentElement);
+      j = e.key === 'ArrowDown' ? i + cols : i - cols;
+    }
+    if (j >= 0 && j < cards.length) { e.preventDefault(); cards[j].focus(); }
+  };
+}
 function truncateGrid(gridId, moreId) {
   const grid = document.getElementById(gridId), more = document.getElementById(moreId);
   const wrap = grid.closest('.tclamp') || grid; // .tclamp — a maxHeight on the grid itself
                                               // collapses its auto rows to ~0; wrapper clips instead
-  requestAnimationFrame(() => {
+  // synchronous measure — reading offsetTop below already forces layout, so a
+  // rAF would only delay the label update; image load/error listeners re-run
+  // this to correct heights taken while thumbs were still in flight
+  {
     const kids = grid.children;
     if (!kids.length) { wrap.style.maxHeight = ''; wrap.style.overflow = ''; more.style.display = 'none'; return; }
-    const top = kids[0].offsetTop;
-    let cols = 1;
-    while (cols < kids.length && kids[cols].offsetTop === top) cols++;
-    const lim = 3 * cols; // clamp to 3 rows at whatever column count the grid has
-    const over = kids.length > lim;
-    if (!over) { wrap.style.maxHeight = ''; wrap.style.overflow = ''; more.style.display = 'none'; return; }
-    if (EXPAND[gridId]) {
+    const cols = gridCols(grid);
+    const def = TRUNC_DEF[gridId] ?? 3;
+    const rows = TRUNC[gridId] ?? def;
+    const total = Math.ceil(kids.length / cols);
+    if (total <= def) { wrap.style.maxHeight = ''; wrap.style.overflow = ''; more.style.display = 'none'; return; }
+    if (rows >= total) {
       wrap.style.maxHeight = ''; wrap.style.overflow = '';
-      more.textContent = 'Show Less ▴'; more.style.display = ''; return;
+      more.textContent = 'Show Less ▴'; more.style.display = 'block'; return;
     }
-    const h = kids[lim].offsetTop - top;
+    const lim = rows * cols;
+    const h = kids[lim].offsetTop - kids[0].offsetTop;
     if (h > 60) {
       wrap.style.maxHeight = h + 'px';
-      wrap.style.overflow = 'hidden';
+      // overflow:clip, not hidden — hidden still wheel-scrolls internally and
+      // steals scroll from .pal; clip truly clips (wheel passes to the panel)
+      wrap.style.overflow = 'clip';
     }
-    more.textContent = 'Show More ▾';
-    more.style.display = '';
-  });
+    more.textContent = `Show ${Math.min(TRUNC_PAGE, total - rows)} More Rows ▾`;
+    more.style.display = 'block';
+  }
+}
+function gridMoreClick(gridId, moreId) {
+  const grid = document.getElementById(gridId);
+  const cols = gridCols(grid);
+  const total = Math.ceil(grid.children.length / cols);
+  const cur = TRUNC[gridId] ?? (TRUNC_DEF[gridId] ?? 3);
+  if (cur >= total) delete TRUNC[gridId]; else TRUNC[gridId] = cur + TRUNC_PAGE;
+  truncateGrid(gridId, moreId);
 }
 for (const [gid, mid] of [['homePerfGrid', 'homePerfMore'], ['tagGrid', 'homeTagMore']]) {
   const g = document.getElementById(gid);
   for (const ev of ['load', 'error']) g.addEventListener(ev, () => truncateGrid(gid, mid), true);
+  document.getElementById(mid).onclick = () => gridMoreClick(gid, mid);
 }
-document.getElementById('homePerfMore').onclick = () => {
-  EXPAND['homePerfGrid'] = !EXPAND['homePerfGrid'];
-  truncateGrid('homePerfGrid', 'homePerfMore');
-};
-document.getElementById('homeTagMore').onclick = () => {
-  EXPAND['tagGrid'] = !EXPAND['tagGrid'];
-  truncateGrid('tagGrid', 'homeTagMore');
-};
 
-/* pool-tag results — thumbnail grid of every tag in the current view, sorted by
-   frequency; click toggles the tag filter (counts ignore the tag filter itself);
+/* pool-tag results — thumbnail grid of tags sorted by frequency; the tag
+   filter itself is excluded from the count source so every tag stays
+   reachable for additive accumulation (P + S filters still apply);
    selection narrows the report to the selection's tags */
 function renderTagReport() {
-  const grid = document.getElementById('tagGrid');
+  tagCards('tagGrid', 'allTagCnt', 'tagRepQ');
+  truncateGrid('tagGrid', 'homeTagMore');
+}
+document.getElementById('tagRepQ').oninput = () => renderTagReport();
+/* navigator Tags tab — same pool-tag report unpaginated in its own pane;
+   skips while hidden (a ~900-card rebuild on every state change is wasteful) */
+function renderNavTags() {
+  const pane = document.getElementById('paneTags');
+  if (pane && pane.style.display === 'none') return;
+  tagCards('navTagGrid', 'navTagCnt', 'navTagQ');
+}
+document.getElementById('navTagQ').oninput = () => renderNavTags();
+function tagCards(gridId, cntId, qId) {
+  const grid = document.getElementById(gridId);
   const src = sel.size ? pool.filter(it => sel.has(it.img)) : filtPool(false, true);
   const cnt = new Map();
   for (const it of src) for (const t of it.tids) {
     const id = String(t);
     cnt.set(id, (cnt.get(id) || 0) + 1);
   }
-  document.getElementById('allTagCnt').textContent = '· ' + cnt.size;
-  const q = document.getElementById('tagRepQ').value.trim().toLowerCase();
-  const rows = [...cnt.entries()].sort((a, b) => b[1] - a[1]
+  document.getElementById(cntId).textContent = '· ' + cnt.size + (sel.size ? ' sel' : '');
+  const q = document.getElementById(qId).value.trim().toLowerCase();
+  const rows = [...cnt.entries()].sort((a, b) => (HOTTAGS.has(b[0]) - HOTTAGS.has(a[0])) || b[1] - a[1]
     || (tagNames[a[0]] || '').localeCompare(tagNames[b[0]] || ''))
-    .filter(([id]) => !q || (tagNames[id] || '').toLowerCase().includes(q));
+    .filter(([id]) => TFILTER.has(id) || HOTTAGS.has(id) || !q || (tagNames[id] || '').toLowerCase().includes(q));
   grid.innerHTML = '';
   if (!rows.length) {
     grid.innerHTML = '<span style="color:#555;font-size:12px">' + (pool.length ? (q ? 'No Matching Tags' : 'No Tags In View') : 'Load A Pool') + '</span>';
@@ -1228,6 +1551,8 @@ function renderTagReport() {
   for (const [id, n] of rows) {
     const c = document.createElement('div');
     c.className = 'tcard' + (TFILTER.has(id) ? ' on' : '');
+    c.dataset.fid = id;
+    cardKeys(c);
     const av = document.createElement('img');
     av.src = `/tag/${id}`;
     av.loading = 'lazy';
@@ -1239,16 +1564,16 @@ function renderTagReport() {
     c.appendChild(av);
     const cb = document.createElement('div'); cb.className = 'tc'; cb.textContent = n; c.appendChild(cb);
     const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = tagNames[id] || '#' + id; c.appendChild(nm);
-    c.title = (TFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + (tagNames[id] || '#' + id);
-    c.onclick = () => { TFILTER.has(id) ? TFILTER.delete(id) : TFILTER.add(id); renderGrid(); };
+    c.title = (TFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + (tagNames[id] || '#' + id) + ' · Shift+Click = Range · Alt+Click = Exclude';
+    c.onclick = e => cardFilter(TFILTER, id, e, grid);
     grid.appendChild(c);
   }
-  truncateGrid('tagGrid', 'homeTagMore');
 }
-document.getElementById('tagRepQ').oninput = () => renderTagReport();
 
 /* performer results — card grid sharing the performer-chip filter (PFILTER) so
-   the tab, home section and chip bar stay in sync; counts ignore the filter */
+   the tab, home section and chip bar stay in sync; the perf filter itself is
+   excluded from the count source so non-co-occurring performers stay
+   reachable for additive accumulation (T + S filters still apply) */
 function perfCards(gridId, cntId, qId) {
   const grid = document.getElementById(gridId);
   const src = sel.size ? pool.filter(it => sel.has(it.img)) : filtPool(true);
@@ -1257,10 +1582,11 @@ function perfCards(gridId, cntId, qId) {
     const id = String(p.pid); names[id] = p.name || '';
     cnt.set(id, (cnt.get(id) || 0) + 1);
   }
-  document.getElementById(cntId).textContent = '· ' + cnt.size;
+  document.getElementById(cntId).textContent = '· ' + cnt.size + (sel.size ? ' sel' : '');
   const q = document.getElementById(qId).value.trim().toLowerCase();
-  const rows = [...cnt.entries()].sort((a, b) => b[1] - a[1] || names[a[0]].localeCompare(names[b[0]]))
-    .filter(([id]) => !q || names[id].toLowerCase().includes(q));
+  const rows = [...cnt.entries()].sort((a, b) => (HOTPERF.has(b[0]) - HOTPERF.has(a[0])) || b[1] - a[1]
+    || names[a[0]].localeCompare(names[b[0]]))
+    .filter(([id]) => PFILTER.has(id) || HOTPERF.has(id) || !q || names[id].toLowerCase().includes(q));
   grid.innerHTML = '';
   if (!rows.length) {
     grid.innerHTML = '<span style="color:#555;font-size:12px">' + (pool.length ? (q ? 'No Matching Performers' : 'No Performers In View') : 'Load A Pool') + '</span>';
@@ -1269,6 +1595,8 @@ function perfCards(gridId, cntId, qId) {
   for (const [id, n] of rows) {
     const c = document.createElement('div');
     c.className = 'tcard pav' + (PFILTER.has(id) ? ' on' : '');
+    c.dataset.fid = id;
+    cardKeys(c);
     const av = document.createElement('img');
     av.src = `/perf/${id}`;
     av.loading = 'lazy';
@@ -1280,8 +1608,8 @@ function perfCards(gridId, cntId, qId) {
     c.appendChild(av);
     const cb = document.createElement('div'); cb.className = 'tc'; cb.textContent = n; c.appendChild(cb);
     const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = names[id]; c.appendChild(nm);
-    c.title = (PFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + names[id];
-    c.onclick = () => { PFILTER.has(id) ? PFILTER.delete(id) : PFILTER.add(id); renderGrid(); };
+    c.title = (PFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + names[id] + ' · Shift+Click = Range · Alt+Click = Exclude';
+    c.onclick = e => cardFilter(PFILTER, id, e, grid);
     grid.appendChild(c);
   }
 }
@@ -1294,7 +1622,7 @@ document.getElementById('perfRepQ').oninput = () => renderPerfGrid();
 document.getElementById('homePerfQ').oninput = () => renderPerfGrid();
 
 /* studio results — same card pattern; studios are single-valued per image;
-   counts ignore the studio filter itself */
+   the studio filter itself is excluded so all studios stay clickable */
 function renderStudioGrid() {
   const grid = document.getElementById('stuGrid');
   const src = sel.size ? pool.filter(it => sel.has(it.img)) : filtPool(false, false, true);
@@ -1303,10 +1631,11 @@ function renderStudioGrid() {
     const id = String(it.studio.id); names[id] = it.studio.name || '';
     cnt.set(id, (cnt.get(id) || 0) + 1);
   }
-  document.getElementById('allStuCnt').textContent = '· ' + cnt.size;
+  document.getElementById('allStuCnt').textContent = '· ' + cnt.size + (sel.size ? ' sel' : '');
   const q = document.getElementById('stuRepQ').value.trim().toLowerCase();
-  const rows = [...cnt.entries()].sort((a, b) => b[1] - a[1] || names[a[0]].localeCompare(names[b[0]]))
-    .filter(([id]) => !q || names[id].toLowerCase().includes(q));
+  const rows = [...cnt.entries()].sort((a, b) => (HOTSTU.has(b[0]) - HOTSTU.has(a[0])) || b[1] - a[1]
+    || names[a[0]].localeCompare(names[b[0]]))
+    .filter(([id]) => SFILTER.has(id) || HOTSTU.has(id) || !q || names[id].toLowerCase().includes(q));
   grid.innerHTML = '';
   if (!rows.length) {
     grid.innerHTML = '<span style="color:#555;font-size:12px">' + (pool.length ? (q ? 'No Matching Studios' : 'No Studios In View') : 'Load A Pool') + '</span>';
@@ -1315,6 +1644,8 @@ function renderStudioGrid() {
   for (const [id, n] of rows) {
     const c = document.createElement('div');
     c.className = 'tcard stu' + (SFILTER.has(id) ? ' on' : '');
+    c.dataset.fid = id;
+    cardKeys(c);
     const av = document.createElement('img');
     av.src = `/stud/${id}`;
     av.loading = 'lazy';
@@ -1326,8 +1657,8 @@ function renderStudioGrid() {
     c.appendChild(av);
     const cb = document.createElement('div'); cb.className = 'tc'; cb.textContent = n; c.appendChild(cb);
     const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = names[id]; c.appendChild(nm);
-    c.title = (SFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + names[id];
-    c.onclick = () => { SFILTER.has(id) ? SFILTER.delete(id) : SFILTER.add(id); renderGrid(); };
+    c.title = (SFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + names[id] + ' · Shift+Click = Range · Alt+Click = Exclude';
+    c.onclick = e => cardFilter(SFILTER, id, e, grid);
     grid.appendChild(c);
   }
 }
@@ -1336,6 +1667,16 @@ document.getElementById('stuRepQ').oninput = () => renderStudioGrid();
 /* recently-added entities (Stash-wide, by created_at) — chips that toggle the
    same filter sets as the card grids */
 const RECENT = { performers: [], studios: [], tags: [] };
+/* session MRU for the right tagger recents — each successful apply bumps the
+   entity to the top of its chips row; resets on page load */
+const RMRU = {tag: [], perf: [], stu: []};
+function bumpRecent(kind, id, name) {
+  const a = RMRU[kind];
+  const i = a.findIndex(x => x.id === String(id));
+  if (i >= 0) a.splice(i, 1);
+  a.unshift({id: String(id), name});
+  if (a.length > 12) a.pop();
+}
 function recentChip(el, id, name, base, fset) {
   const c = document.createElement('span');
   c.className = 'pchip' + (fset.has(id) ? ' on' : '');
@@ -1349,7 +1690,7 @@ function recentChip(el, id, name, base, fset) {
   };
   c.appendChild(av);
   c.appendChild(document.createTextNode(name));
-  c.title = (fset.has(id) ? 'Remove ' : 'Filter Grid To ') + name;
+  c.title = (fset.has(id) ? 'Remove ' : 'Filter Grid To ') + name + ' · Alt+Click = Exclude';
   c.onclick = () => { fset.has(id) ? fset.delete(id) : fset.add(id); renderGrid(); };
   el.appendChild(c);
 }
@@ -1365,21 +1706,14 @@ function renderRecentChips() {
     for (const x of items) recentChip(el, String(x.id), x.name, base, fset);
   }
 }
-fetch('/bulk/recent').then(r => r.json()).then(d => {
-  RECENT.performers = d.performers || [];
-  RECENT.studios = d.studios || [];
-  RECENT.tags = d.tags || [];
-  renderRecentChips();
-  renderRightPanel();
-}).catch(() => {});
+/* right panel recents are session MRU (RMRU) — /bulk/recent fetch removed */
 
 /* right panel — tagger lists: recently-added entities + every entity in the
-   current view (selection-aware, like the left report lists). card/chip clicks
-   are no-ops for now — they'll assign rather than filter */
-function rCards(gridId, cntId, qId, cnt, names, base, cls) {
+   pool. click applies to the selection; shift+click removes */
+function rCards(gridId, cntId, qId, cnt, names, base, cls, act) {
   const grid = document.getElementById(gridId);
   document.getElementById(cntId).textContent = '· ' + cnt.size;
-  const q = document.getElementById(qId).value.trim().toLowerCase();
+  const q = qId ? document.getElementById(qId).value.trim().toLowerCase() : '';
   const rows = [...cnt.entries()].sort((a, b) => b[1] - a[1] || names[a[0]].localeCompare(names[b[0]]))
     .filter(([id]) => !q || (names[id] || '').toLowerCase().includes(q));
   grid.innerHTML = '';
@@ -1390,6 +1724,8 @@ function rCards(gridId, cntId, qId, cnt, names, base, cls) {
   for (const [id, n] of rows) {
     const c = document.createElement('div');
     c.className = 'tcard' + (cls ? ' ' + cls : '');
+    c.dataset.fid = id;
+    cardKeys(c);
     const av = document.createElement('img');
     av.src = base + id;
     av.loading = 'lazy';
@@ -1401,21 +1737,409 @@ function rCards(gridId, cntId, qId, cnt, names, base, cls) {
     c.appendChild(av);
     const cb = document.createElement('div'); cb.className = 'tc'; cb.textContent = n; c.appendChild(cb);
     const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = names[id]; c.appendChild(nm);
+    c.title = names[id] + ' — click to apply · shift+click to remove';
+    if (act) c.onclick = e => act(e, String(id), names[id]);
     grid.appendChild(c);
   }
 }
+/* performer pane — pool performers when idle, global Stash search when typing.
+   The full performer list is never enumerated (too many) — search-only.
+   Results are cached per query so re-renders (selection changes etc.) don't
+   re-hit the server. */
+let _poolPerf = {pc: new Map(), pn: {}}, _perfSearchSeq = 0, _perfResQ = null, _perfResRows = [];
+function renderPerfPane() {
+  const q = document.getElementById('rPerfQ').value.trim();
+  const lbl = document.getElementById('rPerfLbl');
+  if (q.length < 2) {
+    _perfResQ = null;
+    lbl.textContent = 'in pool';
+    rCards('rPerfGrid', 'rAllPerfCnt', null, _poolPerf.pc, _poolPerf.pn, '/perf/', 'pav',
+      (e, id, nm) => assignPerf({pid: id, name: nm}, e.shiftKey));
+    markPerfCov();
+    return;
+  }
+  if (q === _perfResQ) { lbl.textContent = 'matches'; renderPerfRows(); return; }
+  lbl.textContent = 'searching…';
+  const seq = ++_perfSearchSeq;
+  fetch('/bulk/search?q=' + encodeURIComponent(q)).then(r => r.json()).then(d => {
+    if (seq !== _perfSearchSeq || document.getElementById('rPerfQ').value.trim() !== q) return;
+    _perfResQ = q; _perfResRows = d.performers || [];
+    renderPerfRows();
+  }).catch(() => { lbl.textContent = 'search failed'; });
+}
+function renderPerfRows() {
+  const grid = document.getElementById('rPerfGrid');
+  document.getElementById('rPerfLbl').textContent = 'matches';
+  document.getElementById('rAllPerfCnt').textContent = '· ' + _perfResRows.length;
+  grid.innerHTML = '';
+  if (!_perfResRows.length) { grid.innerHTML = '<span style="color:#555;font-size:12px">No Matches</span>'; return; }
+  for (const p of _perfResRows) {
+    const id = String(p.id);
+    const c = document.createElement('div');
+    c.className = 'tcard pav'; c.dataset.fid = id;
+    cardKeys(c);
+    const av = document.createElement('img');
+    av.src = '/perf/' + id; av.loading = 'lazy';
+    av.onerror = () => {
+      const fb = document.createElement('div'); fb.className = 'tfb';
+      fb.textContent = (p.name || '?')[0].toUpperCase();
+      av.replaceWith(fb);
+    };
+    c.appendChild(av);
+    const cb = document.createElement('div'); cb.className = 'tc';
+    cb.textContent = _poolPerf.pc.get(id) || '';
+    c.appendChild(cb);
+    const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = p.name; c.appendChild(nm);
+    c.title = p.name + ' — click to apply · shift+click to remove';
+    c.onclick = e => assignPerf({pid: id, name: p.name}, e.shiftKey);
+    grid.appendChild(c);
+  }
+  markPerfCov();
+}
+/* coverage marks on performer cards (pool + search results share data-fid) */
+function markPerfCov() {
+  document.querySelectorAll('#rPerfGrid .tcard[data-fid]').forEach(c => {
+    const pid = c.dataset.fid;
+    let n = 0, tot = 0;
+    for (const img of sel) {
+      const it = byImg[img];
+      if (it) { tot++; if (it.perfs.some(p => p.pid === pid)) n++; }
+    }
+    c.classList.toggle('part', n > 0 && n < tot);
+    c.classList.toggle('on', tot > 0 && n === tot);
+  });
+}
+/* ---------- tagger view engine (schema-driven) ---------- */
+let TAGSCHEMA = {}, tagChildren = {}, tagCount = {}, BLOCKED_TIDS = new Set();
+/* TCTX is a Set of active gate ids — one chip per group, groups can stack
+   (Female + Anal = rank tags co-occurring on images matching BOTH) */
+let TCTX = new Set();
+let TVIEW = localStorage.getItem('bt-tview') || 'pool';
+let TMODE = localStorage.getItem('bt-tmode') || 'card';
+if (TMODE === 'chip') document.body.classList.add('tagchips');
+const CAT_PAGE = 100;
+let catShown = CAT_PAGE, catSorted = null;
+/* poolVer invalidates both the score cache and the view signature — bumped on
+   pool load and every successful tids mutation */
+let poolVer = 0;
+
+function nameToId(s) {
+  s = String(s);
+  if (nameToTag[s] && tagNames[nameToTag[s]]) return nameToTag[s];
+  const low = s.toLowerCase();
+  const hit = Object.keys(tagNames).find(k => tagNames[k].toLowerCase() === low);
+  if (hit) return hit;
+  if (/^\d+$/.test(s) && tagNames[s]) return s;
+  return null;
+}
+/* schema set resolution — members (name/id), match (regex), subtree (root + descendants) */
+function resolveSet(def) {
+  const out = new Set();
+  if (!def) return out;
+  for (const m of [].concat(def.members || [])) { const t = nameToId(m); if (t) out.add(t); }
+  for (const rx of [].concat(def.match || [])) {
+    let re; try { re = new RegExp(rx, 'i'); } catch (e) { console.warn('schema match failed:', rx); continue; }
+    for (const t in tagNames) if (re.test(tagNames[t])) out.add(t);
+  }
+  for (const r of [].concat(def.subtree || [])) {
+    const root = nameToId(r); if (!root) continue;
+    const st = [root];
+    while (st.length) { const c = st.pop(); if (out.has(c)) continue; out.add(c); st.push(...(tagChildren[c] || [])); }
+  }
+  return out;
+}
+/* context ranking — co-occurrence with the active gate set inside the pool
+   (0.7·P(tag|context)) plus a family boost (0.3) for parents/children/siblings */
+let _scoreKey = null, _scoreMap = {}, _coMap = {};
+function tagScores() {
+  const key = [...TCTX].sort().join('+') + '|' + poolVer;
+  if (_scoreKey === key) return _scoreMap;
+  _scoreKey = key; _scoreMap = {}; _coMap = {};
+  if (!TCTX.size) return _scoreMap;
+  const sets = [...TCTX].map(g => resolveSet((TAGSCHEMA.gates || {})[g])).filter(s => s.size);
+  if (!sets.length) return _scoreMap;
+  const ctx = new Set(); sets.forEach(s => s.forEach(t => ctx.add(t)));
+  /* context images must satisfy EVERY active gate — Female + Anal finds images
+     carrying both a female marker and an anal marker */
+  const ctxImgs = pool.filter(it => sets.every(s => it.tids.some(t => s.has(String(t)))));
+  if (!ctxImgs.length) return _scoreMap;
+  const co = {};
+  for (const it of ctxImgs) for (const t of it.tids) {
+    const id = String(t); if (!ctx.has(id)) co[id] = (co[id] || 0) + 1;
+  }
+  const fam = new Set();
+  for (const t of ctx) {
+    for (const p of tagParents[t] || []) { if (!ctx.has(p)) fam.add(p); for (const c of (tagChildren[p] || [])) if (!ctx.has(c)) fam.add(c); }
+    for (const c of (tagChildren[t] || [])) if (!ctx.has(c)) fam.add(c);
+  }
+  for (const t in tagNames) {
+    if (ctx.has(t)) continue;
+    _coMap[t] = (co[t] || 0) / ctxImgs.length;
+    const s = 0.7 * _coMap[t] + 0.3 * (fam.has(t) ? 1 : 0);
+    if (s > 0) _scoreMap[t] = s;
+  }
+  return _scoreMap;
+}
+function sortTids(tids, sort) {
+  const scores = tagScores();
+  const al = (a, b) => (tagNames[a] || '').localeCompare(tagNames[b] || '', undefined, {sensitivity: 'base'});
+  if (TCTX.size) return tids.slice().sort((a, b) => (scores[b] || 0) - (scores[a] || 0) || al(a, b));
+  if (sort === 'freq') return tids.slice().sort((a, b) => (tagCount[b] || 0) - (tagCount[a] || 0) || al(a, b));
+  return tids.slice().sort(al);
+}
+function mkTagCard(tid, score) {
+  const c = document.createElement('div');
+  c.className = 'tcard' + (HOTTAGS.has(tid) ? ' hot' : '');
+  c.dataset.tid = tid;
+  cardKeys(c);
+  const av = document.createElement('img');
+  av.src = '/tag/' + tid; av.loading = 'lazy';
+  av.onerror = () => {
+    const fb = document.createElement('div'); fb.className = 'tfb';
+    fb.textContent = (tagNames[tid] || '?')[0].toUpperCase();
+    av.replaceWith(fb);
+  };
+  c.appendChild(av);
+  const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = tagNames[tid] || '#' + tid; c.appendChild(nm);
+  if (score) { const s = document.createElement('div'); s.className = 'ts'; s.textContent = '◦'; c.appendChild(s); }
+  c.title = (tagNames[tid] || '#' + tid) + (score ? ' · relevance ' + Math.round(score * 100) + '%' : '') + ' — click to apply · shift+click to remove';
+  c.onclick = e => e.shiftKey ? untagSel(tid, tagNames[tid] || '#' + tid) : applyTag(tid, tagNames[tid] || '#' + tid);
+  return c;
+}
+let _tvSig = '';
+const expSecs = new Set(); // twirled-out 'more' tails — keyed TVIEW|heading
+function renderTagView() {
+  const q = document.getElementById('rTagQ').value.trim().toLowerCase();
+  /* signature-skips redundant rebuilds — this runs inside renderReports, which
+     fires on every selection change; selection doesn't affect the view */
+  const sig = [TVIEW, [...TCTX].sort().join('+'), q, catShown, poolVer, Object.keys(tagNames).length, RMRU.tag.length, TMODE].join('|');
+  if (sig === _tvSig) return;
+  _tvSig = sig;
+  const view = document.getElementById('rTagView');
+  view.innerHTML = '';
+  const scores = tagScores();
+  const more = document.getElementById('rCatMore');
+  more.style.display = 'none';
+  /* an active context may declare "hide" — those tags drop out of every list
+     while the chip is on (used for exclusive sets like gender). Stacked
+     contexts union their hide sets. */
+  const hidden = new Set();
+  for (const gid of TCTX) {
+    const g = (TAGSCHEMA.gates || {})[gid];
+    if (g && g.hide) for (const t of resolveSet(g.hide)) hidden.add(t);
+  }
+  const filt = t => !hidden.has(t) && !BLOCKED_TIDS.has(t) && (!q || (tagNames[t] || '').toLowerCase().includes(q));
+  const addSec = (heading, tids, cap, prim) => {
+    const sec = document.createElement('div'); sec.className = 'tvsec';
+    const lbl = document.createElement('div'); lbl.className = 'plbl'; lbl.textContent = heading;
+    const cnt = document.createElement('span'); cnt.className = 'cnt'; cnt.textContent = ' · ' + tids.length; lbl.appendChild(cnt);
+    sec.appendChild(lbl);
+    const primSet = new Set(prim || []);
+    const main = (prim && prim.length) ? prim : tids;
+    const tail = (prim && prim.length) ? tids.filter(t => !primSet.has(t)) : [];
+    const g = document.createElement('div'); g.className = 'tvgrid';
+    for (const t of (cap && !tail.length ? main.slice(0, cap) : main)) g.appendChild(mkTagCard(t, scores[t]));
+    sec.appendChild(g);
+    if (tail.length) {
+      /* primaried section — specific tags twirl out behind the toggle */
+      const key = TVIEW + '|' + heading;
+      const g2 = document.createElement('div'); g2.className = 'tvgrid';
+      const open = expSecs.has(key);
+      g2.style.display = open ? 'grid' : 'none';
+      for (const t of tail) g2.appendChild(mkTagCard(t, scores[t]));
+      const tg = document.createElement('div');
+      tg.className = 'hmore'; tg.style.display = 'block';
+      tg.textContent = open ? '▾ Less' : `▸ ${tail.length} More`;
+      tg.onclick = () => {
+        const on = g2.style.display === 'none';
+        g2.style.display = on ? 'grid' : 'none';
+        tg.textContent = on ? '▾ Less' : `▸ ${tail.length} More`;
+        on ? expSecs.add(key) : expSecs.delete(key);
+      };
+      sec.appendChild(tg);
+      sec.appendChild(g2);
+    } else if (cap && tids.length > cap) {
+      const ex = document.createElement('div');
+      ex.className = 'hmore'; ex.style.display = 'block';
+      ex.textContent = `Show All ${tids.length} ▾`;
+      ex.onclick = () => {
+        for (const t of tids.slice(cap)) g.appendChild(mkTagCard(t, scores[t]));
+        ex.remove();
+      };
+      sec.appendChild(ex);
+    }
+    view.appendChild(sec);
+  };
+  const empty = msg => { view.innerHTML = '<div class="tvempty">' + msg + '</div>'; };
+  if (TVIEW === 'recents') {
+    const tids = RMRU.tag.map(x => String(x.id)).filter(filt);
+    tids.length ? addSec('Recently Used', tids) : empty('Nothing Used Yet');
+  } else if (TVIEW === 'pool') {
+    const tc = new Map();
+    for (const it of pool) for (const t of it.tids) {
+      const id = String(t);
+      if (tagNames[id]) tc.set(id, (tc.get(id) || 0) + 1);
+    }
+    const tids = [...tc.keys()].filter(filt).sort((a, b) =>
+      (scores[b] || 0) - (scores[a] || 0) || tc.get(b) - tc.get(a) || (tagNames[a] || '').localeCompare(tagNames[b] || ''));
+    tids.length ? addSec('In Pool', tids) : empty(pool.length ? 'No Matches' : 'Load A Pool');
+  } else if (TVIEW === 'common') {
+    /* two lists: pool tags by in-pool frequency, then the global image_count
+       leaders — each capped, with a Show-All expander for the rest */
+    const pc = new Map();
+    for (const it of pool) for (const t of it.tids) {
+      const id = String(t);
+      if (tagNames[id]) pc.set(id, (pc.get(id) || 0) + 1);
+    }
+    const inPool = [...pc.entries()].sort((a, b) => b[1] - a[1] || (tagNames[a[0]] || '').localeCompare(tagNames[b[0]] || ''))
+      .map(([t]) => t).filter(filt);
+    /* ~6 rows then a Show-All expander — cards are minmax(88px,1fr)+6px gap */
+    const cap = Math.max(2, Math.floor((view.clientWidth + 6) / 94)) * 6;
+    if (inPool.length) addSec('Most Used In Pool', inPool, cap);
+    const overall = sortTids(Object.keys(tagNames).filter(filt), 'freq');
+    if (overall.length) addSec('Most Used Overall', overall, cap);
+    if (!inPool.length && !overall.length) empty('No Matches');
+  } else if (TVIEW === 'all') {
+    if (!catSorted || !catSorted.length) catSorted = Object.keys(tagNames)
+      .sort((a, b) => tagNames[a].localeCompare(tagNames[b], undefined, {sensitivity: 'base'}));
+    const tids = sortTids(catSorted.filter(filt), 'alpha');
+    addSec('All Tags', tids.slice(0, catShown));
+    const left = tids.length - Math.min(catShown, tids.length);
+    more.style.display = left > 0 ? 'block' : 'none';
+    if (left > 0) more.textContent = `Show ${Math.min(CAT_PAGE, left)} More (${left} Remaining) ▾`;
+  } else {
+    const v = (TAGSCHEMA.views || {})[TVIEW];
+    if (!v) { empty('No View'); return; }
+    /* section gating: a section may bind to gate ids ('gates': [...]). When a
+       button group has an active chip, a bound section only renders if one of
+       its gates in that group is active. Unbound sections always render. */
+    const grpOf = {};
+    (TAGSCHEMA.gate_groups || v.gate_groups || []).forEach((g, gi) => g.forEach(id => grpOf[id] = gi));
+    const actByGrp = {};
+    for (const g of TCTX) if (grpOf[g] != null) (actByGrp[grpOf[g]] ||= new Set()).add(g);
+    const secShown = s => {
+      const sg = s.gates || [];
+      for (const gi of new Set(sg.map(g => grpOf[g]).filter(x => x != null))) {
+        const act = actByGrp[gi];
+        if (act && ![...act].some(g => sg.includes(g))) return false;
+      }
+      return true;
+    };
+    if (TCTX.size) {
+      /* the context's own tag leads the strip — select Hardcore, get Hardcore
+         first. Then only tags that genuinely co-occur with the context —
+         family-membership alone (the 0.3 boost) can't earn a spot */
+      const ownTag = gid => {
+        const gd = (TAGSCHEMA.gates || {})[gid] || {};
+        for (const c of [gd.label, gid].concat(gd.subtree || [], gd.members || [])) {
+          const t = c && nameToId(c);
+          if (t && filt(t)) return t;
+        }
+        return null;
+      };
+      const own = [...TCTX].map(ownTag).filter(Boolean), ownSet = new Set(own);
+      const rest = Object.entries(scores).filter(([t, s]) => !ownSet.has(t) && (_coMap[t] || 0) > 0 && s >= 0.05 && filt(t))
+        .sort((a, b) => b[1] - a[1]).slice(0, Math.max(0, 10 - own.length)).map(([t]) => t);
+      const lbls = [...TCTX].map(g => ((TAGSCHEMA.gates || {})[g] || {}).label || g).join(' + ');
+      if (own.length || rest.length) addSec('Suggested · ' + lbls, own.concat(rest));
+    }
+    const claimed = new Set(), secs = [];
+    for (const s of v.sections || []) {
+      /* claim members even for gate-hidden sections — otherwise their tags
+         would leak into the 'Other' tail and defeat the filter */
+      const excl = s.exclude ? resolveSet(s.exclude) : null;
+      const members = [...resolveSet(s)].filter(t => !claimed.has(t) && !(excl && excl.has(t)));
+      members.forEach(t => claimed.add(t));
+      if (!secShown(s)) continue;
+      const shown = members.filter(filt);
+      if (!shown.length) continue;
+      const mset = new Set(shown);
+      const prim = [].concat(s.primary || []).map(nameToId).filter(t => t && mset.has(t));
+      secs.push({h: s.heading || 'Other', m: shown, prim});
+    }
+    if (!v.hide_other) {
+      const rest = Object.keys(tagNames).filter(t => !claimed.has(t) && filt(t));
+      if (rest.length) secs.push({h: 'Other', m: rest, other: true});
+    }
+    for (const s of secs) addSec(s.h, sortTids(s.m, v.sort), s.other ? CAT_PAGE : 0, s.prim);
+  }
+}
+function renderQChips() {
+  const qf = document.getElementById('rQFChips');
+  qf.innerHTML = '';
+  const defs = (TAGSCHEMA.quickFilters || []).length ? TAGSCHEMA.quickFilters : [
+    {id: 'recents', label: 'Recents'}, {id: 'pool', label: 'In Pool'}, {id: 'common', label: 'Common'},
+    {id: 'performer', label: 'Performer'}, {id: 'position', label: 'Position'}, {id: 'meta', label: 'Meta'}, {id: 'all', label: 'All Tags'}];
+  for (const d of defs) {
+    const c = document.createElement('span');
+    c.className = 'qchip' + (TVIEW === d.id ? ' on' : '');
+    c.textContent = d.label;
+    c.onclick = () => { TVIEW = d.id; localStorage.setItem('bt-tview', d.id); catShown = CAT_PAGE; renderQChips(); renderTagView(); };
+    qf.appendChild(c);
+  }
+  const cx = document.getElementById('rCtxChips');
+  cx.innerHTML = '';
+  /* the context bar is GLOBAL — schema-level gate_groups render as segmented
+     toggle groups above the panel tabs; one chip per group, groups stack and
+     apply to every tag view. per-view gate_groups remain as fallback */
+  const v = (TAGSCHEMA.views || {})[TVIEW] || {};
+  const groups = TAGSCHEMA.gate_groups || v.gate_groups || (v.gates ? [v.gates] : []);
+  const flat = groups.flat();
+  if (!flat.length) {
+    document.getElementById('ctxBar').style.display = 'none';
+    if (TCTX.size) { TCTX.clear(); _scoreKey = null; }
+    return;
+  }
+  document.getElementById('ctxBar').style.display = '';
+  for (const grp of groups) {
+    const gEl = document.createElement('span');
+    gEl.className = 'qgrp';
+    for (const gid of grp) {
+      const g = (TAGSCHEMA.gates || {})[gid];
+      if (!g) continue;
+      const c = document.createElement('span');
+      c.className = 'qchip ctx' + (TCTX.has(gid) ? ' on' : '');
+      c.textContent = g.label || gid;
+      c.title = 'Rank likely tags by "' + (g.label || gid) + '" context — click again to clear';
+      c.onclick = () => {
+        if (TCTX.has(gid)) TCTX.delete(gid);
+        else { grp.forEach(x => TCTX.delete(x)); TCTX.add(gid); }
+        _scoreKey = null;
+        renderQChips();
+        renderTagView();
+      };
+      gEl.appendChild(c);
+    }
+    if (gEl.children.length) cx.appendChild(gEl);
+  }
+}
+document.getElementById('ctxHd').onclick = () => {
+  const closed = document.getElementById('ctxBar').classList.toggle('closed');
+  localStorage.setItem('bt-ctxopen', closed ? '0' : '1');
+};
+if (localStorage.getItem('bt-ctxopen') === '0') document.getElementById('ctxBar').classList.add('closed');
+document.getElementById('rLayout').onclick = () => {
+  TMODE = TMODE === 'chip' ? 'card' : 'chip';
+  localStorage.setItem('bt-tmode', TMODE);
+  document.body.classList.toggle('tagchips', TMODE === 'chip');
+  document.getElementById('rLayout').textContent = TMODE === 'chip' ? '▤' : '▦';
+};
+if (TMODE === 'chip') document.getElementById('rLayout').textContent = '▤';
+document.getElementById('rCatMore').onclick = () => { catShown += CAT_PAGE; renderTagView(); };
+renderRightPanel();
+
 function renderRightPanel() {
   const src = pool; // tagger stays constant — selection/filtering is the left panel's job
-  const pc = new Map(), pn = {}, tc = new Map(), tn = {}, sc = new Map(), sn = {};
+  const pc = new Map(), pn = {}, sc = new Map(), sn = {};
   for (const it of src) {
     for (const p of it.perfs) { const id = String(p.pid); pn[id] = p.name || ''; pc.set(id, (pc.get(id) || 0) + 1); }
-    for (const t of it.tids) { const id = String(t); tn[id] = tagNames[id] || '#' + id; tc.set(id, (tc.get(id) || 0) + 1); }
     if (it.studio) { const id = String(it.studio.id); sn[id] = it.studio.name || ''; sc.set(id, (sc.get(id) || 0) + 1); }
   }
-  rCards('rPerfGrid', 'rAllPerfCnt', 'rPerfQ', pc, pn, '/perf/', 'pav');
-  rCards('rTagGrid', 'rAllTagCnt', 'rTagQ', tc, tn, '/tag/', '');
-  rCards('rStuGrid', 'rAllStuCnt', 'rStuQ', sc, sn, '/stud/', 'stu');
-  for (const [eid, items, base] of [['rPerfRecent', RECENT.performers, '/perf/'], ['rTagRecent', RECENT.tags, '/tag/'], ['rStuRecent', RECENT.studios, '/stud/']]) {
+  _poolPerf = {pc, pn};
+  renderPerfPane();
+  rCards('rStuGrid', 'rAllStuCnt', 'rStuQ', sc, sn, '/stud/', 'stu',
+    (e, id, nm) => assignStudio(e.shiftKey ? null : id, nm));
+  for (const [eid, items, base] of [['rPerfRecent', RMRU.perf, '/perf/'], ['rStuRecent', RMRU.stu, '/stud/']]) {
     const el = document.getElementById(eid);
     el.innerHTML = '';
     if (!items.length) { el.innerHTML = '<span style="color:#555;font-size:12px">—</span>'; continue; }
@@ -1431,12 +2155,15 @@ function renderRightPanel() {
       };
       c.appendChild(av);
       c.appendChild(document.createTextNode(x.name || ('#' + x.id)));
+      if (base === '/perf/') c.onclick = e => assignPerf({pid: String(x.id), name: x.name}, e.shiftKey);
+      else if (base === '/stud/') c.onclick = e => assignStudio(e.shiftKey ? null : String(x.id), x.name);
       el.appendChild(c);
     }
   }
+  renderTagView();
 }
-document.getElementById('rPerfQ').oninput = () => renderRightPanel();
-document.getElementById('rTagQ').oninput = () => renderRightPanel();
+document.getElementById('rPerfQ').oninput = () => renderPerfPane();
+document.getElementById('rTagQ').oninput = () => { catShown = CAT_PAGE; renderTagView(); };
 document.getElementById('rStuQ').oninput = () => renderRightPanel();
 document.getElementById('pbMore').onclick = () => {
   const bar = document.getElementById('perfBar');
@@ -1484,6 +2211,11 @@ document.getElementById('grpSel').onchange = renderGrid;
           sel.add(order[i]);
       });
       document.querySelectorAll('.th').forEach((th, i) => th.classList.toggle('sel', sel.has(order[i])));
+      updSelCnt(); refreshStates();
+    } else if (!lasso.additive && sel.size) {
+      // plain click on empty grid space — clear selection (standard behavior)
+      sel.clear();
+      document.querySelectorAll('.th').forEach(th => th.classList.remove('sel'));
       updSelCnt(); refreshStates();
     }
     lasso = null;
@@ -1580,32 +2312,22 @@ function selCoverage(tid) {
   }
   return tot === 0 ? 'none' : n === 0 ? 'none' : n === tot ? 'all' : 'part';
 }
-async function applyTag(tid, name) {
+/* remove a tag from every selected image — navigator card × overlay */
+function untagSel(tid, name) {
   if (!sel.size) { flash('Select Images First', 'err'); return; }
-  const cov = selCoverage(tid);
-  const body = {imgs: [...sel]};
-  if (cov === 'all') body.rem_tags = [tid]; else body.add_tags = [tid];
-  const r = await api('/bulk/apply', body);
-  if (r.ok) {
-    for (const img of sel) {
-      const it = byImg[img];
-      if (!it) continue;
-      if (cov === 'all') {
-        it.tids = it.tids.filter(t => t !== String(tid));
-        // parents stay — removing child doesn't strip ancestors
-      } else {
-        const add = [String(tid), ...(tagParents[tid] || [])];
-        for (const a of add) if (!it.tids.includes(a)) it.tids.push(a);
-      }
-    }
-    document.querySelectorAll('.th').forEach((th, i) => {
-      const it = byImg[order[i]];
-      if (it) updBadges(th, it);
-    });
-    bumpMRU(String(tid), name);
-    refreshStates();
-    flash((cov === 'all' ? '− ' : '+ ') + name + ' ×' + r.done, 'ok');
-  } else flash('Apply Failed: ' + (r.err || ''), 'err');
+  const t = String(tid);
+  applySync({rem_tags: [tid]}, it => { it.tids = it.tids.filter(x => x !== t); }, '− ' + name);
+  HOTTAGS.delete(t);
+}
+function applyTag(tid, name) {
+  if (!sel.size) { flash('Select Images First', 'err'); return; }
+  const cov = selCoverage(tid), t = String(tid);
+  applySync(cov === 'all' ? {rem_tags: [tid]} : {add_tags: [tid]},
+    it => { it.tids = it.tids.filter(x => x !== t); if (cov !== 'all') it.tids.push(t); },
+    (cov === 'all' ? '− ' : '+ ') + name);
+  bumpMRU(t, name);
+  bumpRecent('tag', t, name);
+  cov === 'all' ? HOTTAGS.delete(t) : HOTTAGS.add(t);
 }
 function tbtn(tid, name, row) {
   const b = document.createElement('button');
@@ -1621,13 +2343,15 @@ function bumpMRU(tid, name) {
   MRU.unshift({tid, name});
   if (MRU.length > 10) MRU.pop();
   const row = document.getElementById('mruRow');
+  if (!row) return;
   row.innerHTML = '';
   MRU.forEach(x => tbtn(x.tid, x.name, row));
 }
 /* build tag palette from the real tag structure (server CLIP label map) */
 function buildLabelRows() {
+  const host = document.getElementById('tagCats');
+  if (!host) return;
   fetch('/bulk/labels').then(r => r.json()).then(d => {
-    const host = document.getElementById('tagCats');
     const catOrder = [...new Set(d.labels.map(l => l[0]))];
     catOrder.forEach(cat => {
       const lbl = document.createElement('div');
@@ -1647,7 +2371,7 @@ function buildLabelRows() {
   }).catch(() => {});
 }
 function refreshStates() {
-  document.querySelectorAll('.tbtn[data-tid]').forEach(b => {
+  document.querySelectorAll('.tbtn[data-tid], .tvgrid .tcard[data-tid]').forEach(b => {
     const cov = selCoverage(b.dataset.tid);
     b.classList.toggle('on', cov === 'all');
     b.classList.toggle('part', cov === 'part');
@@ -1663,15 +2387,18 @@ function refreshStates() {
     ch.classList.toggle('part', n > 0 && n < tot);
     ch.classList.toggle('on', tot > 0 && n === tot);
   });
+  markPerfCov();
+  renderReports();
   updStars();
   updSuggest();
 }
 
 /* ---------- CLIP tag suggestions ---------- */
-let nameToTag = {}, sugTimer = null, sugSeq = 0;
+let sugTimer = null, sugSeq = 0;
 function updSuggest() {
   clearTimeout(sugTimer);
   const row = document.getElementById('sugRow'), lbl = document.getElementById('sugLbl');
+  if (!row || !lbl) return;
   if (!sel.size) { row.innerHTML = ''; lbl.style.display = 'none'; return; }
   const seq = ++sugSeq;
   sugTimer = setTimeout(async () => {
@@ -1703,44 +2430,18 @@ function updSuggest() {
   }, 250);
 }
 
-/* tag search */
-const tagQ = document.getElementById('tagQ');
-let tTimer = null;
-tagQ.addEventListener('input', () => {
-  clearTimeout(tTimer);
-  const q = tagQ.value.trim();
-  const res = document.getElementById('tagRes');
-  if (q.length < 2) { res.innerHTML = ''; return; }
-  tTimer = setTimeout(async () => {
-    const d = await (await fetch('/bulk/search?q=' + encodeURIComponent(q))).json();
-    res.innerHTML = '';
-    (d.tags || []).forEach(t => tbtn(String(t.id), t.name, res));
-  }, 200);
-});
-tagQ.addEventListener('keydown', e => e.stopPropagation());
-
 /* performers */
 const perfQ = document.getElementById('perfQ');
 let pTimer = null;
-async function assignPerf(p, remove) {
+function assignPerf(p, remove) {
   if (!sel.size) { flash('Select Images First', 'err'); return; }
-  const body = {imgs: [...sel]};
-  if (remove) body.rem_perfs = [p.pid]; else body.add_perfs = [p.pid];
-  const r = await api('/bulk/apply', body);
-  if (r.ok) {
-    for (const img of sel) {
-      const it = byImg[img];
-      if (!it) continue;
-      it.perfs = remove ? it.perfs.filter(x => x.pid !== String(p.pid))
-                        : (it.perfs.some(x => x.pid === String(p.pid)) ? it.perfs : [...it.perfs, {pid: String(p.pid), name: p.name}]);
-    }
-    document.querySelectorAll('.th').forEach((th, i) => {
-      const it = byImg[order[i]];
-      if (it) updBadges(th, it);
-    });
-    refreshStates();
-    flash((remove ? '− ' : '👤 ') + p.name + ' ×' + r.done, 'ok');
-  } else flash('Apply Failed: ' + (r.err || ''), 'err');
+  const pid = String(p.pid);
+  applySync(remove ? {rem_perfs: [pid]} : {add_perfs: [pid]},
+    it => { it.perfs = remove ? it.perfs.filter(x => x.pid !== pid)
+                              : (it.perfs.some(x => x.pid === pid) ? it.perfs : [...it.perfs, {pid, name: p.name}]); },
+    (remove ? '− ' : '👤 ') + p.name);
+  bumpRecent('perf', pid, p.name);
+  remove ? HOTPERF.delete(pid) : HOTPERF.add(pid);
 }
 function perfChip(p, wrap) {
   const c = document.createElement('div');
@@ -1769,20 +2470,11 @@ perfQ.addEventListener('keydown', e => e.stopPropagation());
 /* studio */
 const stuQ = document.getElementById('stuQ');
 let sTimer = null;
-async function assignStudio(sid, name) {
+function assignStudio(sid, name) {
   if (!sel.size) { flash('Select Images First', 'err'); return; }
-  const r = await api('/bulk/apply', {imgs: [...sel], studio: sid});
-  if (r.ok) {
-    for (const img of sel) {
-      const it = byImg[img];
-      if (it) it.studio = sid ? {id: sid, name} : null;
-    }
-    document.querySelectorAll('.th').forEach((th, i) => {
-      const it = byImg[order[i]];
-      if (it) updBadges(th, it);
-    });
-    flash(sid ? '🏢 ' + name + ' ×' + r.done : 'studio cleared ×' + r.done, 'ok');
-  } else flash('Apply Failed: ' + (r.err || ''), 'err');
+  applySync({studio: sid}, it => { it.studio = sid ? {id: sid, name} : null; },
+    sid ? '🏢 ' + name : 'studio cleared');
+  if (sid) { bumpRecent('stu', String(sid), name); HOTSTU.add(String(sid)); }
 }
 stuQ.addEventListener('input', () => {
   clearTimeout(sTimer);
@@ -1809,27 +2501,17 @@ const starsEl = document.getElementById('stars');
 for (let i = 1; i <= 5; i++) {
   const s = document.createElement('span');
   s.textContent = '★'; s.dataset.v = i;
-  s.onclick = async () => {
+  s.onclick = () => {
     if (!sel.size) { flash('Select Images First', 'err'); return; }
-    const r = await api('/bulk/apply', {imgs: [...sel], rating: i * 20});
-    if (r.ok) {
-      for (const img of sel) { const it = byImg[img]; if (it) it.rating = i * 20; }
-      document.querySelectorAll('.th').forEach((th, ix) => {
-        const it = byImg[order[ix]]; if (it) updBadges(th, it);
-      });
-      updStars(); flash('★'.repeat(i) + ' ×' + r.done, 'ok');
-    } else flash('Apply Failed', 'err');
+    applySync({rating: i * 20}, it => { it.rating = i * 20; }, '★'.repeat(i));
   };
   starsEl.appendChild(s);
 }
 const clr = document.createElement('span');
 clr.textContent = ' ✕'; clr.title = 'clear rating'; clr.style.fontSize = '13px';
-clr.onclick = async () => {
+clr.onclick = () => {
   if (!sel.size) return;
-  const r = await api('/bulk/apply', {imgs: [...sel], rating: 0});
-  if (r.ok) { for (const img of sel) { const it = byImg[img]; if (it) it.rating = null; }
-    document.querySelectorAll('.th').forEach((th, ix) => { const it = byImg[order[ix]]; if (it) updBadges(th, it); });
-    updStars(); flash('Rating Cleared', 'ok'); }
+  applySync({rating: 0}, it => { it.rating = null; }, 'Rating Cleared');
 };
 starsEl.appendChild(clr);
 function updStars() {
@@ -1889,23 +2571,12 @@ async function copyTags() {
   clip = [...it.tids];
   flash('Copied ' + clip.length + ' tags (' + it.file + ')', 'ok');
 }
-async function pasteTags() {
+function pasteTags() {
   if (!clip || !clip.length) { flash('Clipboard Empty — Press C On A Tagged Image', 'err'); return; }
   if (!sel.size) { flash('Select Images First', 'err'); return; }
-  const r = await api('/bulk/apply', {imgs: [...sel], add_tags: clip});
-  if (r.ok) {
-    for (const img of sel) {
-      const it = byImg[img];
-      if (!it) continue;
-      for (const t of clip) {
-        if (!it.tids.includes(t)) it.tids.push(t);
-        (tagParents[t] || []).forEach(p => { if (!it.tids.includes(p)) it.tids.push(p); });
-      }
-    }
-    document.querySelectorAll('.th').forEach((th, i) => { const it = byImg[order[i]]; if (it) updBadges(th, it); });
-    refreshStates();
-    flash('Pasted ' + clip.length + ' tags ×' + r.done, 'ok');
-  } else flash('Apply Failed', 'err');
+  applySync({add_tags: clip},
+    it => { for (const t of clip) { t = String(t); if (!it.tids.includes(t)) it.tids.push(t); } },
+    'Pasted ' + clip.length + ' Tags');
 }
 
 /* ---------- init ---------- */
@@ -1914,7 +2585,37 @@ if (location.protocol === 'file:') {
   document.getElementById('grid').innerHTML = '<h2 style="padding:30px;color:#e05555">Opened via file:// — serve it instead: http://127.0.0.1:8777/bulk</h2>';
 }
 fetch('/bulk/alltags').then(r => r.json()).then(d => {
-  (d.tags || []).forEach(t => { tagNames[t.id] = t.name; tagParents[t.id] = t.parents || []; nameToTag[t.name] = t.id; });
+  if (d.err) flash('Tag Load Failed: ' + d.err, 'err');
+  (d.tags || []).forEach(t => { tagNames[t.id] = t.name; tagParents[t.id] = t.parents || []; nameToTag[t.name] = t.id; tagCount[t.id] = t.count || 0; });
+  tagChildren = {};
+  for (const t in tagParents) for (const p of tagParents[t]) (tagChildren[p] = tagChildren[p] || []).push(t);
+  TAGSCHEMA = d.schema || {};
+  /* blocked ids hide in the tagger only — tagNames still resolves them so
+     tags on images render by name in the navigator/inspector */
+  BLOCKED_TIDS = new Set((d.blocked || []).map(String));
+  catSorted = null;
+  poolVer++; // schema/tag data changed — invalidates score cache + view signature
+  /* drop a persisted view that no longer exists in the shipped quick filters */
+  const qids = new Set(((TAGSCHEMA.quickFilters || []).map(x => x.id)));
+  if (qids.size && !qids.has(TVIEW)) { TVIEW = 'pool'; localStorage.setItem('bt-tview', 'pool'); }
   buildLabelRows();
+  renderQChips();
+  renderTagView();
 }).catch(() => {});
+/* clear-× on every text input — dispatches 'input' so existing handlers fire */
+for (const inp of document.querySelectorAll('input[placeholder]')) {
+  const w = document.createElement('span');
+  w.className = 'qxw';
+  inp.parentNode.insertBefore(w, inp);
+  w.appendChild(inp);
+  const x = document.createElement('span');
+  x.className = 'qx'; x.textContent = '×';
+  x.onmousedown = e => e.preventDefault(); // keep focus on the input
+  x.onclick = () => { inp.value = ''; inp.dispatchEvent(new Event('input')); inp.focus(); };
+  w.appendChild(x);
+  const upd = () => { x.style.display = inp.value ? 'block' : 'none'; };
+  inp.addEventListener('input', upd);
+  upd();
+}
+renderQChips();
 </script></body></html>
