@@ -26,6 +26,8 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .rrow img { width: 26px; height: 26px; border-radius: 3px; object-fit: cover; }
 .fchip { padding: 4px 10px; border-radius: 20px; border: 1px solid #4a4a4a; background: #2a2a2a; cursor: pointer; font-size: 12px; color: #aaa; }
 .fchip.on { border-color: #5588e0; color: #cfe0ff; background: #22304a; }
+.fchip.dis { opacity: .35; pointer-events: none; }
+.fchip.fon { color: #8fb8f0; border-color: #5588e0; }
 
 /* main */
 .main { flex: 1; display: flex; min-height: 0; position: relative; }
@@ -33,6 +35,24 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .pico:hover { color: #bcd4f7; background: #ffffff12; }
 .pico svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 #srcBtn { margin-left: auto; }
+/* lightbox sidebar editing — hover × removes the entity; + on the section
+   label opens an inline searchbox; .lbadd result rows mirror .srow chips */
+.lb .tcard, .lbstudio { position: relative; }
+.lb .lx { position: absolute; top: 2px; right: 2px; width: 15px; height: 15px; border-radius: 50%; background: rgba(0,0,0,.8); color: #eee; font-size: 11px; line-height: 15px; text-align: center; display: none; font-style: normal; z-index: 3; }
+.lb .tcard:hover .lx, .lbstudio:hover .lx { display: block; }
+.lb .lx:hover { background: #a33; }
+.lb .lside .ls-lbl { display: flex; justify-content: space-between; align-items: center; }
+.lbplus { cursor: pointer; color: #8fb8f0; font-size: 13px; padding: 0 3px; border-radius: 3px; }
+.lbplus:hover { background: #3a4a6a; color: #fff; }
+.lbadd { margin: 7px 0 6px; position: relative; }
+.lbadd input { width: 100%; box-sizing: border-box; margin-bottom: 2px; padding-right: 20px; }
+.lbadd .ax { position: absolute; top: 3px; right: 4px; color: #888; font-size: 12px; cursor: pointer; line-height: 1; padding: 2px 3px; z-index: 2; }
+.lbadd .ax:hover { color: #fff; }
+.lbadd .arow { display: flex; align-items: center; gap: 7px; padding: 3px 4px; font-size: 12px; cursor: pointer; border-radius: 4px; color: #ccc; }
+.lbadd .arow:hover, .lbadd .arow.hl { background: #3a4a6a; color: #fff; }
+.lbadd .arow img { width: 22px; height: 26px; object-fit: cover; border-radius: 2px; background: #222; flex-shrink: 0; }
+.lbadd .arow.stu img { width: 34px; height: 22px; object-fit: contain; }
+.lbadd .arow .an { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #navEdge { position: absolute; left: 0; top: 44px; width: 14px; height: 64px; cursor: pointer; display: flex; align-items: center; justify-content: center; background: #1c1c1c; border: 1px solid #3a3a3a; border-left: none; border-radius: 0 6px 6px 0; z-index: 8; }
 #navEdge:hover { background: #26262e; }
 #navEdge svg { width: 10px; height: 10px; fill: none; stroke: #999; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
@@ -57,8 +77,8 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 #inspHandle:hover, #inspHandle.drag { background: #5588e044; border-left: 1px solid #5588e0; }
 .gtools { display: flex; align-items: center; gap: 7px; padding: 6px 10px; background: #1f1f1f; border-bottom: 1px solid #3a3a3a; flex-wrap: wrap; }
 .gtools .cnt { color: #888; font-size: 12px; }
-.grid { flex: 1; overflow-y: auto; padding: 10px; }
-.gth { display: flex; flex-wrap: wrap; gap: 2px 6px; padding: 4px; position: relative; }
+.grid { flex: 1; overflow-y: auto; padding: 10px; scrollbar-gutter: stable; }
+.gth { display: flex; flex-wrap: wrap; gap: 2px 6px; padding: 4px; position: relative; align-content: flex-start; }
 #perfBar { padding: 10px 6px 8px; border-bottom: 1px solid #2a2a2a; }
 #procBar { padding: 5px 8px; border-bottom: 1px solid #2a2a2a; flex-direction: column; gap: 5px; }
 .procrow { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #aaa; }
@@ -83,6 +103,17 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .pchip { display: inline-flex; align-items: center; gap: 6px; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 14px; padding: 1px 9px 1px 1px; cursor: pointer; font-size: 12px; white-space: nowrap; user-select: none; color: #ddd; }
 .pchip:hover { border-color: #6a6a6a; }
 .pchip.on { border-color: #3ac46d; background: #223a2a; color: #d0f0d0; }
+.dchip { display: inline-flex; align-items: center; gap: 6px; background: #242424; border: 1px solid #3a3a3a; border-radius: 10px; padding: 3px 8px; font-size: 11px; color: #ccc; cursor: pointer; margin: 2px 3px 2px 0; }
+.dchip:hover { border-color: #5588e0; }
+.dchip.on { border-color: #5588e0; color: #bcd4f7; }
+.dchip.neg { border-color: #c05555; color: #ffb0b0; }
+.dchip i { font-style: normal; color: #888; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dchip b { font-weight: 400; color: #8fb8f0; }
+.dchip .dx { color: #999; font-weight: 700; font-style: normal; }
+.dchip .dx:hover { color: #fff; }
+.sdir { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid #3a3a3a; border-radius: 5px; background: #242424; color: #8fb8f0; font-size: 12px; cursor: pointer; user-select: none; }
+.sdir:hover { border-color: #5588e0; color: #bcd4f7; }
+#minCls { width: 46px; background: #222; border: 1px solid #4a4a4a; color: #ccc; border-radius: 4px; padding: 2px 4px; font-size: 11px; }
 .pchip.on.neg { border-color: #c05555; background: #3a2222; color: #f0d0d0; }
 .pchip.on.neg:hover { border-color: #e05555; }
 .pchip img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; background: #333; }
@@ -91,6 +122,7 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .pbmore { display: none; font-size: 10px; color: #5588e0; cursor: pointer; padding: 3px 2px 1px; }
 .pbmore:hover { text-decoration: underline; }
 .gsep { width: 10px; flex-shrink: 0; }
+#loadMore { display: none; width: 100%; padding: 18px; text-align: center; color: #5588e0; font-size: 12px; }
 .gbg { position: absolute; z-index: 0; pointer-events: none; border-radius: 5px; }
 .th.gmem { background: transparent; border-left: none; border-right: none; }
 .th.gmem img { position: absolute; top: 3px; bottom: 3px; left: 0; width: 100%; height: calc(100% - 6px); }
@@ -103,6 +135,8 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .th:hover { border-color: #555; }
 .th.sel { border-color: #5588e0; }
+.th.foc { outline: 2px dashed #8fb8f0; outline-offset: -2px; }
+.th.foc.sel { outline-color: #ffd080; }
 .th .badges { position: absolute; bottom: 0; right: 0; display: flex; gap: 3px; }
 .th .bd { background: #000a; border-radius: 3px 3px 0 0; font-size: 10px; padding: 0 4px; color: #ccc; }
 .th .bd.p { color: #8fd08f; }
@@ -113,12 +147,25 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .th:has(.gmk) .sbd { top: 23px; } /* drop below the group marker when both exist */
 .th .tbd { position: absolute; top: 0; right: 0; background: #000a; border-radius: 0 0 0 4px; font-size: 10px; padding: 0 4px; color: #ccc; z-index: 3; }
 #grid.nostu .th .sbd { display: none; }
+/* display toggles — per-badge hiding + names-only mode that reveals the
+   cluster bands behind the thumbs */
+#grid.norate .th .bd.r { display: none; }
+#grid.noperf .th .pfbd { display: none; }
+#grid.notag .th .tbd { display: none; }
+#grid.nosubj .th .sj { display: none; }
+.th .bd.sj { color: #9fd4a0; }
+#grid.nothumb .th { background: transparent; }
+#grid.nothumb .th img { display: none; }
+.th .tname { display: none; font-size: 9px; color: #999; padding: 3px 4px; line-height: 1.3; word-break: break-all; }
+#grid.nothumb .th .tname { display: block; }
 .th .eye { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); background: #000a; border-radius: 3px 3px 0 0; font-size: 11px; padding: 0 5px; color: #ddd; cursor: pointer; z-index: 5; opacity: 0; transition: opacity .15s; }
 .th:hover .eye { opacity: 1; }
 .th .eye:hover { color: #fff; background: #000; }
 .th .gmk { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 5px; color: #ddd; font-size: 11px; font-weight: 700; background: #000a; border: 1px solid #555; border-radius: 0 0 4px 0; padding: 1px 6px; cursor: pointer; z-index: 3; }
 .th .gmk:hover { border-color: #5588e0; }
 .th .gmk .gi { color: #bbb; border-left: 1px solid #666; padding-left: 5px; }
+.th .gmk .fs { color: #8fd4e8; font-weight: 400; border-left: 1px solid #666; padding-left: 5px; }
+.th .gmk .fs:hover { color: #cfeeff; text-decoration: underline; }
 .th .gmk .gi:hover { color: #5588e0; }
 .th .gmk .gi.on { color: #5588e0; }
 .th.sel::after { content: ''; position: absolute; inset: 0; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.7), inset 0 0 0 1px rgba(0,0,0,.35); border-radius: 5px; z-index: 4; pointer-events: none; }
@@ -136,6 +183,7 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .gchip:hover { border-color: #5588e0; }
 #sentinel { width: 100%; height: 2px; }
 .lasso { position: fixed; border: 1px dashed #5588e0; background: #5588e022; z-index: 40; pointer-events: none; }
+.lasson { position: fixed; display: none; background: #22304a; border: 1px solid #5588e0; color: #cfe0ff; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 9px; z-index: 41; pointer-events: none; }
 .gsug { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; border-radius: 12px; border: 1px solid #5a5a3a; background: #33301f; cursor: pointer; font-size: 11px; color: #e0d0a0; }
 .gsug:hover { border-color: #d0b040; }
 .gsug img { width: 18px; height: 18px; border-radius: 9px; object-fit: cover; }
@@ -167,6 +215,31 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .tcard:focus { outline: 2px solid #5588e0; outline-offset: -1px; border-color: #5588e0; }
 .tbtn:focus, .chip:focus { outline: 2px solid #5588e0; outline-offset: -1px; }
 .tcard.on { border-color: #3ac46d; box-shadow: inset 0 0 0 1px #3ac46d; }
+/* vtag — tag exists only via performer inheritance (not written to any image);
+   the thumbnail itself is dimmed + desaturated — a dashed border alone is too
+   subtle to read as "not really there" */
+.tcard.vtag { border-style: dashed; opacity: .85; }
+.tcard.vtag .tc { color: #b8a0e0; }
+.tcard.vtag img { filter: brightness(.55) saturate(.45); }
+/* fschip — suggested-performer chip in the lightbox sidebar; the round avatar's
+   outline color-codes confidence: green strong, amber fair, orange weak,
+   gray = gallery-inherited (membership, not a guess) */
+.lb .lside .ls-sub { color: #5a8a9a; margin-top: 6px; }
+.lbsug { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 4px; }
+.fschip { display: flex; align-items: center; gap: 8px; background: #242424; border: 1px solid #3a3a3a; border-radius: 22px; padding: 3px 10px 3px 3px; cursor: pointer; min-width: 0; }
+.fschip:hover { border-color: #5588e0; background: #2a2a34; }
+.fschip img, .fschip .fsfb { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 3px solid #777; box-sizing: border-box; flex: none; }
+.fschip .fsfb { background: #444; color: #ccc; font-size: 16px; line-height: 32px; text-align: center; }
+.fschip.hi img { border-color: #3aa050; }
+.fschip.md img { border-color: #c8a838; }
+.fschip.lo img { border-color: #a05540; }
+.fschip a { color: #ddd; font-size: 12px; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fschip a:hover { text-decoration: underline; color: #fff; }
+/* profile rows inside the shared #ptip tooltip (suggestion-chip hover) */
+#ptip .ptprow { display: flex; justify-content: space-between; gap: 10px; padding: 1.5px 0; font-size: 11px; width: 100%; }
+#ptip .ptprow b { color: #888; font-weight: 400; flex: none; }
+#ptip .ptprow span { color: #ccc; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ptip .ptptags { margin-top: 4px; color: #9a8ac0; line-height: 1.45; font-size: 10px; max-width: 200px; text-align: center; }
 .tcard.part { border-color: #aa9944; }
 .tcard img { width: 100%; height: 90px; object-fit: cover; display: block; background: #333; }
 .tcard .tn { font-size: 10px; color: #ccc; text-align: center; padding: 3px 4px; line-height: 1.25; word-break: break-word; }
@@ -174,6 +247,21 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 /* hover × overlay — removes the tag from the selection (navigator tag cards) */
 .tcard .tx { position: absolute; top: 0; right: 0; width: 17px; height: 17px; display: none; align-items: center; justify-content: center; background: #b04040; color: #fff; font-size: 12px; font-weight: 700; line-height: 1; border-radius: 0 5px 0 4px; cursor: pointer; z-index: 3; }
 .tcard .tx:hover { background: #d05050; }
+.tcard .ta { position: absolute; top: 0; left: 0; width: 17px; height: 17px; display: none; align-items: center; justify-content: center; background: #2a7a3a; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; border-radius: 5px 0 4px 0; cursor: pointer; z-index: 3; }
+.tcard .ta:hover { background: #3aa050; }
+body.selon #tagGrid .tcard:hover .tx, body.selon #navTagGrid .tcard:hover .tx, body.selon #perfGrid .tcard:hover .tx, body.selon #homePerfGrid .tcard:hover .tx { display: flex; }
+body.selon #tagGrid .tcard:hover .ta, body.selon #navTagGrid .tcard:hover .ta, body.selon #perfGrid .tcard:hover .ta, body.selon #homePerfGrid .tcard:hover .ta, body.selon #stuGrid .tcard:hover .ta { display: flex; }
+body.selon #tagGrid .tcard:hover .tc, body.selon #navTagGrid .tcard:hover .tc, body.selon #perfGrid .tcard:hover .tc, body.selon #homePerfGrid .tcard:hover .tc { visibility: hidden; }
+.armbox { position: fixed; display: flex; align-items: center; gap: 10px; background: #3a2222; border: 1px solid #c05555; color: #f0d0d0; font-size: 12px; padding: 6px 12px; border-radius: 6px; z-index: 90; box-shadow: 0 6px 20px rgba(0,0,0,.7); }
+.armbox b { cursor: pointer; color: #fff; background: #a03030; border-radius: 4px; padding: 3px 10px; }
+.armbox b:hover { background: #c04040; }
+.pbchips .pchip.rem:hover { border-color: #c05555; color: #ffd0d0; }
+.pbchips .pchip.rem:hover b { visibility: hidden; }
+.pbchips .pchip.rem:hover i { display: block; }
+#undoToast { position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%); background: #2a2a2a; border: 1px solid #5588e0; color: #ddd; padding: 7px 16px; border-radius: 6px; font-size: 13px; display: none; z-index: 98; gap: 12px; align-items: center; box-shadow: 0 6px 20px rgba(0,0,0,.6); }
+#undoToast.show { display: inline-flex; }
+#undoBtn { color: #8fb8f0; cursor: pointer; font-weight: 600; }
+#undoBtn:hover { color: #bcd4f7; text-decoration: underline; }
 .tfb { width: 100%; height: 90px; background: #333; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; color: #777; }
 .tcard.pav .tfb { height: 120px; }
 .tcard.stu .tfb { padding: 4px; box-sizing: border-box; }
@@ -245,8 +333,15 @@ body.tagchips .tvgrid .tcard .ts { padding: 0 0 0 4px; }
 .chip:hover { border-color: #777; }
 .chip img { width: 22px; height: 22px; border-radius: 10px; object-fit: cover; }
 .chip.part { border-color: #aa9944; }
-.stars { font-size: 22px; letter-spacing: 3px; color: #555; cursor: pointer; user-select: none; }
-.stars span:hover, .stars span.lit { color: #f0c040; }
+.stars { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; user-select: none; }
+.stars .st { width: 20px; height: 20px; display: inline-flex; }
+.stars .st svg { width: 100%; height: 100%; display: block; }
+.stars .sti.f path { fill: #f0c040; }
+.stars .sti.e path { fill: none; stroke: #777; stroke-width: 34; stroke-linejoin: round; }
+.stars .sti.h .ol { fill: none; stroke: #777; stroke-width: 34; stroke-linejoin: round; }
+.stars .sti.h .fl { fill: #f0c040; }
+.stars > .stx { color: #777; font-size: 13px; margin-left: 2px; }
+.stars > .stx:hover { color: #ddd; }
 .applyinfo { font-size: 11px; color: #888; min-height: 14px; }
 
 /* inspector */
@@ -261,9 +356,40 @@ body.tagchips .tvgrid .tcard .ts { padding: 0 0 0 4px; }
 /* lightbox */
 .lb { position: fixed; inset: 0; background: #000d; display: none; z-index: 50; }
 .lb.open { display: flex; }
-.lb .limg { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; }
-.lb .limg img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.lb .lside { width: 280px; background: #1a1a1a; border-left: 1px solid #3a3a3a; padding: 14px; overflow-y: auto; }
+.lb .limg { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.lb .limg img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center; will-change: transform; user-select: none; -webkit-user-drag: none; touch-action: none; }
+.lb .lside { width: 320px; background: #1a1a1a; border-right: 1px solid #3a3a3a; padding: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.lb .lside .lsbody { flex: 1; overflow-y: auto; min-height: 0; }
+.lb .lside .lsfoot { margin-top: 12px; padding-top: 12px; border-top: 1px solid #3a3a3a; }
+.lbbar { position: absolute; top: 0; left: 0; right: 0; z-index: 6; display: flex; align-items: center; gap: 3px; padding: 7px 10px; background: linear-gradient(#000b, transparent); }
+.lbbar .pico { color: #fffc; }
+.lbbar .pico.on { color: #8fb8f0; }
+/* stash fa icons — filled glyphs, not strokes */
+.lb svg.fai { fill: currentColor; stroke: none; width: 15px; height: 15px; display: block; }
+.lb .lbnav svg.fai { width: 26px; height: 26px; }
+.lb .lbx svg.fai { width: 16px; height: 16px; }
+.lbbar .lbx { position: static; padding: 0 5px; display: inline-flex; align-items: center; }
+.lbpos { color: #fffc; font-size: 12px; padding: 0 10px; user-select: none; }
+.lbzpct { color: #fffc; font-size: 11px; min-width: 42px; text-align: center; cursor: pointer; user-select: none; padding: 3px 2px; border-radius: 4px; }
+.lbzpct:hover { background: #ffffff22; }
+/* sidebar card grids mirror the navigator: tags+studios on 88px columns,
+   performers on 68px — tag/studio cards are horizontal rows, perf cards
+   are vertical avatar blocks */
+.lbgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; }
+#lbPerfs { grid-template-columns: 1fr 1fr; }
+.lbgrid .tcard { text-decoration: none; }
+.lbgrid .tcard:not(.pav):not(.stu) { display: flex; align-items: center; height: 44px; }
+.lbgrid .tcard:not(.pav):not(.stu) img, .lbgrid .tcard:not(.pav):not(.stu) .tfb { width: 38px; height: 42px; flex-shrink: 0; font-size: 14px; }
+.lbgrid .tcard:not(.pav):not(.stu) .tn { flex: 1; min-width: 0; text-align: left; padding: 3px 6px; }
+.lbgrid .tcard.pav img, .lbgrid .tcard.pav .tfb { height: 150px; }
+.lbgrid .tcard.stu img { height: 60px; }
+.lbgrid .tcard.stu .tfb { height: 60px; font-size: 14px; }
+.lbnav { z-index: 5; }
+.lb .stars .st { width: 33px; height: 33px; }
+/* stash-style studio logo — left-aligned, transparent bg, name fallback */
+.lbstudio { display: block; }
+.lbstudio img { display: block; max-width: 100%; max-height: 64px; object-fit: contain; }
+.lbstub { background: #2e2e2e; border-radius: 6px; padding: 12px; text-align: center; color: #ccc; font-size: 12px; }
 .lb .lside .ls-lbl { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: .08em; margin: 12px 0 5px; }
 .lb .lside .ls-lbl:first-child { margin-top: 0; }
 .lbnav { position: absolute; top: 50%; transform: translateY(-50%); font-size: 40px; color: #fff8; cursor: pointer; padding: 20px; user-select: none; }
@@ -274,19 +400,118 @@ body.tagchips .tvgrid .tcard .ts { padding: 0 0 0 4px; }
 .flash.show { opacity: 1; }
 .flash.ok { border-color: #3ac46d; }
 .flash.err { border-color: #e05555; }
+#helpBox { width: 540px; max-height: 74vh; overflow-y: auto; }
+.hk { width: 100%; border-collapse: collapse; font-size: 12px; }
+.hk td { padding: 3px 6px; color: #ccc; vertical-align: top; }
+.hk td:first-child { white-space: nowrap; width: 46%; }
+.hk .hksec { color: #8fb8f0; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; padding-top: 11px; border-bottom: 1px solid #333; }
+kbd { display: inline-block; background: #2a2a2a; border: 1px solid #4a4a4a; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-family: inherit; font-size: 11px; color: #ddd; margin-right: 2px; }
+.selwrap { position: relative; }
+.selmenu { position: absolute; top: calc(100% + 4px); right: 0; background: #242424; border: 1px solid #4a4a4a; border-radius: 7px; padding: 4px; min-width: 200px; display: none; z-index: 50; box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+.selmenu.open { display: block; }
+.selmenu .srow { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 5px 10px; font-size: 12px; color: #ccc; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.selmenu .srow:hover { background: #3a4a6a; color: #fff; }
+.selmenu .srow.on { background: #2a4a7a; color: #fff; }
+.selmenu .srow.on .sk { color: #9fc4f0; }
+.btn.fon { border-color: #5588e0; color: #8fb8f0; }
+.selmenu .srow .sk { color: #888; font-size: 11px; }
+.selmenu .srow .sk svg { width: 14px; height: 14px; fill: currentColor; display: block; }
+.selmenu .srow.von { font-weight: 700; color: #eee; }
+.selmenu .srow.von .sk { color: #8fb8f0; }
+.selmenu .srow.voff { color: #777; }
+.selmenu .srow.voff .sk { color: #555; }
+.selmenu .srowm { border-top: 1px solid #3a3a3a; margin-top: 5px; padding-top: 8px; border-radius: 0; }
+.selmenu .srow .segs { display: flex; gap: 5px; }
+.selmenu .srow .seg { padding: 1px 8px; border: 1px solid #4a4a4a; border-radius: 8px; font-size: 10px; color: #888; }
+.selmenu .srow .seg.on { background: #2a4a7a; color: #fff; border-color: #5588e0; }
+.selmenu .srow.shdr { color: #668; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; cursor: default; padding-bottom: 2px; }
+.selmenu .srow.shdr:hover { background: none; color: #668; }
+.selmenu .srow .csel { background: #222; color: #ddd; border: 1px solid #4a4a4a; border-radius: 4px; font-size: 11px; max-width: 150px; }
+.selmenu .srowm { cursor: default; }
+.selmenu .srowm:hover { background: none; color: #ccc; }
+/* CLIP prediction band — a second toolbar for model-prediction filters */
+#clipbar { display: flex; align-items: center; gap: 10px; padding: 5px 10px; background: #181820; border-bottom: 1px solid #333; flex-wrap: wrap; }
+#clipbar .clab { color: #79a; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+#clipbar .cgrp { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #999; white-space: nowrap; }
+#clipbar .cgrp.active { color: #8fb8f0; }
+#clipbar select.csel { background: #222; color: #ddd; border: 1px solid #4a4a4a; border-radius: 4px; font-size: 11px; max-width: 150px; }
+#clipbar .chk { accent-color: #5588e0; margin: 0; }
+#clipbar .cx { color: #666; cursor: pointer; font-size: 11px; margin-left: auto; }
+#clipbar .cx:hover { color: #e88; }
+.selmenu .ssep { height: 1px; background: #3a3a3a; margin: 4px 6px; }
 </style></head><body>
-
 <div class="top">
   <span class="ttl">Bulk Tagger</span>
+  <span style="flex:1"></span>
+  <span class="pico" id="helpBtn" title="Hotkeys &amp; Gestures"><svg viewBox="0 0 16 16"><path d="M4 1.5h5.5L13 5v9.5H4z"></path><path d="M9.5 1.5V5H13"></path><text x="8" y="12" text-anchor="middle" font-size="6.5" fill="currentColor" stroke="none">?</text></svg></span>
+</div>
+
+<div class="modal" id="helpModal">
+  <div class="mbox" id="helpBox">
+    <span class="mx" id="helpModalX" title="Close">✕</span>
+    <div class="plbl">hotkeys</div>
+    <table class="hk">
+      <tbody><tr><td class="hksec" colspan="2">grid navigation</td></tr>
+      <tr><td><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></td><td>Move focus ring</td></tr>
+      <tr><td><kbd>Space</kbd> / <kbd>X</kbd></td><td>Toggle focused image's selection</td></tr>
+      <tr><td><kbd>Enter</kbd></td><td>Open lightbox on focused image</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Close lightbox / dialogs</td></tr>
+      <tr><td class="hksec" colspan="2">selection</td></tr>
+      <tr><td><kbd>S</kbd> then <kbd>A</kbd> / <kbd>N</kbd> / <kbd>I</kbd></td><td>Select All / None / Invert</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd> / <kbd>D</kbd> / <kbd>I</kbd></td><td>Select All / None / Invert</td></tr>
+      <tr><td class="hksec" colspan="2">tagging</td></tr>
+      <tr><td><kbd>C</kbd></td><td>Copy tags from last-clicked image</td></tr>
+      <tr><td><kbd>V</kbd></td><td>Paste copied tags onto selection</td></tr>
+      <tr><td class="hksec" colspan="2">navigator cards</td></tr>
+      <tr><td><kbd>Tab</kbd></td><td>Jump from a filter input to its first card</td></tr>
+      <tr><td><kbd>Enter</kbd> / <kbd>Space</kbd></td><td>Activate focused card</td></tr>
+      <tr><td><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></td><td>Move between cards</td></tr>
+      <tr><td class="hksec" colspan="2">lightbox</td></tr>
+      <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>Previous / next image</td></tr>
+      <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Set star rating (auto-advances)</td></tr>
+      <tr><td><kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>5</kbd></td><td>Half star below (Shift+3 = 2.5)</td></tr>
+      <tr><td><kbd>0</kbd></td><td>Clear rating</td></tr>
+      <tr><td><kbd>C</kbd></td><td>Copy this image's tags</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Toggle fullscreen</td></tr>
+      <tr><td><kbd>+</kbd> / <kbd>-</kbd></td><td>Zoom in / out (wheel zooms, drag pans, double-click toggles)</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Close</td></tr>
+    </tbody></table>
+    <div class="plbl">mouse gestures</div>
+    <table class="hk">
+      <tbody><tr><td class="hksec" colspan="2">image grid</td></tr>
+      <tr><td>Click</td><td>Select single image</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+click</td><td>Toggle image in selection</td></tr>
+      <tr><td><kbd>Shift</kbd>+click</td><td>Range-select from last click</td></tr>
+      <tr><td>Drag background</td><td>Lasso select (<kbd>Ctrl</kbd>/<kbd>Shift</kbd> = add to selection)</td></tr>
+      <tr><td>Double-click</td><td>Open lightbox</td></tr>
+      <tr><td><kbd>◈</kbd> group marker</td><td>Select / deselect whole cluster</td></tr>
+      <tr><td class="hksec" colspan="2">filters</td></tr>
+      <tr><td>Click card</td><td>Toggle filter</td></tr>
+      <tr><td><kbd>Shift</kbd>+click card</td><td>Range of filters</td></tr>
+      <tr><td><kbd>Alt</kbd>+click card</td><td>Exclude from view (<span style="color:#f0a0a0">−negated</span> chip)</td></tr>
+      <tr><td><kbd>Shift</kbd>+click filter chip</td><td>Convert to exclusion</td></tr>
+      <tr><td><kbd>Shift</kbd>+click −chip</td><td>Flip exclusion back to filter</td></tr>
+      <tr><td class="hksec" colspan="2">tagger</td></tr>
+      <tr><td>Click tag card</td><td>Apply / fill / remove by coverage</td></tr>
+      <tr><td><kbd>Shift</kbd>+click tag</td><td>Remove tag from selection</td></tr>
+      <tr><td><kbd>Shift</kbd>+click perf/studio</td><td>Remove from selection</td></tr>
+      <tr><td>Rating star left/right half</td><td>Half / full star (2.5 or 3)</td></tr>
+      <tr><td class="hksec" colspan="2">removal &amp; undo</td></tr>
+      <tr><td>Card × corner (hover)</td><td>Remove tag / performer from selection</td></tr>
+      <tr><td>Selection chip ×</td><td>Remove performer from selection</td></tr>
+      <tr><td colspan="2" style="color:#888">Removing from &gt;25 images asks to confirm first</td></tr>
+      <tr><td>Undo toast</td><td>Every bulk op offers a 7s undo restoring prior tags / perfs / studio / rating</td></tr>
+    </tbody></table>
+  </div>
 </div>
 
 
   <div class="modal" id="srcModal">
     <div class="mbox">
-      <span class="mx" id="srcModalX" title="Close">&#10005;</span>
+      <span class="mx" id="srcModalX" title="Close">✕</span>
     <div class="plbl">pool source</div>
     <select id="srcSel">
-      <option value="gallery" selected>Gallery…</option>
+      <option value="gallery" selected="">Gallery…</option>
       <option value="queue">Review Queue</option>
       <option value="tag">Tag…</option>
       <option value="performer">Performer…</option>
@@ -296,14 +521,16 @@ body.tagchips .tvgrid .tcard .ts { padding: 0 0 0 4px; }
       <option value="ids">Image Ids…</option>
     </select>
     <div class="pickwrap" id="pickwrap">
-      <input id="srcQ" placeholder="Search…" autocomplete="off">
+      <span class="qxw"><input id="srcQ" placeholder="Search Galleries…" autocomplete="off" style="opacity: 1;"><span class="qx">×</span></span>
       <div class="pickres" id="pickres"></div>
     </div>
     <div id="galChips" style="display:flex;flex-wrap:wrap;gap:4px"></div>
-    <input id="srcIds" placeholder="Ids, Comma Separated" style="display:none">
-    <button class="btn" id="btnLoad">Load</button>
+    <span class="qxw"><input id="srcIds" placeholder="Ids, Comma Separated" style="display:none"><span class="qx">×</span></span>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button class="btn" id="btnLoad" style="flex:1">Load</button>
+    </div>
     <div class="cnt" id="poolCnt"></div>
-    <div class="plbl" id="recLbl" style="display:none">recents</div>
+    <div class="plbl" id="recLbl" style="">recents</div>
     <div id="recentPools" style="display:flex;flex-direction:column;gap:4px"></div>
     </div>
   </div>
@@ -311,48 +538,51 @@ body.tagchips .tvgrid .tcard .ts { padding: 0 0 0 4px; }
 <div class="main">
   <div class="pal">
     <div class="ptabs">
-      <span class="ptab on" id="tabHome">Home</span>
+      <span class="ptab" id="tabHome">Home</span>
       <span class="ptab" id="tabPerfs">Performers</span>
       <span class="ptab" id="tabTags">Tags</span>
       <span class="ptab" id="tabStudios">Studios</span>
     </div>
-    <div class="ppane" id="paneHome">
-      <div class="hsec">performers <span class="pico" id="srcBtn" title="Pool Source"><svg viewBox="0 0 16 16"><path d="M2 4.5h4l1.6 1.6H14V12H2z"/><path d="M8 8v3.2M6.4 9.6h3.2"/></svg></span></div>
+    <div class="ppane" id="paneHome" style="display: flex;">
+      <div class="hsec">pool <span class="cnt" id="poolSecCnt"></span>
+        <span class="pico" id="poolAdd" title="Add To Pool"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"></path></svg></span></div>
+      <div id="poolDirs"></div>
+      <div class="hsec">performers</div>
       <div class="plbl">all <span class="cnt" id="homePerfCnt"></span></div>
-      <input id="homePerfQ" placeholder="Filter Performers…" autocomplete="off">
-      <div class="tclamp" id="homePerfClamp"><div id="homePerfGrid"></div></div>
-      <div class="hmore" id="homePerfMore">Show More ▾</div>
+      <span class="qxw"><input id="homePerfQ" placeholder="Filter Performers…" autocomplete="off"><span class="qx">×</span></span>
+      <div class="tclamp" id="homePerfClamp" style=""><div id="homePerfGrid"></div></div>
+      <div class="hmore" id="homePerfMore" style="display: none;">Show 10 More Rows ▾</div>
       <div class="hsec">tags</div>
       <div class="plbl">all <span class="cnt" id="allTagCnt"></span></div>
-      <input id="tagRepQ" placeholder="Filter Tags…" autocomplete="off">
-      <div class="tclamp" id="homeTagClamp"><div id="tagGrid"></div></div>
-      <div class="hmore" id="homeTagMore">Show More ▾</div>
+      <span class="qxw"><input id="tagRepQ" placeholder="Filter Tags…" autocomplete="off"><span class="qx">×</span></span>
+      <div class="tclamp" id="homeTagClamp" style=""><div id="tagGrid"></div></div>
+      <div class="hmore" id="homeTagMore" style="display: none;">Show 10 More Rows ▾</div>
     </div>
     <div class="ppane" id="panePerfs" style="display:none">
       <div class="plbl">all <span class="cnt" id="allPerfCnt"></span></div>
-      <input id="perfRepQ" placeholder="Filter Performers…" autocomplete="off">
+      <span class="qxw"><input id="perfRepQ" placeholder="Filter Performers…" autocomplete="off"><span class="qx">×</span></span>
       <div id="perfGrid"></div>
     </div>
     <div class="ppane" id="paneStudios" style="display:none">
       <div class="plbl">all <span class="cnt" id="allStuCnt"></span></div>
-      <input id="stuRepQ" placeholder="Filter Studios…" autocomplete="off">
+      <span class="qxw"><input id="stuRepQ" placeholder="Filter Studios…" autocomplete="off"><span class="qx">×</span></span>
       <div id="stuGrid"></div>
     </div>
     <div class="ppane" id="paneTags" style="display:none">
     <div class="psec" style="border-top:none;padding-top:0">
       <div class="plbl">all <span class="cnt" id="navTagCnt"></span></div>
-      <input id="navTagQ" placeholder="Filter Tags…" autocomplete="off">
+      <span class="qxw"><input id="navTagQ" placeholder="Filter Tags…" autocomplete="off"><span class="qx">×</span></span>
       <div id="navTagGrid"></div>
     </div>
     <div class="psec">
       <div class="plbl">performers <span style="text-transform:none;letter-spacing:0">(click=add · shift=remove)</span></div>
       <div class="chips" id="perfRec" style="margin-bottom:5px"></div>
-      <input id="perfQ" placeholder="Search Performers" autocomplete="off">
+      <span class="qxw"><input id="perfQ" placeholder="Search Performers" autocomplete="off"><span class="qx">×</span></span>
       <div class="chips" id="perfRes" style="margin-top:5px"></div>
     </div>
     <div class="psec">
       <div class="plbl">studio</div>
-      <input id="stuQ" placeholder="Search Studios" autocomplete="off">
+      <span class="qxw"><input id="stuQ" placeholder="Search Studios" autocomplete="off"><span class="qx">×</span></span>
       <div class="chips" id="stuRes" style="margin-top:5px"></div>
       <button class="btn" id="stuClear" style="margin-top:5px;font-size:11px;padding:4px 9px">clear studio</button>
     </div>
@@ -360,28 +590,55 @@ body.tagchips .tvgrid .tcard .ts { padding: 0 0 0 4px; }
       <div class="plbl">rating</div>
       <div class="stars" id="stars"></div>
     </div>
-    <div class="applyinfo" id="applyInfo"></div>
+    <div class="applyinfo" id="applyInfo">Select Images To Act On</div>
     </div>
   </div>
   <div class="gcol">
-  <div id="navEdge" title="Hide Navigator"><svg viewBox="0 0 16 16"><path d="M10 2.5L4.5 8 10 13.5"/></svg></div>
+  <div id="navEdge" title="Hide Navigator"><svg viewBox="0 0 16 16"><path d="M10 2.5L4.5 8 10 13.5"></path></svg></div>
     <div class="gtools">
       <span class="cnt">Group</span>
       <select id="grpSel">
         <option value="seq">Sequence</option>
         <option value="dir">Directory</option>
         <option value="gal">Gallery</option>
+        <option value="stu">Studio</option>
         <option value="similar">Similar (PHash)</option>
         <option value="faces">Faces</option>
         <option value="clip">Semantic (CLIP)</option>
         <option value="none">None</option>
       </select>
-      <span class="fchip" id="fNop">No Performer</span>
-      <span class="fchip" id="fNos">No Studio</span>
-      <span class="fchip" id="fNot">Untagged</span>
-      <span class="fchip on" id="fBand" title="Show/Hide Cluster Highlighting">◈ Bands</span>
-      <span class="fchip on" id="isoChip" style="display:none;border-color:#8fb8f0;color:#8fb8f0" title="Clear Cluster Isolation">◎ Isolated ×</span>
-      <span class="fchip on" id="fStu" title="Show/Hide Studio Name">Studio</span>
+      <span class="fchip on" id="bandChip" title="Show Group Bands">Bands</span>
+      <span class="cnt">Sort</span>
+      <select id="sortSel" title="Sort Order — reorders images and, under auto-grouping, the groups themselves">
+        <option value="file">Filename</option>
+        <option value="path">Path</option>
+        <option value="rating">Rating</option>
+        <option value="tags">Tag Count</option>
+        <option value="perfs">Performer Count</option>
+        <option value="res">Resolution</option>
+        <option value="studio">Studio (Name)</option>
+        <option value="stuc">Studio (Count)</option>
+        <option value="gsize" id="gsizeOpt">Cluster Size</option>
+        <option value="subj">Subject Size</option>
+        <option value="blur">Sharpness</option>
+        <option value="sim">Similarity</option>
+        <option value="rand">Random</option>
+      </select>
+      <span class="sdir" id="sortDir" title="Ascending — Click To Flip">▲</span>
+      <span id="minClsWrap" title="Minimum Cluster Size — runs smaller than this fold into an Ungrouped band" style="display: flex; align-items: center; gap: 5px; margin-left: 8px;">
+        <span class="cnt">Min</span>
+        <input type="number" id="minCls" min="1" max="99">
+      </span>
+      <span class="selwrap">
+        <button class="btn" id="filtMenuBtn" title="View Filters">Filter ▾</button>
+        <div class="selmenu" id="filtMenu"></div>
+      </span>
+      <span class="selwrap">
+        <button class="btn" id="dispMenuBtn" title="Display Options">Display ▾</button>
+        <div class="selmenu" id="dispMenu"></div>
+      </span>
+      <span class="fchip on" id="clipChip" title="CLIP Prediction Filters — filter by what the model sees, without writing tags">CLIP</span>
+      <span class="fchip on" id="isoChip" style="display:none;border-color:#8fb8f0;color:#8fb8f0" title="Clear Cluster Isolation"></span>
       <span id="zoomWrap" title="Thumbnail Size" style="display:flex;align-items:center;gap:5px;margin-left:10px">
         <span style="font-size:11px;color:#666;line-height:1">⬤</span>
         <input type="range" id="gridSize" min="0" max="8" step="1" value="4" style="width:110px;accent-color:#5588e0">
@@ -394,18 +651,21 @@ body.tagchips .tvgrid .tcard .ts { padding: 0 0 0 4px; }
         <span class="cnt" id="tolVal" style="min-width:44px"></span>
       </span>
       <span style="flex:1"></span>
-      <span class="cnt" id="selCnt">0 Selected</span>
-      <span class="cnt" id="syncInd" style="display:none;color:#e0a050" title="Changes Queued — Syncing To Stash In The Background"></span>
-      <button class="btn" id="selAll">All</button>
-      <button class="btn" id="selNone">None</button>
-      <button class="btn" id="selInv">Invert</button>
+      <span class="cnt" id="viewCnt">10 Shown</span>
+      <span class="cnt" id="selCnt" title="">0 Selected</span>
+      <span class="cnt" id="syncInd" style="color: rgb(224, 160, 80); display: none;" title="Changes Queued — Syncing To Stash In The Background">⇅ 0</span>
+      <span class="selwrap">
+        <button class="btn" id="selMenuBtn" title="Selection Options">Selection ▾</button>
+        <div class="selmenu" id="selMenu"></div>
+      </span>
     </div>
     <div id="procBar" style="display:none"></div>
     <div id="perfBar" style="display:none">
       <div class="pbchips" id="pbChips"></div>
       <div class="pbmore" id="pbMore">Show More ▾</div>
     </div>
-    <div class="grid" id="grid"><h2 style="padding:30px;color:#666">Load a pool to begin.</h2></div>
+    <div id="clipbar" style="display:none"></div>
+    <div class="grid" id="grid"><h2 style="padding:30px;color:#666">Load A Pool To Begin</h2></div>
   </div>
   <div id="palRHandle" title="Drag To Resize"></div>
   <div class="pal pal-r" id="palR">
@@ -417,30 +677,30 @@ body.tagchips .tvgrid .tcard .ts { padding: 0 0 0 4px; }
     <div class="ppane" id="rPaneTags">
       <div class="qrow" id="rQFChips"></div>
       <div class="qtools">
-        <input id="rTagQ" placeholder="Filter Tags…" autocomplete="off">
+        <span class="qxw"><input id="rTagQ" placeholder="Filter Tags…" autocomplete="off"><span class="qx">×</span></span>
         <span id="rLayout" title="Toggle Card/Chip Layout">▦</span>
       </div>
-      <div class="ctxbar" id="ctxBar">
+      <div class="ctxbar" id="ctxBar" style="">
         <div class="ctxhd" id="ctxHd" title="Context filters — shape which tags rank and show in the tagger">
           <span class="ctxtog">▾</span>
         </div>
         <div class="qrow" id="rCtxChips"></div>
       </div>
       <div id="rTagView"></div>
-      <div class="hmore" id="rCatMore"></div>
+      <div class="hmore" id="rCatMore" style="display: none;"></div>
     </div>
     <div class="ppane" id="rPanePerfs" style="display:none">
       <div class="plbl">recently used</div>
       <div class="chips" id="rPerfRecent"></div>
       <div class="plbl"><span id="rPerfLbl">in pool</span> <span class="cnt" id="rAllPerfCnt"></span></div>
-      <input id="rPerfQ" placeholder="Search All Performers…" autocomplete="off">
+      <span class="qxw"><input id="rPerfQ" placeholder="Search All Performers…" autocomplete="off"><span class="qx">×</span></span>
       <div id="rPerfGrid"></div>
     </div>
     <div class="ppane" id="rPaneStudios" style="display:none">
       <div class="plbl">recently used</div>
       <div class="chips" id="rStuRecent"></div>
       <div class="plbl">all <span class="cnt" id="rAllStuCnt"></span></div>
-      <input id="rStuQ" placeholder="Filter Studios…" autocomplete="off">
+      <span class="qxw"><input id="rStuQ" placeholder="Filter Studios…" autocomplete="off"><span class="qx">×</span></span>
       <div id="rStuGrid"></div>
     </div>
   </div>
@@ -452,15 +712,26 @@ body.tagchips .tvgrid .tcard .ts { padding: 0 0 0 4px; }
 </div>
 
 <div class="lb" id="lb">
-  <span class="lbx" id="lbX">×</span>
-  <div class="limg">
-    <span class="lbnav" id="lbPrev" style="left:0">‹</span>
-    <img id="lbImg">
-    <span class="lbnav" id="lbNext" style="right:0">›</span>
-  </div>
   <div class="lside" id="lbSide"></div>
+  <div class="limg" id="lbStage">
+    <div class="lbbar">
+      <span class="lbpos" id="lbPos">10 / 10</span>
+      <span style="flex:1"></span>
+      <span class="pico" id="lbZOut" title="Zoom Out"><svg class="fai" viewBox="0 0 512 512"><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM136 184c-13.3 0-24 10.7-24 24s10.7 24 24 24H280c13.3 0 24-10.7 24-24s-10.7-24-24-24H136z"></path></svg></span>
+      <span class="lbzpct" id="lbZPct" title="Click To Fit">fit</span>
+      <span class="pico" id="lbZIn" title="Zoom In"><svg class="fai" viewBox="0 0 512 512"><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM184 296c0 13.3 10.7 24 24 24s24-10.7 24-24V232h64c13.3 0 24-10.7 24-24s-10.7-24-24-24H232V120c0-13.3-10.7-24-24-24s-24 10.7-24 24v64H120c-13.3 0-24 10.7-24 24s10.7 24 24 24h64v64z"></path></svg></span>
+      <span class="pico" id="lbZFit" title="Fit To View"><svg viewBox="0 0 16 16"><path d="M6 2v4H2M10 2v4h4M14 10h-4v4M6 14v-4H2"></path></svg></span>
+      <span class="pico" id="lbSim" title="Find Similar Images (CLIP)"><svg class="fai" viewBox="0 0 512 512"><path d="M288 448H64V224h64V160H64c-35.3 0-64 28.7-64 64V448c0 35.3 28.7 64 64 64H288c35.3 0 64-28.7 64-64V384H288v64zm-64-96H448c35.3 0 64-28.7 64-64V64c0-35.3-28.7-64-64-64H224c-35.3 0-64 28.7-64 64V288c0 35.3 28.7 64 64 64z"></path></svg></span>
+      <span class="pico" id="lbFs" title="Fullscreen (f)"><svg class="fai" viewBox="0 0 448 512"><path id="lbFsIcon" d="M32 32C14.3 32 0 46.3 0 64v96c0 17.7 14.3 32 32 32s32-14.3 32-32V96h64c17.7 0 32-14.3 32-32s-14.3-32-32-32H32zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32v96c0 17.7 14.3 32 32 32h96c17.7 0 32-14.3 32-32s-14.3-32-32-32H64V352zM320 32c-17.7 0-32 14.3-32 32s14.3 32 32 32h64v64c0 17.7 14.3 32 32 32s32-14.3 32-32V64c0-17.7-14.3-32-32-32H320zM448 352c0-17.7-14.3-32-32-32s-32 14.3-32 32v64H320c-17.7 0-32 14.3-32 32s14.3 32 32 32h96c17.7 0 32-14.3 32-32V352z"></path></svg></span>
+      <span class="lbx" id="lbX"><svg class="fai" viewBox="0 0 384 512"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"></path></svg></span>
+    </div>
+    <span class="lbnav" id="lbPrev" style="left:0"><svg class="fai" viewBox="0 0 320 512"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"></path></svg></span>
+    <img id="lbImg" draggable="false">
+    <span class="lbnav" id="lbNext" style="right:0"><svg class="fai" viewBox="0 0 320 512"><path d="M310.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L242.7 256 73.4 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"></path></svg></span>
+  </div>
 </div>
 <div class="flash" id="flash"></div>
+<div id="undoToast" class=""><span id="undoTxt"></span><span id="undoBtn">Undo</span></div>
 
 <script>
 let pool = [], byImg = {}, order = [], sel = new Set(), lastIdx = -1;
@@ -487,7 +758,7 @@ function inspect(imgId) {
     <div class="idir">${it.dir || ''} · ${it.w}×${it.h}</div>
     <div class="ilbl">studio</div><div>${it.studio ? it.studio.name : '<span style="color:#666">—</span>'}</div>
     <div class="ilbl">performers</div><div>${it.perfs.map(p => p.name).join(', ') || '<span style="color:#666">—</span>'}</div>
-    <div class="ilbl">rating</div><div>${it.rating ? '★'.repeat(it.rating / 20) : '<span style="color:#666">—</span>'}</div>
+    <div class="ilbl">rating</div><div>${it.rating ? starStr(it.rating) : '<span style="color:#666">—</span>'}</div>
     <div class="ilbl">tags (× To Remove)</div><div id="inspTags"></div>`;
   const tw = body.querySelector('#inspTags');
   if (!it.tids.length) tw.innerHTML = '<span style="color:#666">—</span>';
@@ -588,8 +859,8 @@ function updSyncInd() {
 }
 /* mutate runs now; the request queues behind any in-flight apply. revert is a
    full per-image snapshot (tids/perfs/studio/rating) so any op type restores */
-function applySync(body, mutate, label) {
-  const imgs = [...sel];
+function applySync(body, mutate, label, imgList) {
+  const imgs = imgList || [...sel];
   const prev = new Map();
   for (const img of imgs) {
     const it = byImg[img];
@@ -611,7 +882,8 @@ async function _drainApply() {
     const r = await api('/bulk/apply', op.body);
     const errs = r.errs || [];
     if (r.ok && !errs.length) {
-      flash(op.label + ' ×' + r.done, 'ok');
+      if (op.isUndo) flash(op.label + ' ×' + r.done, 'ok');
+      else showUndo(op, r.done);
     } else {
       const failed = r.ok ? new Set(errs.map(String)) : new Set(op.prev.keys());
       for (const img of failed) {
@@ -628,6 +900,51 @@ async function _drainApply() {
   }
   _applyRun = false;
 }
+
+/* undo — a successful op stores inverse bodies + the per-image snapshots its
+   mutate already took. tags/perfs invert at batch level (add↔rem); studio and
+   rating restore each image's PRIOR value, grouped so it's usually 1 request */
+function invBodies(op) {
+  const b = op.body, imgs = b.imgs, out = [];
+  if (b.add_tags) out.push({rem_tags: b.add_tags, imgs});
+  if (b.rem_tags) out.push({add_tags: b.rem_tags, imgs});
+  if (b.add_perfs) out.push({rem_perfs: b.add_perfs, imgs});
+  if (b.rem_perfs) out.push({add_perfs: b.rem_perfs, imgs});
+  if ('studio' in b) {
+    const g = {};
+    for (const img of imgs) { const st = (op.prev.get(img) || {}).studio, k = st ? String(st.id) : '-'; (g[k] = g[k] || []).push(img); }
+    for (const k in g) out.push({studio: k === '-' ? null : k, imgs: g[k]});
+  }
+  if ('rating' in b) {
+    const g = {};
+    for (const img of imgs) { const k = (op.prev.get(img) || {}).rating || 0; (g[k] = g[k] || []).push(img); }
+    for (const k in g) out.push({rating: +k, imgs: g[k]});
+  }
+  return out;
+}
+let _undoOp = null, _undoTimer = null;
+function showUndo(op, done) {
+  const bodies = invBodies(op);
+  if (!bodies.length) { flash(op.label + ' ×' + done, 'ok'); return; }
+  _undoOp = {bodies, prev: op.prev, label: op.label};
+  const t = document.getElementById('undoToast');
+  document.getElementById('undoTxt').textContent = op.label + ' ×' + done;
+  t.classList.add('show');
+  clearTimeout(_undoTimer);
+  _undoTimer = setTimeout(() => { t.classList.remove('show'); _undoOp = null; }, 7000);
+}
+document.getElementById('undoBtn').onclick = () => {
+  const u = _undoOp; if (!u) return;
+  _undoOp = null; clearTimeout(_undoTimer);
+  document.getElementById('undoToast').classList.remove('show');
+  for (const [img, p] of u.prev) {
+    const it = byImg[img];
+    if (it) { it.tids = [...p.tids]; it.perfs = [...p.perfs]; it.studio = p.studio; it.rating = p.rating; }
+  }
+  poolVer++; updThumbBadges(); updSelCnt(); refreshStates();
+  for (const b of u.bodies) { _applyQ.push({body: b, prev: new Map(), label: 'Undo ' + u.label, isUndo: true}); _applyPending++; }
+  updSyncInd(); _drainApply();
+};
 
 /* ---------- pool loading ---------- */
 const srcSel = document.getElementById('srcSel'), srcQ = document.getElementById('srcQ'),
@@ -706,10 +1023,20 @@ const srcWatch = setInterval(() => {
 setTimeout(() => clearInterval(srcWatch), 4000);
 document.addEventListener('click', e => { if (!e.target.closest('.pickwrap')) { pickres.className='pickres'; } });
 const srcModal = document.getElementById('srcModal');
-document.getElementById('srcBtn').onclick = () => srcModal.classList.add('open');
+let poolAppend = false;
+function openSrcModal(append) {
+  poolAppend = append;
+  document.getElementById('btnLoad').textContent = append ? 'Add To Pool' : 'Load';
+  srcModal.classList.add('open');
+}
+document.getElementById('poolAdd').onclick = () => openSrcModal(true);
 document.getElementById('srcModalX').onclick = () => srcModal.classList.remove('open');
 srcModal.onclick = e => { if (e.target === srcModal) srcModal.classList.remove('open'); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') srcModal.classList.remove('open'); });
+const helpModal = document.getElementById('helpModal');
+document.getElementById('helpBtn').onclick = () => helpModal.classList.add('open');
+document.getElementById('helpModalX').onclick = () => helpModal.classList.remove('open');
+helpModal.onclick = e => { if (e.target === helpModal) helpModal.classList.remove('open'); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { srcModal.classList.remove('open'); helpModal.classList.remove('open'); closeSelMenu(); document.getElementById('filtMenu').classList.remove('open'); document.getElementById('dispMenu').classList.remove('open'); } });
 /* navigator collapse — small tab pinned below the filter bar's bottom edge;
    lives inside .gcol so it lands on the seam whether the panel is shown or not */
 {
@@ -731,30 +1058,91 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') srcModal.cla
 const SRC_LABELS = {queue: 'Review Queue', ids: 'Image Ids', missing_perf: 'Missing Performer',
   missing_studio: 'Missing Studio', missing_tag: 'Missing Tag', gallery: 'Gallery',
   tag: 'Tag', performer: 'Performer'};
-async function loadPool(spec, label, record = true) {
-  flash('Loading…');
-  const d = await api('/bulk/pool', spec);
-  if (!d || d.error || d.err) { flash('Load Failed: ' + ((d && (d.error || d.err)) || 'No Response'), 'err'); return; }
-  srcModal.classList.remove('open');
-  pool = d.items || [];
+let lastPoolSpec = null, poolTrunc = 0, _restLoading = false;
+/* lazy pool completion — when a numeric limit truncates a load, scrolling the
+   grid to its end fires this once and the remainder streams in appended */
+function fetchRest() {
+  if (_restLoading || !lastPoolSpec || poolTrunc <= 0) return;
+  _restLoading = true;
+  const spec = {...lastPoolSpec, all: true};
+  delete spec.limit;
+  loadPool(spec, 'Rest', false, true).finally(() => { _restLoading = false; });
+}
+function addPoolItems(items) {
+  let dupes = 0;
+  for (const it of items) {
+    if (byImg[it.img]) { dupes++; continue; }
+    pool.push(it); byImg[it.img] = it;
+    it.perfs.forEach(p => PIDNAMES[String(p.pid)] = p.name);
+    if (it.studio) SIDNAMES[String(it.studio.id)] = it.studio.name;
+  }
   poolVer++;
-  byImg = Object.fromEntries(pool.map(it => [it.img, it]));
-  pool.forEach(it => it.perfs.forEach(p => PIDNAMES[String(p.pid)] = p.name));
-  pool.forEach(it => { if (it.studio) SIDNAMES[String(it.studio.id)] = it.studio.name; });
-  sel.clear(); lastIdx = -1; ISO = null; PFILTER.clear(); TFILTER.clear(); SFILTER.clear(); inspImg = null;
-  _grpCache = null;
-  EXCL.length = 0; FILTERS.nop = FILTERS.nos = FILTERS.not = false;
-  for (const id of ['fNop', 'fNos', 'fNot']) document.getElementById(id).classList.remove('on');
-  showTab('home');
-  document.getElementById('insp').classList.remove('open');
-  document.getElementById('insp').style.display = 'none';
-  document.getElementById('poolCnt').textContent = `${pool.length} Loaded${d.total > pool.length ? ' Of ' + d.total : ''}`;
-  if (record) pushRecent(label, spec);
+  return dupes;
+}
+/* pools stream as ndjson: {total} then {items:[…]} per server page (~800).
+   items append progressively — the grid re-renders throttled while loading so
+   a 25k pool paints in seconds rather than blocking on one huge fetch */
+async function loadPool(spec, label, record = true, append = false) {
+  flash('Loading…');
+  const baseSpec = {...spec}; // untainted — reused to fetch a truncated remainder
+  spec.all = true; // pools always load in full — the navigator reports on the whole set
+  const r = await fetch('/bulk/pool', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({...spec, stream: true})}).catch(e => null);
+  if (!r || !r.ok || !r.body) { flash('Load Failed: No Response', 'err'); return; }
+  srcModal.classList.remove('open');
+  if (!append) {
+    pool = []; byImg = {}; poolVer++;
+    sel.clear(); lastIdx = -1; focIdx = -1; ISO = null; PFILTER.clear(); TFILTER.clear(); SFILTER.clear(); inspImg = null;
+    _grpCache = null; randRank = null;
+    EXCL.length = 0; FILTERS.nop = FILTERS.nos = FILTERS.not = FILTERS.sel = FILTERS.nur = FILTERS.nog = false; FILTERS.dir = null; XDIRS.clear();
+    for (const k in CFILT) delete CFILT[k];
+    updFiltBtn();
+    showTab('home');
+    document.getElementById('insp').classList.remove('open');
+    document.getElementById('insp').style.display = 'none';
+  }
+  const cntEl = document.getElementById('poolCnt');
+  let total = 0, err = null, buf = '', lastRender = 0, dupes = 0, streamed = 0, truncated = false;
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  for (;;) {
+    const {done, value} = await rd.read();
+    if (done) break;
+    buf += dec.decode(value, {stream: true});
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      const obj = JSON.parse(line);
+      if (obj.total !== undefined) total = obj.total;
+      if (obj.truncated !== undefined) truncated = obj.truncated;
+      if (obj.err) err = obj.err;
+      if (obj.items && obj.items.length) {
+        streamed += obj.items.length;
+        dupes += addPoolItems(obj.items);
+        cntEl.textContent = `${pool.length} Loaded${total > pool.length ? ' Of ' + total : ''}…`;
+        if (Date.now() - lastRender > 350) { lastRender = Date.now(); renderGrid(); }
+      }
+    }
+  }
+  if (buf.trim()) {
+    try {
+      const obj = JSON.parse(buf.trim());
+      if (obj.total !== undefined) total = obj.total;
+      if (obj.truncated !== undefined) truncated = obj.truncated;
+      if (obj.err) err = obj.err;
+      if (obj.items) dupes += addPoolItems(obj.items);
+    } catch (e) {}
+  }
+  if (err) { flash('Load Failed: ' + err, 'err'); return; }
+  cntEl.textContent = `${pool.length} Loaded${total > pool.length ? ' Of ' + total : ''}`;
+  lastPoolSpec = append ? lastPoolSpec : {...baseSpec, _label: label || 'Pool'};
+  poolTrunc = append ? 0 : (truncated ? Math.max(0, total - streamed) : 0);
+  if (record && !append) pushRecent(label, spec);
   renderGrid();
-  flash(pool.length + ' Images Loaded', 'ok');
+  flash(append ? `${pool.length - dupes} In Pool · ${dupes} Already Present` : pool.length + ' Images Loaded', 'ok');
 }
 document.getElementById('btnLoad').onclick = () => {
-  const v = srcSel.value, spec = {limit: 1000};
+  const v = srcSel.value, spec = {};
   let label = SRC_LABELS[v] || v;
   if (v === 'queue') spec.queue = true;
   else if (v === 'ids') spec.ids = srcIds.value.split(/[,\s]+/).filter(Boolean);
@@ -770,7 +1158,7 @@ document.getElementById('btnLoad').onclick = () => {
     spec[v === 'missing_tag' ? 'missing_tag' : v] = picked.id;
     label = `${SRC_LABELS[v]}: ${picked.name}`;
   }
-  loadPool(spec, label);
+  loadPool(spec, label, true, poolAppend);
 };
 
 /* ---------- exclusion filters ---------- */
@@ -796,22 +1184,47 @@ function fileSig(f) {
   const lead = /^\d+$/.test(toks[0]) ? '' : toks[0];
   return types + '|' + lead;
 }
-const FILTERS = {nop: false, nos: false, not: false};
+const FILTERS = {nop: false, nos: false, not: false, nur: false, nog: false, sel: false, dir: null};
+const CFILT = {}; // CLIP prediction filters — {axis: label}, 'multi' axis matches it.pred.multi
+const XDIRS = new Set();
 const PFILTER = new Set(); // active performer grid filters (chip toggles)
 const TFILTER = new Set(); // active tag grid filters (pool-tag report toggles)
 const SFILTER = new Set(); // active studio grid filters (studio report toggles)
+/* within-set match mode: 'any' = image carries at least one picked entity
+   (union — broadens), 'all' = image must carry every pick (intersection —
+   narrows). studios are single-valued per image so 'all' stays tag/perf only */
+const MATCH = Object.assign({p: 'any', t: 'any'}, JSON.parse(localStorage.getItem('bulkMatch') || '{}'));
 /* entities applied this session — pinned to the top of their navigator report
    and exempt from the report's name filter, so an apply is always visible */
 const HOTTAGS = new Set(), HOTPERF = new Set(), HOTSTU = new Set();
 let ISO = null; // cluster isolation: Set of img ids when active
-function filtPool(skipPf, skipTf, skipSf) {
+function filtPool(skipPf, skipTf, skipSf, skipCf) {
   return pool.filter(it => {
     if (ISO && !ISO.has(it.img)) return false;
     if (FILTERS.nop && it.perfs.length) return false;
     if (FILTERS.nos && it.studio) return false;
     if (FILTERS.not && it.tids.length) return false;
-    if (!skipPf && PFILTER.size && !it.perfs.some(p => PFILTER.has(String(p.pid)))) return false;
-    if (!skipTf && TFILTER.size && !it.tids.some(t => TFILTER.has(String(t)))) return false;
+    if (FILTERS.nur && it.rating) return false;
+    if (FILTERS.nog && it.gals.length) return false;
+    if (FILTERS.sel && !sel.has(it.img)) return false;
+    for (const [k, , pred] of QFILTERS) if (FILTERS[k] && !pred(it)) return false;
+    if (FILTERS.dir && (it.dir || '(no dir)') !== FILTERS.dir) return false;
+    if (XDIRS.size && XDIRS.has(it.dir || '(no dir)')) return false;
+    if (!skipCf) {
+      if (CFILT._scan && !it.pred) return false;
+      for (const ax in CFILT) {
+        const lbl = CFILT[ax];
+        if (!lbl || ax === '_scan') continue;
+        const pr = it.pred || {};
+        if (ax === 'multi' ? !(pr.multi || []).includes(lbl) : pr[ax] !== lbl) return false;
+      }
+    }
+    if (!skipPf && PFILTER.size && !(MATCH.p === 'all'
+        ? [...PFILTER].every(f => it.perfs.some(p => String(p.pid) === f) || (it.gperfs || []).some(p => String(p.pid) === f))
+        : it.perfs.some(p => PFILTER.has(String(p.pid))) || (it.gperfs || []).some(p => PFILTER.has(String(p.pid))))) return false;
+    if (!skipTf && TFILTER.size && !(MATCH.t === 'all'
+        ? [...TFILTER].every(f => it.tids.includes(f) || (it.ptags || []).includes(f))
+        : it.tids.some(t => TFILTER.has(String(t))) || (it.ptags || []).some(t => TFILTER.has(String(t))))) return false;
     if (!skipSf && SFILTER.size && !(it.studio && SFILTER.has(String(it.studio.id)))) return false;
     for (const x of EXCL) {
       if (x.kind === 'performer' && it.perfs.some(p => p.pid === String(x.id))) return false;
@@ -861,18 +1274,53 @@ function cardFilter(set, id, e, grid) {
   FILTER_ANCHOR[key] = id;
   renderGrid();
 }
+/* sort — key + direction, persisted. applied WITHIN each group after grouping
+   so dir/seq detection order is untouched; 'none' is one group = global sort.
+   randRank is a stable shuffle map rebuilt on: pick, reshuffle, pool load */
+const SORTS = {
+  file:   {d:  1, fn: it => (it.file || '').toLowerCase()},
+  path:   {d:  1, fn: it => (it.dir + '/' + it.file).toLowerCase()},
+  rating: {d: -1, fn: it => it.rating || 0},
+  tags:   {d: -1, fn: it => it.tids.length},
+  perfs:  {d: -1, fn: it => it.perfs.length},
+  res:    {d: -1, fn: it => (it.w || 0) * (it.h || 0)},
+  studio: {d:  1, fn: it => (it.studio && it.studio.name ? it.studio.name.toLowerCase() : '￿')},
+  stuc:   {d: -1, fn: it => it.studio ? (stuCounts[it.studio.name || it.studio.id] || 0) : 0},
+  gsize:  {d: -1, fn: null},
+  subj:   {d: -1, fn: it => it.subj ?? -1},
+  blur:   {d:  1, fn: it => it.blur ?? 1e9},
+  sim:    {d: -1, fn: it => it.sim ?? -1},
+  rand:   {d:  1, fn: null},
+};
+let sortKey = localStorage.getItem('bt_sortk') || 'file',
+    sortDir = +(localStorage.getItem('bt_sortd') || '0') || SORTS[sortKey].d,
+    randRank = null;
+let stuCounts = {};
+function sortItems(items) {
+  if (sortKey === 'rand') {
+    return [...items].sort((a, b) => (randRank[a.img] ?? 1e9) - (randRank[b.img] ?? 1e9));
+  }
+  const f = SORTS[sortKey].fn;
+  if (!f) return items; // gsize orders groups, not items
+  return [...items].sort((a, b) =>
+    (f(a) < f(b) ? -1 : f(a) > f(b) ? 1 : 0) * sortDir
+    || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
+}
 function grouped(items, mode) {
   if (mode === 'none') return [{label: '', items}];
-  if (mode === 'dir' || mode === 'gal') {
+  if (mode === 'dir' || mode === 'gal' || mode === 'stu') {
     const m = new Map();
     for (const it of items) {
       const k = mode === 'dir' ? (it.dir || '(no dir)')
-              : (it.gals.length ? it.gals.map(g => g.title || '#' + g.id).join(', ') : '(no gallery)');
+              : mode === 'gal' ? (it.gals.length ? it.gals.map(g => g.title || '#' + g.id).join(', ') : '(no gallery)')
+              : (it.studio ? (it.studio.name || '#' + it.studio.id) : '(no studio)');
       if (!m.has(k)) m.set(k, []);
       m.get(k).push(it);
     }
-    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([label, its]) => ({label, items: its.sort((a, b) => a.file.localeCompare(b.file))}));
+    const out = [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    const ni = out.findIndex(([k]) => k.startsWith('(no '));
+    if (ni >= 0 && ni < out.length - 1) out.push(out.splice(ni, 1)[0]);
+    return out.map(([label, its]) => ({label, items: its.sort((a, b) => a.file.localeCompare(b.file))}));
   }
   // sequence: sort by dir+file, run-group on filename signature
   const sorted = [...items].sort((a, b) => (a.dir + '/' + a.file).localeCompare(b.dir + '/' + b.file));
@@ -939,7 +1387,7 @@ function procRow(name) {
   };
   return p;
 }
-const SCAN_NAMES = {phash: 'PHash', face: 'Face', clip: 'CLIP'};
+const SCAN_NAMES = {phash: 'PHash', face: 'Face', clip: 'CLIP', subject: 'Subject'};
 /* match sensitivity: slider 0-100 maps to each grouper's tolerance band.
    phash = max hamming distance (≤N of 64 bits differ); face = max euclidean
    distance between face encodings; clip = min cosine similarity (≥N). */
@@ -981,14 +1429,25 @@ async function ensureScanned(kind, imgs, p) {
   // reports progress on it; it never marks the row done/failed
   if (scanFlight && scanFlight.kind === kind) return scanFlight.promise;
   p.oncancel = () => api('/bulk/scan', {cancel: true});
-  const r = await api('/bulk/scan', {kind, imgs});
-  if (!r.ok && !r.busy) return false;
   const promise = new Promise(res => {
-    let lastDone = -1, stale = 0, t0 = Date.now();
+    let lastDone = -1, stale = 0, t0 = Date.now(), started = false;
     const poll = setInterval(async () => {
       let j;
       try { j = await (await fetch('/bulk/job')).json(); }
-      catch (e) { stale += 10; j = {running: true, done: lastDone, total: 1}; }
+      catch (e) { j = null; }
+      if (!j) { stale += 5; if (stale > 130) { clearInterval(poll); return res(false); } return; }
+      if (!started) {
+        if (j.running) { // another kind owns the job slot — queue behind it
+          p.set(`Queued Behind ${SCAN_NAMES[j.name] || j.name} ${j.done}/${j.total}`, j.total ? j.done / j.total * 100 : 0);
+          return;
+        }
+        const r = await api('/bulk/scan', {kind, imgs});
+        if (!r.ok && !r.busy) { clearInterval(poll); return res(false); }
+        if (r.busy) { p.set('Queued…'); return; }
+        started = true; t0 = Date.now(); lastDone = -1;
+        return;
+      }
+      if (j.name !== kind) { started = false; return; } // slot stolen by another kind — resubmit
       let eta = '';
       if (j.running && j.done > 2 && j.total > j.done) {
         const rate = j.done / ((Date.now() - t0) / 1000);
@@ -1010,6 +1469,27 @@ async function ensureScanned(kind, imgs, p) {
   return promise;
 }
 let grpRows = {}; // one reusable notification row per kind — slider changes reset it in place
+const SUBJ_ASKED = new Set(); // imgs already submitted to the subject scan this session — guards rescan loops on undetectable images
+function wantSubjectScan(items) {
+  const miss = items.filter(it => it.subj == null && !SUBJ_ASKED.has(it.img)).map(i => i.img);
+  if (!miss.length) return;
+  miss.forEach(i => SUBJ_ASKED.add(i));
+  const p = (grpRows.subject && document.contains(grpRows.subject.row))
+    ? grpRows.subject.reset() : (grpRows.subject = procRow('Subject Scan'));
+  ensureScanned('subject', items.map(i => i.img), p)
+    .then(async ok => {
+      if (!ok) return p.fail('Subject Scan Failed');
+      p.done('Subject Scan Complete');
+      // items were fetched pre-scan — merge the new fields so sorts/filters work without a reload
+      const d = await api('/bulk/pool', {ids: items.map(i => i.img)});
+      const fresh = {}; (d.items || []).forEach(n => { fresh[n.img] = n; });
+      items.forEach(it => {
+        const n = fresh[it.img];
+        if (n) ['subj', 'np', 'blur', 'faces', 'fext'].forEach(k => { it[k] = n[k]; });
+      });
+      if (sortKey === 'subj' || sortKey === 'blur' || FILTERS.cls || FILTERS.grp2) renderGrid();
+    });
+}
 /* clustering result cache — grouping only depends on image pixels/faces, so a
    completed clustering is reused for any SUBSET of its image set: filter
    toggles narrow the cached groups instantly instead of re-scanning */
@@ -1047,8 +1527,12 @@ async function serverGroups(kind, items) {
     g.imgs.forEach(i => covered.add(i));
     return {label: '', items: g.imgs.map(i => byImg[i]).filter(Boolean), sug: g.sug, faces: g.faces, coh: g.coh};
   }).filter(g => g.items.length);
-  _grpCache = {kind, tol, set: new Set(imgs), covered,
-    groups: groups.map(g => ({imgs: g.items.map(i => i.img), sug: g.sug, faces: g.faces, coh: g.coh}))};
+  /* only cache full-coverage clusterings — a grouping built mid-scan would
+     cache-hit forever and never pick up the faces the scan later wrote */
+  if (!d.uncached) {
+    _grpCache = {kind, tol, set: new Set(imgs), covered,
+      groups: groups.map(g => ({imgs: g.items.map(i => i.img), sug: g.sug, faces: g.faces, coh: g.coh}))};
+  } else _grpCache = null;
   const rest = items.filter(it => !covered.has(it.img));
   if (rest.length) groups.push({label: kind === 'face' ? 'No Faces' : 'Ungrouped', items: rest});
   return groups;
@@ -1059,7 +1543,7 @@ const CHUNK = 200;
 let RQ = [], GMAP = {}, grpIO = null, renderSeq = 0;
 
 function renderReports() {
-  for (const fn of [renderPerfBar, renderTagReport, renderNavTags, renderPerfGrid, renderStudioGrid, renderRecentChips, renderRightPanel]) {
+  for (const fn of [renderPerfBar, renderPoolDirs, renderTagReport, renderNavTags, renderPerfGrid, renderStudioGrid, renderRecentChips, renderRightPanel]) {
     try { fn(); } catch (e) { console.error('render fail:', fn.name, e); }
   }
 }
@@ -1071,7 +1555,20 @@ async function renderGrid() {
   syncTolUI();
   renderReports();
   const items = filtPool();
+  document.getElementById('viewCnt').textContent = items.length.toLocaleString() + ' Shown';
+  updClipBar();
+  if (sortKey === 'subj' || sortKey === 'blur' || FILTERS.cls || FILTERS.grp2) wantSubjectScan(items);
   const mode = document.getElementById('grpSel').value;
+  if (sortKey === 'rand' && !randRank) {
+    randRank = {};
+    const ix = items.map((_, i) => i);
+    for (let i = ix.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [ix[i], ix[j]] = [ix[j], ix[i]]; }
+    ix.forEach((p, i) => randRank[items[p].img] = i);
+  }
+  if (sortKey === 'stuc') {
+    stuCounts = {};
+    for (const it of items) if (it.studio) { const k = it.studio.name || it.studio.id; stuCounts[k] = (stuCounts[k] || 0) + 1; }
+  }
   let groups;
   try {
     if (mode === 'similar' || mode === 'faces' || mode === 'clip') {
@@ -1089,6 +1586,42 @@ async function renderGrid() {
   if (seq !== renderSeq) return; // a newer render took over — don't paint stale groups
   g.innerHTML = '';
   order = []; RQ = []; GMAP = {};
+  /* sort items within each group. for detected groupings (seq/faces/…) also
+     order the GROUPS by their first item's sort value so the sort key reorders
+     the bands too — sort=studio under seq clusters same-studio runs adjacently.
+     field-groupings (dir/gal/stu) keep their natural label order instead */
+  groups.forEach(grp => grp.items = sortItems(grp.items));
+  const clusMode = mode === 'seq' || mode === 'similar' || mode === 'faces' || mode === 'clip';
+  document.getElementById('minClsWrap').style.display = clusMode ? 'flex' : 'none';
+  /* undersized runs fold into an Ungrouped band — a 1-2 image "run" is a
+     convention hiccup, not a cluster. rest bands (Ungrouped/No Faces) are
+     exempt from the threshold and pinned to the end after sorting */
+  const minCls = Math.max(1, +minClsEl.value || 1);
+  if (clusMode && minCls > 1) {
+    const big = [], rest = [];
+    for (const g of groups) {
+      if (g.label === 'Ungrouped' || g.label === 'No Faces' || g.items.length >= minCls) big.push(g);
+      else rest.push(...g.items);
+    }
+    if (rest.length) big.push({label: 'Ungrouped', items: rest});
+    groups = big;
+  }
+  const fieldGrp = (mode === 'dir' || mode === 'gal' || mode === 'stu')
+    && !(mode === 'stu' && (sortKey === 'studio' || sortKey === 'stuc'));
+  document.getElementById('gsizeOpt').disabled = (mode === 'none');
+  document.getElementById('bandChip').classList.toggle('dis', mode === 'none');
+  if (sortKey === 'gsize' && groups.length > 1) {
+    groups = [...groups].sort((a, b) => (a.items.length - b.items.length) * sortDir);
+  } else if (!fieldGrp && SORTS[sortKey].fn && groups.length > 1) {
+    const f = SORTS[sortKey].fn;
+    groups = [...groups].sort((a, b) => {
+      const va = a.items.length ? f(a.items[0]) : '', vb = b.items.length ? f(b.items[0]) : '';
+      return (va < vb ? -1 : va > vb ? 1 : 0) * sortDir;
+    });
+  }
+  const restBands = groups.filter(g => g.label === 'Ungrouped' || g.label === 'No Faces');
+  if (restBands.length && restBands.length < groups.length)
+    groups = groups.filter(g => g.label !== 'Ungrouped' && g.label !== 'No Faces').concat(restBands);
   groups.forEach((grp, gi) => {
     GMAP[gi] = grp;
     grp.items.forEach((it, j) => RQ.push({it, gi, start: j === 0, end: j === grp.items.length - 1}));
@@ -1099,22 +1632,37 @@ async function renderGrid() {
   const sent = document.createElement('div');
   sent.id = 'sentinel';
   g.appendChild(sent);
+  const more = document.createElement('div');
+  more.id = 'loadMore';
+  if (poolTrunc > 0 && lastPoolSpec) {
+    more.textContent = 'Loading +' + poolTrunc.toLocaleString() + ' More Images…';
+    more.style.display = 'block';
+  }
+  g.appendChild(more);
   let ptr = 0;
   if (grpIO) grpIO.disconnect();
-  grpIO = new IntersectionObserver(es => { if (es[0].isIntersecting) addChunk(); },
-    {root: g, rootMargin: '1500px'});
+  grpIO = new IntersectionObserver(es => {
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      if (e.target === sent) addChunk();
+      else if (e.target === more) fetchRest();
+    }
+  }, {root: g, rootMargin: '1500px'});
   function addChunk() {
     const end = Math.min(ptr + CHUNK, RQ.length);
     for (; ptr < end; ptr++) {
       flow.appendChild(thumbEl(RQ[ptr]));
     }
-    if (ptr >= RQ.length) grpIO.disconnect();
+    if (ptr >= RQ.length) { grpIO.disconnect(); flow.style.minHeight = ''; }
     paintGRects();
   }
+  syncFlowHeight();
   grpIO.observe(sent);
+  if (poolTrunc > 0) grpIO.observe(more);
   addChunk();
   if (!RQ.length) g.innerHTML = '<h2 style="padding:30px;color:#666">No Images.</h2>';
   updSelCnt();
+  markFocus();
 }
 /* highlighter palette: bright rgb triples — translucent fill + solid bright outline */
 const GPAL = [
@@ -1159,14 +1707,26 @@ function paintGRects() {
     flow.prepend(b);
   }
 }
+/* the grid fills lazily — without an estimated height the scroll thumb shrinks
+   and jumps as chunks append. peg the flow to its computed final size upfront
+   (thumbs are uniform; row/col counts derive from the css grid math) */
+function syncFlowHeight() {
+  const flow = document.querySelector('.gth');
+  if (!flow || !RQ.length) return;
+  if (flow.querySelectorAll('.th').length >= RQ.length) return; // fully rendered — no estimate needed
+  const t0 = flow.querySelector('.th');
+  const tw = t0 ? t0.offsetWidth : 120, thh = t0 ? t0.offsetHeight : 150;
+  const cols = Math.max(1, Math.floor((flow.clientWidth - 8 + 6) / (tw + 6)));
+  flow.style.minHeight = (Math.ceil(RQ.length / cols) * (thh + 2) + 8) + 'px';
+}
 let gResizeT = null;
-window.addEventListener('resize', () => { clearTimeout(gResizeT); gResizeT = setTimeout(paintGRects, 200); });
+window.addEventListener('resize', () => { clearTimeout(gResizeT); gResizeT = setTimeout(() => { paintGRects(); syncFlowHeight(); }, 200); });
 function toggleGroup(gi) {
   const grp = GMAP[gi]; if (!grp) return;
   const on = grp.items.every(it => sel.has(it.img));
   grp.items.forEach(it => on ? sel.delete(it.img) : sel.add(it.img));
   document.querySelectorAll('.th').forEach((th, i) => th.classList.toggle('sel', sel.has(order[i])));
-  updSelCnt(); refreshStates();
+  selChanged();
 }
 function isoGroup(gi) {
   const grp = GMAP[gi]; if (!grp) return;
@@ -1184,7 +1744,8 @@ function thumbEl(e0) {
   t.dataset.gi = e0.gi;
   t.style.setProperty('--gc', gcolor(e0.gi));
   t.innerHTML = `<img loading="lazy" src="/thumb/${it.img}" onerror="if(this.dataset.i){this.src='/img/'+this.dataset.i;this.dataset.i=''}else{this.onerror=null}" data-i="${it.img}">
-    <div class="pbadges"></div><div class="badges"></div><div class="sbd"></div><div class="tbd"></div>`;
+    <div class="tname"></div><div class="pbadges"></div><div class="badges"></div><div class="sbd"></div><div class="tbd"></div>`;
+  t.querySelector('.tname').textContent = it.file;
   const eye = document.createElement('span');
   eye.className = 'eye';
   eye.textContent = '👁';
@@ -1198,6 +1759,19 @@ function thumbEl(e0) {
     mk.className = 'gmk';
     mk.title = (grp.label || 'Group') + ' — ◈ Select All ' + grp.items.length + ' · ◎ Isolate Cluster';
     mk.appendChild(document.createTextNode('◈ ' + grp.items.length));
+    if (grp.sug) { // face-cluster performer suggestion — subtle name, click assigns to all
+      const fs = document.createElement('span');
+      fs.className = 'fs';
+      fs.textContent = '?' + grp.sug.name;
+      fs.title = `Face Match: ${grp.sug.name} — ${Math.round((1 - grp.sug.dist) * 100)}% — Click To Assign To Cluster`;
+      fs.onclick = ev => {
+        ev.stopPropagation();
+        applySync({add_perfs: [String(grp.sug.pid)]},
+          t => { if (!t.perfs.some(x => String(x.pid) === String(grp.sug.pid))) t.perfs.push({pid: grp.sug.pid, name: grp.sug.name}); },
+          '+ ' + grp.sug.name, grp.items.map(x => x.img));
+      };
+      mk.appendChild(fs);
+    }
     const iso = document.createElement('span');
     iso.className = 'gi' + (ISO && ISO.has(it.img) ? ' on' : '');
     iso.textContent = '◎';
@@ -1219,7 +1793,7 @@ function thumbEl(e0) {
     }
     lastIdx = i0;
     document.querySelectorAll('.th').forEach((th, i) => th.classList.toggle('sel', sel.has(order[i])));
-    updSelCnt(); refreshStates();
+    selChanged();
   };
   t.ondblclick = () => openLB(i0);
   return t;
@@ -1244,6 +1818,8 @@ function updBadges(t, it) {
   tb.textContent = it.tids.length;
   tb.title = it.tids.length + ' Tag' + (it.tids.length === 1 ? '' : 's');
   if (it.rating) b.insertAdjacentHTML('beforeend', `<span class="bd r" title="Rating ${it.rating / 20}/5">★${it.rating / 20}</span>`);
+  if (it.subj != null) b.insertAdjacentHTML('beforeend',
+    `<span class="bd sj" title="Subject ~${Math.round(it.subj * 100)}% Of Frame${it.np ? ' · ' + it.np + ' People' : ''}${it.farea ? ' · Face ' + Math.round(it.farea * 100) + '%' : ''}${it.blur != null ? ' · Sharpness ' + Math.round(it.blur) : ''}">◈${Math.round(it.subj * 100)}%</span>`);
 }
 /* performer hover tooltip — avatars, pool counts, stash links (face-matcher pattern) */
 const STASH_URL = 'http://192.168.0.31:9999';
@@ -1301,13 +1877,66 @@ ptip.addEventListener('mouseenter', () => clearTimeout(ptipHide));
 ptip.addEventListener('mouseleave', () => { ptip.style.display = 'none'; });
 function updSelCnt() {
   document.body.classList.toggle('selon', sel.size > 0);
-  document.getElementById('selCnt').textContent = sel.size + ' Selected';
+  /* count selected images the current filter hides — filtering never clears
+     the selection, so these are still eligible for bulk ops while invisible */
+  let hid = 0;
+  if (sel.size) { const vis = new Set(filtPool().map(it => it.img)); for (const s of sel) if (!vis.has(s)) hid++; }
+  const el = document.getElementById('selCnt');
+  el.textContent = sel.size + ' Selected' + (hid ? ' · ' + hid + ' Hidden' : '');
+  el.title = hid ? hid + ' Selected Image' + (hid > 1 ? 's' : '') + ' Hidden By The Current Filter — Bulk Ops Still Apply' : '';
   document.getElementById('applyInfo').textContent = sel.size ? `Actions Apply To ${sel.size} Image${sel.size > 1 ? 's' : ''}` : 'Select Images To Act On';
   renderReports();
 }
+/* selection changed — under the Selected-only filter the view must re-render
+   so deselected images actually leave the grid */
+function selChanged() { updSelCnt(); refreshStates(); if (FILTERS.sel) renderGrid(); }
 /* performer chip bar — filter chips like Stash's: click toggles the chip active and
    filters the grid to that performer; all chips stay visible (counts ignore the perf
    filter itself); when images are selected, chips show that selection's performers */
+function renderPoolDirs() {
+  const w = document.getElementById('poolDirs');
+  document.getElementById('poolSecCnt').textContent = pool.length ? '· ' + pool.length + (poolTrunc ? ' Of ' + (pool.length + poolTrunc) : '') : '';
+  const m = new Map();
+  for (const it of pool) { const k = it.dir || '(no dir)'; m.set(k, (m.get(k) || 0) + 1); }
+  w.innerHTML = '';
+  if (!m.size) { w.innerHTML = '<span style="color:#555;font-size:11px;padding-left:8px">Load A Pool</span>'; return; }
+  for (const [dir, n] of [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
+    const c = document.createElement('span');
+    c.className = 'dchip' + (FILTERS.dir === dir ? ' on' : '') + (XDIRS.has(dir) ? ' neg' : '');
+    const i = document.createElement('i');
+    i.textContent = dir === '(no dir)' ? dir : (dir.split(/[\/]/).filter(Boolean).pop() || dir);
+    i.title = dir;
+    const b = document.createElement('b'); b.textContent = n;
+    const x = document.createElement('i'); x.className = 'dx'; x.textContent = '×';
+    x.title = 'Remove This Directory From The Pool';
+    x.onclick = e => { e.stopPropagation(); removeDir(dir); };
+    c.appendChild(i); c.appendChild(b); c.appendChild(x);
+    c.title = 'Click = Show Only This Directory · Shift+Click = Exclude It · × = Remove From Pool';
+    c.onclick = e => {
+      if (e && e.shiftKey) {
+        XDIRS.has(dir) ? XDIRS.delete(dir) : (XDIRS.add(dir), FILTERS.dir === dir && (FILTERS.dir = null));
+      } else {
+        FILTERS.dir = FILTERS.dir === dir ? null : dir;
+        if (FILTERS.dir) XDIRS.delete(dir);
+      }
+      renderGrid();
+    };
+    w.appendChild(c);
+  }
+}
+/* drop one directory's images from the pool entirely — also purges them from
+   the selection and any solo/exclude state pointing at the dir */
+function removeDir(dir) {
+  pool = pool.filter(it => (it.dir || '(no dir)') !== dir);
+  const alive = new Set(pool.map(it => it.img));
+  for (const img of [...sel]) if (!alive.has(img)) sel.delete(img);
+  byImg = Object.fromEntries(pool.map(it => [it.img, it]));
+  if (FILTERS.dir === dir) FILTERS.dir = null;
+  XDIRS.delete(dir);
+  if (ISO) for (const img of [...ISO]) if (!alive.has(img)) ISO.delete(img);
+  poolVer++;
+  renderGrid();
+}
 function renderPerfBar() {
   const bar = document.getElementById('perfBar'), chips = document.getElementById('pbChips'),
         more = document.getElementById('pbMore');
@@ -1383,14 +2012,21 @@ function renderPerfBar() {
     });
   } else for (const [id, n] of rows) {
     const c = document.createElement('span');
-    c.className = 'pchip';
+    c.className = 'pchip rem';
     const av = document.createElement('img');
     av.src = `/perf/${id}`;
     av.onerror = () => { av.style.visibility = 'hidden'; av.style.width = '0'; };
     c.appendChild(av);
     c.appendChild(document.createTextNode(names[id]));
     const b = document.createElement('b'); b.textContent = n; c.appendChild(b);
-    c.title = 'Filter Grid To ' + names[id] + ' · Alt+Click = Exclude';
+    const i = document.createElement('i'); i.textContent = '×';
+    i.title = 'Remove From Selection';
+    i.onclick = e => {
+      e.stopPropagation();
+      armConfirm(c, `Remove '${names[id]}' from ${sel.size} images?`, () => assignPerf({pid: id, name: names[id]}, true));
+    };
+    c.appendChild(i);
+    c.title = 'Filter Grid To ' + names[id] + ' · Alt+Click = Exclude · × Removes From Selection';
     c.onclick = e => cardFilter(PFILTER, id, e);
     chips.appendChild(c);
   }
@@ -1453,8 +2089,9 @@ function gridCols(grid) {
 function cardKeys(c) {
   c.tabIndex = 0;
   c.onkeydown = e => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); return; }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); c.click(); return; }
     if (!e.key.startsWith('Arrow')) return;
+    e.stopPropagation();
     const cards = [...c.parentElement.children].filter(x => x.classList && x.classList.contains('tcard'));
     const i = cards.indexOf(c);
     if (i < 0) return;
@@ -1533,24 +2170,32 @@ document.getElementById('navTagQ').oninput = () => renderNavTags();
 function tagCards(gridId, cntId, qId) {
   const grid = document.getElementById(gridId);
   const src = sel.size ? pool.filter(it => sel.has(it.img)) : filtPool(false, true);
-  const cnt = new Map();
-  for (const it of src) for (const t of it.tids) {
-    const id = String(t);
-    cnt.set(id, (cnt.get(id) || 0) + 1);
+  const cnt = new Map(), vcnt = new Map(); // direct tags vs inherited-only (performer) tags
+  for (const it of src) {
+    for (const t of it.tids) {
+      const id = String(t);
+      cnt.set(id, (cnt.get(id) || 0) + 1);
+    }
+    for (const t of (it.ptags || [])) {
+      const id = String(t);
+      if (!it.tids.includes(id)) vcnt.set(id, (vcnt.get(id) || 0) + 1);
+    }
   }
-  document.getElementById(cntId).textContent = '· ' + cnt.size + (sel.size ? ' sel' : '');
+  document.getElementById(cntId).textContent = '· ' + (cnt.size + vcnt.size) + (sel.size ? ' sel' : '');
   const q = document.getElementById(qId).value.trim().toLowerCase();
-  const rows = [...cnt.entries()].sort((a, b) => (HOTTAGS.has(b[0]) - HOTTAGS.has(a[0])) || b[1] - a[1]
-    || (tagNames[a[0]] || '').localeCompare(tagNames[b[0]] || ''))
-    .filter(([id]) => TFILTER.has(id) || HOTTAGS.has(id) || !q || (tagNames[id] || '').toLowerCase().includes(q));
+  const rows = [...new Set([...cnt.keys(), ...vcnt.keys()])]
+    .map(id => [id, cnt.get(id) || 0, vcnt.get(id) || 0])
+    .sort((a, b) => (HOTTAGS.has(b[0]) - HOTTAGS.has(a[0])) || (b[1] + b[2]) - (a[1] + a[2])
+      || (tagNames[a[0]] || '').localeCompare(tagNames[b[0]] || ''))
+    .filter(([id]) => !q || (tagNames[id] || '#' + id).toLowerCase().includes(q));
   grid.innerHTML = '';
   if (!rows.length) {
     grid.innerHTML = '<span style="color:#555;font-size:12px">' + (pool.length ? (q ? 'No Matching Tags' : 'No Tags In View') : 'Load A Pool') + '</span>';
     return;
   }
-  for (const [id, n] of rows) {
+  for (const [id, n, v] of rows) {
     const c = document.createElement('div');
-    c.className = 'tcard' + (TFILTER.has(id) ? ' on' : '');
+    c.className = 'tcard' + (TFILTER.has(id) ? ' on' : '') + (!n && v ? ' vtag' : '');
     c.dataset.fid = id;
     cardKeys(c);
     const av = document.createElement('img');
@@ -1562,10 +2207,51 @@ function tagCards(gridId, cntId, qId) {
       av.replaceWith(fb);
     };
     c.appendChild(av);
-    const cb = document.createElement('div'); cb.className = 'tc'; cb.textContent = n; c.appendChild(cb);
+    const cb = document.createElement('div'); cb.className = 'tc';
+    cb.textContent = n && v ? `${n} (${v})` : String(n || v); // '12 (8)' = 12 direct, 8 inherited
+    c.appendChild(cb);
     const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = tagNames[id] || '#' + id; c.appendChild(nm);
-    c.title = (TFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + (tagNames[id] || '#' + id) + ' · Shift+Click = Range · Alt+Click = Exclude';
-    c.onclick = e => cardFilter(TFILTER, id, e, grid);
+    c.title = (!n && v && sel.size ? `Click = Apply '${tagNames[id] || '#' + id}' To ${sel.size} Selected — Then Clicks Filter` :
+      (TFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + (tagNames[id] || '#' + id))
+      + (v ? ` · ${v} Inherited Via Performer` : '') + ' · Shift+Click = Range · Alt+Click = Exclude'
+      + (sel.size ? ' · × Removes From Selection' : '');
+    if (sel.size) {
+      if (n) { // × removes only real tags — an inherited tag isn't on the image
+        const tx = document.createElement('i');
+        tx.className = 'tx'; tx.textContent = '×'; tx.title = 'Remove From Selection';
+        tx.onclick = e => {
+          e.stopPropagation();
+          armConfirm(c, `Remove '${tagNames[id] || id}' from ${sel.size} images?`, () => untagSel(id, tagNames[id] || '#' + id));
+        };
+        c.appendChild(tx);
+      }
+      /* '+' propagates the tag to every selected image — the fix for
+         '2 of 10 in this cluster already have it, apply to the rest' */
+      const ta = document.createElement('i');
+      ta.className = 'ta'; ta.textContent = '+';
+      ta.title = `Apply '${tagNames[id] || '#' + id}' To ${sel.size} Selected`;
+      ta.onclick = e => {
+        e.stopPropagation();
+        applySync({add_tags: [id]}, it => { if (!it.tids.includes(id)) it.tids.push(id); },
+          '+ ' + (tagNames[id] || '#' + id));
+        bumpMRU(id, tagNames[id]); bumpRecent('tag', id, tagNames[id]); HOTTAGS.add(id);
+        renderReports();
+      };
+      c.appendChild(ta);
+    }
+    c.onclick = e => {
+      /* ghost cards — nothing real exists to filter to yet, so a plain click
+         propagates the tag to the selection first; once written, the card is
+         solid and clicks filter as usual */
+      if (!n && v && sel.size && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        applySync({add_tags: [id]}, it => { if (!it.tids.includes(id)) it.tids.push(id); },
+          '+ ' + (tagNames[id] || '#' + id));
+        bumpMRU(id, tagNames[id]); bumpRecent('tag', id, tagNames[id]); HOTTAGS.add(id);
+        renderReports();
+        return;
+      }
+      cardFilter(TFILTER, id, e, grid);
+    };
     grid.appendChild(c);
   }
 }
@@ -1577,24 +2263,35 @@ function tagCards(gridId, cntId, qId) {
 function perfCards(gridId, cntId, qId) {
   const grid = document.getElementById(gridId);
   const src = sel.size ? pool.filter(it => sel.has(it.img)) : filtPool(true);
-  const cnt = new Map(), names = {};
-  for (const it of src) for (const p of it.perfs) {
-    const id = String(p.pid); names[id] = p.name || '';
-    cnt.set(id, (cnt.get(id) || 0) + 1);
+  const cnt = new Map(), vcnt = new Map(), names = {}; // direct perfs vs gallery-inherited
+  for (const it of src) {
+    const own = new Set(it.perfs.map(p => String(p.pid)));
+    for (const p of it.perfs) {
+      const id = String(p.pid); names[id] = p.name || '';
+      cnt.set(id, (cnt.get(id) || 0) + 1);
+    }
+    for (const p of (it.gperfs || [])) {
+      const id = String(p.pid);
+      if (own.has(id)) continue;
+      names[id] = p.name || '';
+      vcnt.set(id, (vcnt.get(id) || 0) + 1);
+    }
   }
-  document.getElementById(cntId).textContent = '· ' + cnt.size + (sel.size ? ' sel' : '');
+  document.getElementById(cntId).textContent = '· ' + (cnt.size + vcnt.size) + (sel.size ? ' sel' : '');
   const q = document.getElementById(qId).value.trim().toLowerCase();
-  const rows = [...cnt.entries()].sort((a, b) => (HOTPERF.has(b[0]) - HOTPERF.has(a[0])) || b[1] - a[1]
-    || names[a[0]].localeCompare(names[b[0]]))
-    .filter(([id]) => PFILTER.has(id) || HOTPERF.has(id) || !q || names[id].toLowerCase().includes(q));
+  const rows = [...new Set([...cnt.keys(), ...vcnt.keys()])]
+    .map(id => [id, cnt.get(id) || 0, vcnt.get(id) || 0])
+    .sort((a, b) => (HOTPERF.has(b[0]) - HOTPERF.has(a[0])) || (b[1] + b[2]) - (a[1] + a[2])
+      || names[a[0]].localeCompare(names[b[0]]))
+    .filter(([id]) => !q || names[id].toLowerCase().includes(q));
   grid.innerHTML = '';
   if (!rows.length) {
     grid.innerHTML = '<span style="color:#555;font-size:12px">' + (pool.length ? (q ? 'No Matching Performers' : 'No Performers In View') : 'Load A Pool') + '</span>';
     return;
   }
-  for (const [id, n] of rows) {
+  for (const [id, n, v] of rows) {
     const c = document.createElement('div');
-    c.className = 'tcard pav' + (PFILTER.has(id) ? ' on' : '');
+    c.className = 'tcard pav' + (PFILTER.has(id) ? ' on' : '') + (!n && v ? ' vtag' : '');
     c.dataset.fid = id;
     cardKeys(c);
     const av = document.createElement('img');
@@ -1606,10 +2303,40 @@ function perfCards(gridId, cntId, qId) {
       av.replaceWith(fb);
     };
     c.appendChild(av);
-    const cb = document.createElement('div'); cb.className = 'tc'; cb.textContent = n; c.appendChild(cb);
+    const cb = document.createElement('div'); cb.className = 'tc';
+    cb.textContent = n && v ? `${n} (${v})` : String(n || v); // '12 (8)' = 12 assigned, 8 via gallery
+    c.appendChild(cb);
     const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = names[id]; c.appendChild(nm);
-    c.title = (PFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + names[id] + ' · Shift+Click = Range · Alt+Click = Exclude';
-    c.onclick = e => cardFilter(PFILTER, id, e, grid);
+    c.title = (!n && v && sel.size ? `Click = Assign '${names[id]}' To ${sel.size} Selected — Then Clicks Filter` :
+      (PFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + names[id])
+      + (v ? ` · ${v} Inherited Via Gallery` : '') + ' · Shift+Click = Range · Alt+Click = Exclude'
+      + (sel.size ? ' · × Removes From Selection' : '');
+    if (sel.size) {
+      if (n) { // × removes only assigned perfs — a gallery-inherited perf isn't on the image
+        const tx = document.createElement('i');
+        tx.className = 'tx'; tx.textContent = '×'; tx.title = 'Remove From Selection';
+        tx.onclick = e => {
+          e.stopPropagation();
+          armConfirm(c, `Remove '${names[id]}' from ${sel.size} images?`, () => assignPerf({pid: id, name: names[id]}, true));
+        };
+        c.appendChild(tx);
+      }
+      const ta = document.createElement('i');
+      ta.className = 'ta'; ta.textContent = '+';
+      ta.title = `Apply '${names[id]}' To ${sel.size} Selected`;
+      ta.onclick = e => { e.stopPropagation(); assignPerf({pid: id, name: names[id]}, false); renderReports(); };
+      c.appendChild(ta);
+    }
+    c.onclick = e => {
+      /* ghost cards — gallery-inherited only; plain click assigns first,
+         then the now-solid card filters as usual */
+      if (!n && v && sel.size && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        assignPerf({pid: id, name: names[id]}, false);
+        renderReports();
+        return;
+      }
+      cardFilter(PFILTER, id, e, grid);
+    };
     grid.appendChild(c);
   }
 }
@@ -1635,7 +2362,7 @@ function renderStudioGrid() {
   const q = document.getElementById('stuRepQ').value.trim().toLowerCase();
   const rows = [...cnt.entries()].sort((a, b) => (HOTSTU.has(b[0]) - HOTSTU.has(a[0])) || b[1] - a[1]
     || names[a[0]].localeCompare(names[b[0]]))
-    .filter(([id]) => SFILTER.has(id) || HOTSTU.has(id) || !q || names[id].toLowerCase().includes(q));
+    .filter(([id]) => !q || names[id].toLowerCase().includes(q));
   grid.innerHTML = '';
   if (!rows.length) {
     grid.innerHTML = '<span style="color:#555;font-size:12px">' + (pool.length ? (q ? 'No Matching Studios' : 'No Studios In View') : 'Load A Pool') + '</span>';
@@ -1657,7 +2384,14 @@ function renderStudioGrid() {
     c.appendChild(av);
     const cb = document.createElement('div'); cb.className = 'tc'; cb.textContent = n; c.appendChild(cb);
     const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = names[id]; c.appendChild(nm);
-    c.title = (SFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + names[id] + ' · Shift+Click = Range · Alt+Click = Exclude';
+    c.title = (SFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + names[id] + ' · Shift+Click = Range · Alt+Click = Exclude' + (sel.size ? ' · + Sets On Selection' : '');
+    if (sel.size) {
+      const ta = document.createElement('i');
+      ta.className = 'ta'; ta.textContent = '+';
+      ta.title = `Set Studio '${names[id]}' On ${sel.size} Selected`;
+      ta.onclick = e => { e.stopPropagation(); assignStudio(id, names[id]); renderReports(); };
+      c.appendChild(ta);
+    }
     c.onclick = e => cardFilter(SFILTER, id, e, grid);
     grid.appendChild(c);
   }
@@ -2171,13 +2905,131 @@ document.getElementById('pbMore').onclick = () => {
   document.getElementById('pbMore').textContent = bar.classList.contains('exp') ? 'Show Less ▴' : 'Show More ▾';
 };
 
-document.getElementById('selAll').onclick = () => { filtPool().forEach(it => sel.add(it.img)); renderGrid(); refreshStates(); };
-document.getElementById('selNone').onclick = () => { sel.clear(); renderGrid(); refreshStates(); };
-document.getElementById('selInv').onclick = () => {
+const selAllV = () => { filtPool().forEach(it => sel.add(it.img)); renderGrid(); refreshStates(); };
+const selNoneV = () => { sel.clear(); renderGrid(); refreshStates(); };
+const selInvV = () => {
   filtPool().forEach(it => sel.has(it.img) ? sel.delete(it.img) : sel.add(it.img));
   renderGrid(); refreshStates();
 };
-document.getElementById('grpSel').onchange = renderGrid;
+/* Select ▾ menu — PM-style: basic ops on top, criteria selection below.
+   criteria rows show live match counts against the current filtered view
+   and REPLACE the selection with the matching images */
+const selMenu = document.getElementById('selMenu');
+const closeSelMenu = () => selMenu.classList.remove('open');
+function openSelMenu() {
+  selMenu.innerHTML = '';
+  const mk = (label, fn, hint) => {
+    const d = document.createElement('div');
+    d.className = 'srow';
+    d.appendChild(document.createTextNode(label));
+    if (hint) { const s = document.createElement('span'); s.className = 'sk'; s.textContent = hint; d.appendChild(s); }
+    d.onclick = () => { closeSelMenu(); fn(); };
+    selMenu.appendChild(d);
+  };
+  const sep = () => { const s = document.createElement('div'); s.className = 'ssep'; selMenu.appendChild(s); };
+  mk('All', selAllV, 'Ctrl+A');
+  mk('None', selNoneV, 'Ctrl+D');
+  mk('Invert', selInvV, 'Ctrl+I');
+  sep();
+  const items = filtPool();
+  /* criteria — replace the selection with the images in the view matching the
+     predicate. pure selection op: the view itself doesn't change (the Selected
+     chip can isolate to the pick-list if wanted). empty match just flashes */
+  const crit = (label, pred) => mk(label + ' · ' + items.filter(pred).length, () => {
+    sel.clear();
+    items.forEach(it => { if (pred(it)) sel.add(it.img); });
+    if (!sel.size) flash('No Images Match ' + label, 'err');
+    renderGrid(); refreshStates();
+  });
+  crit('Untagged', it => !it.tids.length);
+  crit('Unrated', it => !it.rating);
+  crit('No Performer', it => !it.perfs.length);
+  crit('No Studio', it => !it.studio);
+  selMenu.classList.add('open');
+}
+document.getElementById('selMenuBtn').onclick = e => {
+  e.stopPropagation();
+  selMenu.classList.contains('open') ? closeSelMenu() : openSelMenu();
+};
+document.addEventListener('click', e => {
+  if (!e.target.closest('.selwrap')) {
+    closeSelMenu();
+    document.getElementById('filtMenu').classList.remove('open');
+    document.getElementById('dispMenu').classList.remove('open');
+  }
+});
+
+/* keyboard focus ring over the thumb grid — arrows move, space/x toggles,
+   enter opens the lightbox. index aligns with `order` (DOM thumb order) */
+let focIdx = -1;
+function markFocus() {
+  const ths = document.querySelectorAll('#grid .th');
+  if (focIdx >= ths.length) focIdx = -1;
+  ths.forEach((t, j) => t.classList.toggle('foc', j === focIdx));
+}
+function setFocus(i) {
+  const ths = document.querySelectorAll('#grid .th');
+  if (!ths.length) { focIdx = -1; return; }
+  focIdx = Math.max(0, Math.min(i, ths.length - 1));
+  markFocus();
+  ths[focIdx].scrollIntoView({block: 'nearest'});
+}
+function thumbCols() {
+  const ths = [...document.querySelectorAll('#grid .th')];
+  if (!ths.length) return 1;
+  const y = ths[0].offsetTop;
+  let c = 0;
+  while (c < ths.length && ths[c].offsetTop === y) c++;
+  return c || 1;
+}
+function focToggle() {
+  if (focIdx < 0 || focIdx >= order.length) return;
+  const img = order[focIdx];
+  sel.has(img) ? sel.delete(img) : sel.add(img);
+  lastIdx = focIdx;
+  document.querySelectorAll('#grid .th')[focIdx].classList.toggle('sel', sel.has(img));
+  selChanged();
+}
+/* each grouping remembers its own sort — cluster modes default to Cluster
+   Size, field modes keep filename; an explicit pick is remembered per-mode */
+let grpSortMem = {};
+try { grpSortMem = JSON.parse(localStorage.getItem('bulkGrpSort') || '{}'); } catch (e) {}
+const CLUS_MODES = ['seq', 'similar', 'faces', 'clip'];
+const grpSelEl = document.getElementById('grpSel');
+const modeSort = mode => grpSortMem[mode] || (CLUS_MODES.includes(mode) ? 'gsize' : 'file');
+grpSelEl.onchange = () => {
+  const sk = modeSort(grpSelEl.value);
+  if (SORTS[sk] && sk !== sortKey) { sortKey = sk; sortDir = SORTS[sk].d; randRank = null; syncSortUI(); }
+  renderGrid();
+};
+if (SORTS[modeSort(grpSelEl.value)]) { sortKey = modeSort(grpSelEl.value); sortDir = SORTS[sortKey].d; }
+const sortSelEl = document.getElementById('sortSel'), sortDirEl = document.getElementById('sortDir');
+function syncSortUI() {
+  sortSelEl.value = sortKey;
+  if (sortKey === 'rand') { sortDirEl.textContent = '⟳'; sortDirEl.title = 'Reshuffle'; }
+  else { sortDirEl.textContent = sortDir > 0 ? '▲' : '▼'; sortDirEl.title = (sortDir > 0 ? 'Ascending' : 'Descending') + ' — Click To Flip'; }
+}
+sortSelEl.onchange = () => {
+  sortKey = sortSelEl.value; sortDir = SORTS[sortKey].d;
+  randRank = null;
+  localStorage.setItem('bt_sortk', sortKey); localStorage.setItem('bt_sortd', sortDir);
+  grpSortMem[grpSelEl.value] = sortKey;
+  localStorage.setItem('bulkGrpSort', JSON.stringify(grpSortMem));
+  syncSortUI(); renderGrid();
+};
+sortDirEl.onclick = () => {
+  if (sortKey === 'rand') randRank = null;
+  else { sortDir = -sortDir; localStorage.setItem('bt_sortd', sortDir); }
+  syncSortUI(); renderGrid();
+};
+syncSortUI();
+const minClsEl = document.getElementById('minCls');
+minClsEl.value = localStorage.getItem('bulkMinCls') || 2;
+minClsEl.onchange = () => {
+  minClsEl.value = Math.max(1, Math.min(99, +minClsEl.value || 1));
+  localStorage.setItem('bulkMinCls', minClsEl.value);
+  renderGrid();
+};
 
 /* drag-lasso selection on the grid background */
 {
@@ -2188,7 +3040,10 @@ document.getElementById('grpSel').onchange = renderGrid;
     const el = document.createElement('div');
     el.className = 'lasso';
     document.body.appendChild(el);
-    lasso = {x0: e.clientX, y0: e.clientY, el,
+    const badge = document.createElement('div');
+    badge.className = 'lasson';
+    document.body.appendChild(badge);
+    lasso = {x0: e.clientX, y0: e.clientY, el, badge,
              rects: [...document.querySelectorAll('.th')].map(t => t.getBoundingClientRect()),
              additive: e.ctrlKey || e.shiftKey || e.metaKey, moved: false};
     e.preventDefault();
@@ -2199,11 +3054,17 @@ document.getElementById('grpSel').onchange = renderGrid;
     const w = Math.abs(e.clientX - lasso.x0), h = Math.abs(e.clientY - lasso.y0);
     Object.assign(lasso.el.style, {left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px'});
     lasso.moved = lasso.moved || w > 4 || h > 4;
+    let n = 0;
+    for (const rc of lasso.rects) if (rc.left < x + w && rc.right > x && rc.top < y + h && rc.bottom > y) n++;
+    lasso.badge.textContent = '+' + n;
+    Object.assign(lasso.badge.style,
+      {left: e.clientX + 14 + 'px', top: e.clientY - 26 + 'px', display: lasso.moved ? 'block' : 'none'});
   });
   document.addEventListener('mouseup', () => {
     if (!lasso) return;
     const r = lasso.el.getBoundingClientRect();
     lasso.el.remove();
+    lasso.badge.remove();
     if (lasso.moved) {
       if (!lasso.additive) sel.clear();
       lasso.rects.forEach((rc, i) => {
@@ -2211,12 +3072,12 @@ document.getElementById('grpSel').onchange = renderGrid;
           sel.add(order[i]);
       });
       document.querySelectorAll('.th').forEach((th, i) => th.classList.toggle('sel', sel.has(order[i])));
-      updSelCnt(); refreshStates();
+      selChanged();
     } else if (!lasso.additive && sel.size) {
       // plain click on empty grid space — clear selection (standard behavior)
       sel.clear();
       document.querySelectorAll('.th').forEach(th => th.classList.remove('sel'));
-      updSelCnt(); refreshStates();
+      selChanged();
     }
     lasso = null;
   });
@@ -2230,27 +3091,230 @@ function clipSource() {
   if (sel.size === 1) return byImg[[...sel][0]];
   return null;
 }
-[['fNop','nop'],['fNos','nos'],['fNot','not']].forEach(([id, k]) => {
-  document.getElementById(id).onclick = e => { FILTERS[k] = !FILTERS[k]; e.target.classList.toggle('on', FILTERS[k]); renderGrid(); };
-});
-document.getElementById('fBand').onclick = e => {
-  const flat = document.getElementById('grid').classList.toggle('flat');
-  e.target.classList.toggle('on', !flat);
-  localStorage.setItem('bulkBands', flat ? '0' : '1');
-};
-if (localStorage.getItem('bulkBands') === '0') {
-  document.getElementById('grid').classList.add('flat');
-  document.getElementById('fBand').classList.remove('on');
+/* view filters — dropdown menu; rows carry live counts from the current
+   view and stay open while toggling so filters stack. the button badge
+   shows the active count */
+const QFILTERS = [
+  ['nop', 'No Performer', it => !it.perfs.length],
+  ['nos', 'No Studio', it => !it.studio],
+  ['not', 'Untagged', it => !it.tids.length],
+  ['nur', 'Unrated', it => !it.rating],
+  ['nog', 'No Gallery', it => !it.gals.length],
+  ['cls', 'Close-Up', it => it.subj != null && it.subj >= 0.45],
+  ['grp2', 'Group Shot', it => (it.np || 0) >= 2],
+  ['sug', 'Suggestions', it => !!it.fsug || (it.gperfs || []).length > 0],
+  ['sel', 'Selected', it => sel.has(it.img)],
+];
+const filtMenu = document.getElementById('filtMenu'), filtMenuBtn = document.getElementById('filtMenuBtn');
+function updFiltBtn() {
+  const n = QFILTERS.filter(([k]) => FILTERS[k]).length + Object.values(CFILT).filter(Boolean).length;
+  filtMenuBtn.textContent = n ? `Filter ·${n} ▾` : 'Filter ▾';
+  filtMenuBtn.classList.toggle('fon', n > 0);
 }
-document.getElementById('fStu').onclick = e => {
-  const nostu = document.getElementById('grid').classList.toggle('nostu');
-  e.target.classList.toggle('on', !nostu);
-  localStorage.setItem('bulkStu', nostu ? '0' : '1');
-};
-if (localStorage.getItem('bulkStu') === '0') {
-  document.getElementById('grid').classList.add('nostu');
-  document.getElementById('fStu').classList.remove('on');
+function openFiltMenu() {
+  filtMenu.innerHTML = '';
+  const items = filtPool();
+  QFILTERS.forEach(([k, label, pred]) => {
+    const d = document.createElement('div');
+    d.className = 'srow' + (FILTERS[k] ? ' on' : '');
+    d.appendChild(document.createTextNode(label));
+    const s = document.createElement('span'); s.className = 'sk';
+    s.textContent = items.filter(pred).length;
+    d.appendChild(s);
+    d.onclick = e => {
+      e.stopPropagation();
+      FILTERS[k] = !FILTERS[k];
+      updFiltBtn();
+      renderGrid();
+      openFiltMenu(); // rebuild rows — counts and on-states shift post-toggle
+    };
+    filtMenu.appendChild(d);
+  });
+  /* match-mode rows — only relevant once a set holds 2+ picks. mirrors
+     Stash's 'includes / includes all' criterion modifier */
+  [['Performer', PFILTER, 'p'], ['Tag', TFILTER, 't']].forEach(([label, set, key]) => {
+    if (set.size < 2) return;
+    const d = document.createElement('div');
+    d.className = 'srow srowm';
+    d.appendChild(document.createTextNode(label + 's Match'));
+    const segs = document.createElement('span'); segs.className = 'segs';
+    for (const m of ['any', 'all']) {
+      const s = document.createElement('span');
+      s.className = 'seg' + (MATCH[key] === m ? ' on' : '');
+      s.textContent = m === 'any' ? 'Any' : 'All';
+      s.title = m === 'any' ? 'Show Images Having At Least One Picked ' + label
+                            : 'Show Only Images Having Every Picked ' + label;
+      s.onclick = e => {
+        e.stopPropagation();
+        MATCH[key] = m;
+        localStorage.setItem('bulkMatch', JSON.stringify({p: MATCH.p, t: MATCH.t}));
+        renderGrid(); openFiltMenu();
+      };
+      segs.appendChild(s);
+    }
+    d.appendChild(segs);
+    filtMenu.appendChild(d);
+  });
+  /* CLIP filters moved to the clipbar band — this row is just a pointer */
+  const scanned = items.filter(it => it.pred).length;
+  if (scanned) {
+    const d = document.createElement('div');
+    d.className = 'srow srowm';
+    d.appendChild(document.createTextNode('CLIP Filters'));
+    const s = document.createElement('span'); s.className = 'sk';
+    s.textContent = CLIPBAR ? 'band open' : `${scanned} scanned →`;
+    d.appendChild(s);
+    d.onclick = e => {
+      e.stopPropagation();
+      if (!CLIPBAR) { CLIPBAR = true; localStorage.setItem('bulkClipBar', '1'); updClipBar(); }
+      filtMenu.classList.remove('open');
+    };
+    filtMenu.appendChild(d);
+  }
+  filtMenu.classList.add('open');
 }
+filtMenuBtn.onclick = e => {
+  e.stopPropagation();
+  filtMenu.classList.contains('open') ? filtMenu.classList.remove('open') : openFiltMenu();
+};
+updFiltBtn();
+
+/* ---------- CLIP prediction band ----------
+   Second toolbar under .gtools — per-axis selects populated from pool preds.
+   Counts are computed on items filtered by everything EXCEPT clip filters so
+   picking a value doesn't collapse its own option list. */
+let CLIPBAR = localStorage.getItem('bulkClipBar') === '1';
+const clipChip = document.getElementById('clipChip'), clipbar = document.getElementById('clipbar');
+clipChip.onclick = () => {
+  CLIPBAR = !CLIPBAR;
+  localStorage.setItem('bulkClipBar', CLIPBAR ? '1' : '0');
+  updClipBar();
+};
+const CLIP_AXES = {pose: 'Pose', angle: 'Angle', style: 'Style', lighting: 'Lighting',
+                   framing: 'Framing', composition: 'Composition', body: 'Body', age: 'Age',
+                   hair_color: 'Hair', hair_length: 'Hair Length', ethnicity: 'Ethnicity',
+                   skin: 'Skin', tits: 'Tits', tits_type: 'Tits Type', pussy: 'Pussy', pubic: 'Pubic Hair'};
+function updClipBar() {
+  clipChip.classList.toggle('on', CLIPBAR);
+  clipChip.classList.toggle('fon', Object.values(CFILT).some(Boolean)); // filters active — matters when band is closed
+  if (!CLIPBAR) { clipbar.style.display = 'none'; return; }
+  clipbar.style.display = 'flex';
+  clipbar.innerHTML = '';
+  const base = filtPool(false, false, false, true); // counts ignore clip filters
+  const scanned = base.filter(it => it.pred).length;
+  const lab = document.createElement('span');
+  lab.className = 'clab';
+  lab.textContent = `clip · ${scanned}/${base.length} scanned`;
+  clipbar.appendChild(lab);
+  if (!scanned) {
+    const h = document.createElement('span');
+    h.className = 'cgrp';
+    h.textContent = 'no CLIP data — Group: Semantic (CLIP) or run a scan';
+    clipbar.appendChild(h);
+    return;
+  }
+  const ck = document.createElement('label');
+  ck.className = 'cgrp' + (CFILT._scan ? ' active' : '');
+  const cb = document.createElement('input');
+  cb.type = 'checkbox'; cb.className = 'chk'; cb.checked = !!CFILT._scan;
+  cb.onchange = () => {
+    if (cb.checked) CFILT._scan = 1; else delete CFILT._scan;
+    updFiltBtn(); renderGrid();
+  };
+  ck.appendChild(cb);
+  ck.appendChild(document.createTextNode('scanned only'));
+  clipbar.appendChild(ck);
+  const axes = {}, multiC = {};
+  base.forEach(it => {
+    const pr = it.pred;
+    if (!pr) return;
+    for (const ax in pr) {
+      if (ax === 'multi') (pr.multi || []).forEach(t => { multiC[t] = (multiC[t] || 0) + 1; });
+      else (axes[ax] = axes[ax] || {})[pr[ax]] = ((axes[ax] || {})[pr[ax]] || 0) + 1;
+    }
+  });
+  const mkSel = (ax, label, counts) => {
+    const g = document.createElement('span');
+    g.className = 'cgrp' + (CFILT[ax] ? ' active' : '');
+    g.appendChild(document.createTextNode(label));
+    const sel = document.createElement('select');
+    sel.className = 'csel';
+    const any = document.createElement('option');
+    any.value = ''; any.textContent = 'Any';
+    sel.appendChild(any);
+    Object.entries(counts).sort((a, b) => b[1] - a[1]).forEach(([l, n]) => {
+      const o = document.createElement('option');
+      o.value = l; o.textContent = `${l} (${n})`;
+      sel.appendChild(o);
+    });
+    sel.value = CFILT[ax] || '';
+    sel.onchange = () => {
+      if (sel.value) CFILT[ax] = sel.value; else delete CFILT[ax];
+      updFiltBtn(); renderGrid();
+    };
+    g.appendChild(sel);
+    clipbar.appendChild(g);
+  };
+  Object.keys(axes).sort((a, b) => (CLIP_AXES[a] || a).localeCompare(CLIP_AXES[b] || b))
+    .forEach(ax => mkSel(ax, CLIP_AXES[ax] || ax, axes[ax]));
+  if (Object.keys(multiC).length) mkSel('multi', 'Tag', multiC);
+  const cx = document.createElement('span');
+  cx.className = 'cx'; cx.textContent = 'Clear ×'; cx.title = 'Clear CLIP Filters';
+  cx.onclick = () => { for (const k in CFILT) delete CFILT[k]; updFiltBtn(); renderGrid(); };
+  clipbar.appendChild(cx);
+}
+
+/* display options — per-element visibility, persisted. a grid class marks
+   the hidden state (nostu/norate/noperf/notag/nothumb) so re-renders
+   can't fight the toggle. bands is a toolbar chip, not a menu row */
+const VIS = {
+  stu:   {cls: 'nostu',   key: 'bulkStu',      label: 'Studio Label'},
+  rate:  {cls: 'norate',  key: 'bulkVisRate',  label: 'Rating Badge'},
+  perf:  {cls: 'noperf',  key: 'bulkVisPerf',  label: 'Performer Badge'},
+  tag:   {cls: 'notag',   key: 'bulkVisTag',   label: 'Tag Badge'},
+  subj:  {cls: 'nosubj',  key: 'bulkVisSubj',  label: 'Subject Badge'},
+  thumb: {cls: 'nothumb', key: 'bulkVisThumb', label: 'Thumbnails'},
+};
+const dispMenu = document.getElementById('dispMenu'), dispMenuBtn = document.getElementById('dispMenuBtn'),
+      visGrid = document.getElementById('grid'), bandChip = document.getElementById('bandChip');
+Object.values(VIS).forEach(v => { if (localStorage.getItem(v.key) === '0') visGrid.classList.add(v.cls); });
+if (localStorage.getItem('bulkBands') === '0') { visGrid.classList.add('flat'); bandChip.classList.remove('on'); }
+bandChip.onclick = () => {
+  const off = visGrid.classList.toggle('flat');
+  bandChip.classList.toggle('on', !off);
+  localStorage.setItem('bulkBands', off ? '0' : '1');
+};
+const visOff = id => visGrid.classList.contains(VIS[id].cls);
+const EYE_ON  = '<svg viewBox="0 0 576 512"><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM144 256a144 144 0 1 1 288 0 144 144 0 1 1 -288 0zm144-64c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96-43-96-96-96c-2.8 0-5.6 .2-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg>',
+      EYE_OFF = '<svg viewBox="0 0 640 512"><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zm186.5 143C258.6 120.6 288.5 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c-34.8-25.2-54.3-59.8-54.3-97.8c0-35.3-28.7-64-64-64c-2.8 0-5.6 .2-8.4 .4l-56.2-45zM57.6 173C23.8 210.2 6.3 239.5 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c15 36.1 46.5 88.5 93.8 131.9c46.9 42.9 110.2 79.8 191.7 80.6c9.6-2.3 19.9-8.4 28.3-19.8c8.5-11.5 7.9-27.9-1.4-37.5c-41.7-33.4-72.3-89.7-77.4-119.4L57.6 173zM320 400c-44.2 0-80-35.8-80-80c0-8.8 1.4-17.2 4-25.2l102.5 81.2C335.5 393.2 327.9 400 320 400z"/></svg>';
+function openDispMenu() {
+  dispMenu.innerHTML = '';
+  Object.entries(VIS).forEach(([id, v]) => {
+    const off = visOff(id);
+    const d = document.createElement('div');
+    d.className = 'srow ' + (off ? 'voff' : 'von');
+    const lbl = document.createElement('span');
+    lbl.textContent = v.label;
+    d.appendChild(lbl);
+    const s = document.createElement('span'); s.className = 'sk';
+    s.innerHTML = off ? EYE_OFF : EYE_ON;
+    s.title = off ? 'Hidden' : 'Shown';
+    d.appendChild(s);
+    d.onclick = e => {
+      e.stopPropagation();
+      const nowOff = visGrid.classList.toggle(v.cls);
+      localStorage.setItem(v.key, nowOff ? '0' : '1');
+      if (id === 'thumb') paintGRects();
+      openDispMenu();
+    };
+    dispMenu.appendChild(d);
+  });
+  dispMenu.classList.add('open');
+}
+dispMenuBtn.onclick = e => {
+  e.stopPropagation();
+  dispMenu.classList.contains('open') ? dispMenu.classList.remove('open') : openDispMenu();
+};
 
 /* ---------- grid size slider (xxs/xs/s/m/l/xl/xxl) ---------- */
 const GSIZES = [[48,60],[64,80],[80,100],[100,125],[120,150],[150,188],[190,238],[240,300],[300,375]];
@@ -2313,6 +3377,32 @@ function selCoverage(tid) {
   return tot === 0 ? 'none' : n === 0 ? 'none' : n === tot ? 'all' : 'part';
 }
 /* remove a tag from every selected image — navigator card × overlay */
+/* navigator removal — the × on cards/perfBar chips. small selections untag
+   instantly; above ARM_SEL the first click opens an inline confirm popover
+   near the card so a misclick can't mass-untag */
+const ARM_SEL = 25;
+let _armBox = null, _armTimer = null;
+function closeArm() { if (_armBox) { _armBox.remove(); _armBox = null; } clearTimeout(_armTimer); }
+function armConfirm(anchor, text, fn) {
+  if (sel.size <= ARM_SEL) { fn(); return; }
+  closeArm();
+  const b = document.createElement('div');
+  b.className = 'armbox';
+  const lbl = document.createElement('span'); lbl.textContent = text;
+  const go = document.createElement('b'); go.textContent = 'Remove';
+  go.onclick = () => { closeArm(); fn(); };
+  b.appendChild(lbl); b.appendChild(go);
+  document.body.appendChild(b);
+  _armBox = b;
+  const r = anchor.getBoundingClientRect();
+  let x = r.left, y = r.bottom + 6;
+  if (x + b.offsetWidth > innerWidth - 8) x = Math.max(8, innerWidth - b.offsetWidth - 8);
+  if (y + b.offsetHeight > innerHeight - 8) y = r.top - b.offsetHeight - 6;
+  b.style.left = x + 'px'; b.style.top = y + 'px';
+  _armTimer = setTimeout(closeArm, 5000);
+}
+document.addEventListener('mousedown', e => { if (_armBox && !e.target.closest('.armbox')) closeArm(); }, true);
+
 function untagSel(tid, name) {
   if (!sel.size) { flash('Select Images First', 'err'); return; }
   const t = String(tid);
@@ -2328,6 +3418,14 @@ function applyTag(tid, name) {
   bumpMRU(t, name);
   bumpRecent('tag', t, name);
   cov === 'all' ? HOTTAGS.delete(t) : HOTTAGS.add(t);
+  /* rapid-fire tagging — a filtered apply clears the tagger filter and hands
+     focus back to it, so the next tag is one keystroke away */
+  const q = document.getElementById('rTagQ');
+  if (q && q.value) {
+    q.value = '';
+    q.dispatchEvent(new Event('input'));
+    q.focus();
+  }
 }
 function tbtn(tid, name, row) {
   const b = document.createElement('button');
@@ -2496,72 +3594,539 @@ stuQ.addEventListener('input', () => {
 stuQ.addEventListener('keydown', e => e.stopPropagation());
 document.getElementById('stuClear').onclick = () => assignStudio(null, null);
 
-/* rating */
-const starsEl = document.getElementById('stars');
-for (let i = 1; i <= 5; i++) {
-  const s = document.createElement('span');
-  s.textContent = '★'; s.dataset.v = i;
-  s.onclick = () => {
-    if (!sel.size) { flash('Select Images First', 'err'); return; }
-    applySync({rating: i * 20}, it => { it.rating = i * 20; }, '★'.repeat(i));
-  };
-  starsEl.appendChild(s);
+/* rating — Stash uses 5-point steps (0.5–5.0). click the left half of a star
+   for the half value, right half for the full one */
+const starStr = r => r ? '★'.repeat(Math.floor(r / 20)) + (r % 20 ? '½' : '') : '—';
+/* stash rating control — fa star icons (solid / half-stroke / outline).
+   hover previews the cumulative value at half-star precision (left half of a
+   star = half value); click sets it; clicking the current value clears */
+const STAR_D = 'M316.9 18C311.6 7 300.4 0 288.1 0s-23.4 7-28.8 18L195 150.3 51.4 171.5c-12 1.8-22 10.2-25.7 21.7s-.7 24.2 7.9 32.7L137.8 329 113.2 474.7c-2 12 3 24.2 12.9 31.3s23 8 33.8 2.3l128.3-68.5 128.3 68.5c10.8 5.7 23.9 4.9 33.8-2.3s14.9-19.3 12.9-31.3L438.5 329 542.7 225.9c8.6-8.5 11.7-21.2 7.9-32.7s-13.7-19.9-25.7-21.7L381.2 150.3 316.9 18z';
+let _scn = 0;
+function starIcon(kind) {
+  if (kind === 'h') {
+    const id = 'shc' + (++_scn);
+    return `<svg viewBox="0 0 576 512" class="sti h"><defs><clipPath id="${id}"><rect width="288" height="512"/></clipPath></defs><path class="ol" d="${STAR_D}"/><path class="fl" d="${STAR_D}" clip-path="url(#${id})"/></svg>`;
+  }
+  return `<svg viewBox="0 0 576 512" class="sti ${kind}"><path d="${STAR_D}"/></svg>`;
 }
+function mkStars(wrap, getV, onSet) {
+  const spans = [];
+  const render = v => spans.forEach((s, j) => {
+    const fv = (j + 1) * 20;
+    s.innerHTML = starIcon(v >= fv ? 'f' : v === fv - 10 ? 'h' : 'e');
+  });
+  for (let i = 1; i <= 5; i++) {
+    const s = document.createElement('span');
+    s.className = 'st'; s.dataset.v = i;
+    const val = e => {
+      const r = s.getBoundingClientRect();
+      return i * 20 - (e.clientX - r.left < r.width / 2 ? 10 : 0);
+    };
+    s.addEventListener('pointermove', e => render(val(e)));
+    s.addEventListener('click', e => { const v = val(e); onSet(v === getV() ? 0 : v); });
+    spans.push(s);
+    wrap.appendChild(s);
+  }
+  wrap.addEventListener('pointerleave', () => render(getV()));
+  render(getV());
+  return () => render(getV());
+}
+const starsEl = document.getElementById('stars');
+const selRating = () => {
+  let v = null;
+  for (const img of sel) {
+    const it = byImg[img];
+    const r = it ? (it.rating || 0) : 0;
+    if (v === null) v = r; else if (v !== r) return 0; // mixed — nothing lit
+  }
+  return v || 0;
+};
+const starsRefresh = mkStars(starsEl, selRating, v => {
+  if (!sel.size) { flash('Select Images First', 'err'); return; }
+  applySync({rating: v}, it => { it.rating = v || null; }, v ? starStr(v) : 'Rating Cleared');
+});
 const clr = document.createElement('span');
-clr.textContent = ' ✕'; clr.title = 'clear rating'; clr.style.fontSize = '13px';
+clr.className = 'stx'; clr.textContent = '✕'; clr.title = 'clear rating';
 clr.onclick = () => {
   if (!sel.size) return;
   applySync({rating: 0}, it => { it.rating = null; }, 'Rating Cleared');
 };
 starsEl.appendChild(clr);
-function updStars() {
-  // light the stars matching the selection's common rating (or partial)
-  let v = null, mixed = false;
-  for (const img of sel) {
-    const it = byImg[img];
-    const r = it ? (it.rating || 0) : 0;
-    if (v === null) v = r; else if (v !== r) mixed = true;
-  }
-  const n = mixed ? 0 : (v || 0) / 20;
-  starsEl.querySelectorAll('span[data-v]').forEach(s => s.classList.toggle('lit', +s.dataset.v <= n));
-}
+function updStars() { starsRefresh(); }
 updStars();
 
 /* ---------- lightbox ---------- */
 let lbIdx = -1;
+const lbImg = document.getElementById('lbImg'), lbStage = document.getElementById('lbStage'),
+      lbZPct = document.getElementById('lbZPct');
 function openLB(i) { lbIdx = i; renderLB(); document.getElementById('lb').className = 'lb open'; }
+
+/* zoom: scale + pan offsets applied as a transform on the centered img —
+   fit = s:1 x:0 y:0; wheel/buttons scale, drag pans when zoomed */
+const lbZ = {s: 1, x: 0, y: 0};
+function lbApplyZ() {
+  lbImg.style.transform = `translate(${lbZ.x}px,${lbZ.y}px) scale(${lbZ.s})`;
+  lbZPct.textContent = lbZ.s === 1 ? 'fit' : Math.round(lbZ.s * 100) + '%';
+  lbImg.style.cursor = lbZ.s > 1 ? 'grab' : '';
+}
+function lbZoomAt(f, px, py) {
+  const ns = Math.min(10, Math.max(.25, lbZ.s * f));
+  if (ns === lbZ.s) return;
+  const r = ns / lbZ.s, W = lbStage.clientWidth / 2, H = lbStage.clientHeight / 2;
+  if (px === undefined) { px = W; py = H; }
+  lbZ.x = px - W - (px - W - lbZ.x) * r;
+  lbZ.y = py - H - (py - H - lbZ.y) * r;
+  lbZ.s = ns;
+  lbApplyZ();
+}
+function lbZReset() { lbZ.s = 1; lbZ.x = lbZ.y = 0; lbApplyZ(); }
+document.getElementById('lbZIn').onclick = () => lbZoomAt(1.25);
+document.getElementById('lbZOut').onclick = () => lbZoomAt(.8);
+lbZPct.onclick = lbZReset;
+document.getElementById('lbZFit').onclick = lbZReset;
+lbStage.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = lbStage.getBoundingClientRect();
+  lbZoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top);
+}, {passive: false});
+lbImg.addEventListener('dblclick', e => {
+  const r = lbStage.getBoundingClientRect();
+  lbZ.s > 1 ? lbZReset() : lbZoomAt(2.5, e.clientX - r.left, e.clientY - r.top);
+});
+let lbDrag = null;
+lbImg.addEventListener('pointerdown', e => {
+  if (lbZ.s <= 1) return;
+  lbDrag = {x: e.clientX, y: e.clientY, ox: lbZ.x, oy: lbZ.y};
+  lbImg.setPointerCapture(e.pointerId);
+  lbImg.style.cursor = 'grabbing';
+});
+lbImg.addEventListener('pointermove', e => {
+  if (!lbDrag) return;
+  lbZ.x = lbDrag.ox + e.clientX - lbDrag.x;
+  lbZ.y = lbDrag.oy + e.clientY - lbDrag.y;
+  lbApplyZ();
+});
+lbImg.addEventListener('pointerup', () => { lbDrag = null; lbApplyZ(); });
+const lbFs = document.getElementById('lbFs');
+lbFs.onclick = () => document.fullscreenElement ? document.exitFullscreen()
+  : document.getElementById('lb').requestFullscreen().catch(() => {});
+const FA_EXPAND = 'M32 32C14.3 32 0 46.3 0 64v96c0 17.7 14.3 32 32 32s32-14.3 32-32V96h64c17.7 0 32-14.3 32-32s-14.3-32-32-32H32zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32v96c0 17.7 14.3 32 32 32h96c17.7 0 32-14.3 32-32s-14.3-32-32-32H64V352zM320 32c-17.7 0-32 14.3-32 32s14.3 32 32 32h64v64c0 17.7 14.3 32 32 32s32-14.3 32-32V64c0-17.7-14.3-32-32-32H320zM448 352c0-17.7-14.3-32-32-32s-32 14.3-32 32v64H320c-17.7 0-32 14.3-32 32s14.3 32 32 32h96c17.7 0 32-14.3 32-32V352z';
+const FA_COMPRESS = 'M160 64c0-17.7-14.3-32-32-32s-32 14.3-32 32v64H32c-17.7 0-32 14.3-32 32s14.3 32 32 32H128c17.7 0 32-14.3 32-32V64zM32 320c-17.7 0-32 14.3-32 32s14.3 32 32 32H96v64c0 17.7 14.3 32 32 32s32-14.3 32-32V352c0-17.7-14.3-32-32-32H32zM352 64c0-17.7-14.3-32-32-32s-32 14.3-32 32V160c0 17.7 14.3 32 32 32h96c17.7 0 32-14.3 32-32s-14.3-32-32-32H352V64zM320 320c-17.7 0-32 14.3-32 32v64c0 17.7 14.3 32 32 32s32-14.3 32-32V384h64c17.7 0 32-14.3 32-32s-14.3-32-32-32H320z';
+document.addEventListener('fullscreenchange', () => {
+  const fs = !!document.fullscreenElement;
+  lbFs.classList.toggle('on', fs);
+  document.getElementById('lbFsIcon').setAttribute('d', fs ? FA_COMPRESS : FA_EXPAND);
+});
+
+/* sidebar cards — same .tcard language as the navigator (img + .tfb fallback +
+   .tn name), compact size, linking to the stash entity page */
+function lbCard(cls, href, src, name, onRemove) {
+  const c = document.createElement('a');
+  c.className = 'tcard' + (cls ? ' ' + cls : '');
+  c.href = href; c.target = '_blank';
+  const av = document.createElement('img');
+  av.src = src; av.loading = 'lazy';
+  av.onerror = () => {
+    const fb = document.createElement('div'); fb.className = 'tfb';
+    fb.textContent = (name || '?')[0].toUpperCase();
+    av.replaceWith(fb);
+  };
+  c.appendChild(av);
+  const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = name;
+  c.appendChild(nm);
+  if (onRemove) {
+    const x = document.createElement('i');
+    x.className = 'lx'; x.textContent = '×'; x.title = 'Remove ' + name;
+    x.onclick = e => { e.preventDefault(); e.stopPropagation(); onRemove(); };
+    c.appendChild(x);
+  }
+  return c;
+}
+const lbDash = '<span style="color:#666">—</span>';
+/* perf profile hover for suggestion chips — reuses the navigator's #ptip node
+   and its own show/hide machinery, but fills it with the full performer profile
+   (lazy /bulk/perfdetail fetch, cached per pid) instead of the pool-count view */
+const PDET = {};
+let _ptipT = 0;
+function ptipHideNow() { clearTimeout(_ptipT); ptip.style.display = 'none'; }
+function ptipShowProfile(pid, anchor) {
+  const render = d => {
+    const rows = [];
+    if (d) {
+      if (d.birthdate) {
+        const age = Math.floor((Date.now() - new Date(d.birthdate)) / 3.156e10);
+        rows.push(['Born', d.birthdate + (age > 0 && age < 120 ? ` (${age})` : '')]);
+      }
+      if (d.ethnicity) rows.push(['Ethnicity', d.ethnicity]);
+      if (d.hair_color) rows.push(['Hair', d.hair_color]);
+      if (d.measurements) rows.push(['Measurements', d.measurements]);
+      if (d.fake_tits) rows.push(['Breasts', d.fake_tits]);
+      rows.push(['Images', String(d.image_count || 0)]);
+    }
+    const nm = d ? d.name : (PIDNAMES[pid] || '#' + pid);
+    ptip.innerHTML = `<div class="ptp"><img src="/perf/${pid}" onerror="this.style.display='none'">` +
+      `<div class="ptn"><a href="${STASH_URL}/performers/${pid}" target="_blank">${nm}</a></div>` +
+      rows.map(r => `<div class="ptprow"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('') +
+      (d && d.tags && d.tags.length ? `<div class="ptptags">${d.tags.slice(0, 12).join(' · ')}</div>` : '') +
+      `</div>`;
+    const r = anchor.getBoundingClientRect();
+    ptip.style.display = 'block';
+    let x = r.left + r.width / 2 - ptip.offsetWidth / 2, y = r.bottom + 7;
+    x = Math.max(6, Math.min(x, innerWidth - ptip.offsetWidth - 6));
+    if (y + ptip.offsetHeight > innerHeight - 6) y = Math.max(6, r.top - ptip.offsetHeight - 7);
+    ptip.style.left = x + 'px'; ptip.style.top = y + 'px';
+  };
+  if (PDET[pid] !== undefined) { render(PDET[pid]); return; }
+  render(null); // photo+name placeholder while details stream in
+  api('/bulk/perfdetail', {ids: [pid]}).then(res => {
+    PDET[pid] = (res.results || {})[pid] || null;
+    if (ptip.style.display !== 'none') render(PDET[pid]);
+  }).catch(() => { PDET[pid] = null; });
+}
+function ptipBind(chip, pid) {
+  chip.addEventListener('mouseenter', () => { clearTimeout(_ptipT); clearTimeout(ptipHide); _ptipT = setTimeout(() => ptipShowProfile(pid, chip), 380); });
+  chip.addEventListener('mouseleave', ptipHideNow);
+}
 function renderLB() {
   const img = order[lbIdx];
   const it = byImg[img];
   if (!it) return;
-  document.getElementById('lbImg').src = '/img/' + img;
+  lbZReset();
+  ptipHideNow(); // chips are rebuilt below — a tooltip anchored to one is stale
+  document.getElementById('lbPos').textContent = `${lbIdx + 1} / ${order.length}`;
+  lbImg.src = '/img/' + img;
   const s = document.getElementById('lbSide');
-  const tnames = it.tids.map(t => tagNames[t] || '#' + t);
   s.innerHTML = `
-    <div class="ls-lbl">image</div><a href="http://192.168.0.31:9999/images/${it.img}" target="_blank">#${it.img}</a>
-    <div style="font-size:11px;color:#888;margin-top:3px">${it.file}</div>
-    <div class="ls-lbl">studio</div><div>${it.studio ? `<a href="http://192.168.0.31:9999/studios/${it.studio.id}" target="_blank">${it.studio.name}</a>` : '<span style="color:#666">—</span>'}</div>
-    <div class="ls-lbl">performers</div><div>${it.perfs.map(p => `<a href="http://192.168.0.31:9999/performers/${p.pid}" target="_blank">${p.name}</a>`).join('<br>') || '<span style="color:#666">—</span>'}</div>
-    <div class="ls-lbl">rating</div><div>${it.rating ? '★'.repeat(it.rating / 20) : '<span style="color:#666">—</span>'}</div>
-    <div class="ls-lbl">tags (${it.tids.length})</div><div class="chips">${tnames.map(n => `<span class="chip" style="cursor:default">${n}</span>`).join('')}</div>`;
+    <div class="lsbody">
+      <div class="ls-lbl">image</div><a href="http://192.168.0.31:9999/images/${it.img}" target="_blank">#${it.img}</a>
+      <div style="font-size:11px;color:#888;margin-top:3px;word-break:break-all">${it.file}</div>
+      <div class="ls-lbl">studio <i class="lbplus" id="lbAddStu" title="Set Studio">+</i></div><div id="lbStu"></div><div id="lbAddStuBox"></div>
+      <div class="ls-lbl">performers <i class="lbplus" id="lbAddPerf" title="Add Performer">+</i></div><div class="lbgrid" id="lbPerfs"></div><div id="lbAddPerfBox"></div>
+      <div class="ls-lbl ls-sub" id="lbSugLbl" style="display:none">suggested</div><div id="lbSug" class="lbsug"></div>
+      <div class="ls-lbl">tags (${it.tids.length}) <i class="lbplus" id="lbAddTag" title="Add Tag">+</i></div><div class="lbgrid" id="lbTags"></div><div id="lbAddTagBox"></div>
+    </div>
+    <div class="lsfoot"><div class="ls-lbl">rating</div><div class="stars" id="lbStars"></div></div>`;
+  mkStars(document.getElementById('lbStars'),
+    () => (byImg[order[lbIdx]] || {}).rating || 0,
+    v => applySync({rating: v}, t => { t.rating = v || null; }, v ? starStr(v) : 'Rating Cleared', [img]));
+  const stu = document.getElementById('lbStu');
+  if (it.studio) {
+    /* stash renders the studio as a logo banner — image with a name fallback */
+    const a = document.createElement('a');
+    a.className = 'lbstudio';
+    a.href = `http://192.168.0.31:9999/studios/${it.studio.id}`; a.target = '_blank';
+    const im = document.createElement('img');
+    im.src = `/stud/${it.studio.id}`; im.alt = it.studio.name;
+    im.onerror = () => {
+      const fb = document.createElement('div'); fb.className = 'lbstub';
+      fb.textContent = it.studio.name;
+      a.replaceChildren(fb);
+    };
+    a.appendChild(im);
+    const x = document.createElement('i');
+    x.className = 'lx'; x.textContent = '×'; x.title = 'Clear Studio';
+    x.onclick = e => {
+      e.preventDefault(); e.stopPropagation();
+      applySync({studio: null}, t => { t.studio = null; }, 'studio cleared', [img]);
+      renderLB();
+    };
+    a.appendChild(x);
+    stu.appendChild(a);
+  } else stu.innerHTML = lbDash;
+  const pg = document.getElementById('lbPerfs');
+  if (it.perfs.length) it.perfs.forEach(p => pg.appendChild(lbCard('pav',
+    `http://192.168.0.31:9999/performers/${p.pid}`, `/perf/${p.pid}`, p.name,
+    () => {
+      applySync({rem_perfs: [String(p.pid)]},
+        t => { t.perfs = t.perfs.filter(q => String(q.pid) !== String(p.pid)); },
+        '− ' + p.name, [img]);
+      renderLB();
+    })));
+  else pg.innerHTML = lbDash;
+  /* suggested performers — chips under their own subheading. two sources:
+     gallery-inherited (gray avatar ring — membership, near-certain) and
+     face matches (ring color = confidence tier). the NAME links to stash;
+     clicking anywhere else on the chip assigns the performer */
+  const sugRow = document.getElementById('lbSug');
+  const sugLbl = document.getElementById('lbSugLbl');
+  sugRow.innerHTML = '';
+  const showSugLbl = () => { sugLbl.style.display = ''; };
+  const assignPerfChip = p => () => {
+    applySync({add_perfs: [String(p.pid)]},
+      i => { if (!i.perfs.some(x => String(x.pid) === String(p.pid))) i.perfs.push({pid: p.pid, name: p.name}); },
+      '+ ' + p.name, [img]);
+    renderLB();
+  };
+  const mkChip = (p, tier, title) => {
+    const c = document.createElement('span');
+    c.className = 'fschip' + (tier ? ' ' + tier : '');
+    c.title = title + ' — Click To Assign';
+    const av = document.createElement('img');
+    av.src = `/perf/${p.pid}`;
+    av.onerror = () => {
+      const fb = document.createElement('span'); fb.className = 'fsfb';
+      fb.textContent = (p.name || '?')[0].toUpperCase();
+      av.replaceWith(fb);
+    };
+    c.appendChild(av);
+    const a = document.createElement('a');
+    a.href = `http://192.168.0.31:9999/performers/${p.pid}`; a.target = '_blank';
+    a.textContent = p.name;
+    a.onclick = e => e.stopPropagation();
+    c.appendChild(a);
+    c.onclick = assignPerfChip(p);
+    ptipBind(c, p.pid);
+    return c;
+  };
+  (it.gperfs || []).forEach(p => {
+    showSugLbl();
+    sugRow.appendChild(mkChip(p, '', 'Via Gallery'));
+  });
+  // face-match suggestion — async nearest performer from reference encodings
+  api('/bulk/facematch', {imgs: [img]}).then(d => {
+    if (order[lbIdx] !== img || !document.body.contains(sugRow)) return; // lightbox moved on
+    const s = (d.results || {})[img];
+    if (!s || it.perfs.some(p => String(p.pid) === String(s.pid))
+          || (it.gperfs || []).some(p => String(p.pid) === String(s.pid))) return;
+    const tier = s.dist < 0.45 ? 'hi' : s.dist < 0.50 ? 'md' : 'lo';
+    const tierName = {hi: 'Strong', md: 'Fair', lo: 'Weak'}[tier];
+    showSugLbl();
+    sugRow.appendChild(mkChip({pid: s.pid, name: s.name}, tier,
+      `Face Match — ${tierName} · ${Math.round((1 - s.dist) * 100)}% · ${s.faces} Face${s.faces > 1 ? 's' : ''}`));
+  });
+  const tg = document.getElementById('lbTags');
+  if (it.tids.length) it.tids.forEach(t => tg.appendChild(lbCard('',
+    `http://192.168.0.31:9999/tags/${t}`, `/tag/${t}`, tagNames[t] || '#' + t,
+    () => {
+      applySync({rem_tags: [String(t)]},
+        i => { i.tids = i.tids.filter(x => x !== String(t)); },
+        '− ' + (tagNames[t] || '#' + t), [img]);
+      renderLB();
+    })));
+  else tg.innerHTML = lbDash;
+  // virtual cards — tags inherited from the image's performers; click writes the real tag
+  (it.ptags || []).filter(t => !it.tids.includes(t)).forEach(t => {
+    const c = lbCard('vtag', `http://192.168.0.31:9999/tags/${t}`, `/tag/${t}`, tagNames[t] || '#' + t, null);
+    c.title = 'Inherited Via Performer — Click To Apply';
+    c.onclick = e => {
+      e.preventDefault(); e.stopPropagation();
+      applySync({add_tags: [String(t)]},
+        i => { if (!i.tids.includes(String(t))) i.tids.push(String(t)); },
+        '+ ' + (tagNames[t] || '#' + t), [img]);
+      renderLB();
+    };
+    tg.appendChild(c);
+  });
+  /* '+' on each section label — inline searchbox; picking a result applies
+     the entity to this image immediately */
+  lbAddBox('lbAddStu', 'lbAddStuBox', 'studio');
+  lbAddBox('lbAddPerf', 'lbAddPerfBox', 'performer');
+  lbAddBox('lbAddTag', 'lbAddTagBox', 'tag');
 }
-document.getElementById('lbX').onclick = () => document.getElementById('lb').className = 'lb';
+
+/* inline entity search for the lightbox sidebar — searchbox + dropdown rows.
+   rapid-fire flow: type, Tab/Arrows move the highlight, Enter applies and the
+   input CLEARS but stays open for the next one. lbAddOpen survives renderLB
+   (every apply triggers one) so the box rebuilds itself; × closes for real */
+let lbAddOpen = null;   // kind with an open box ('tag'|'performer'|'studio')
+const lbAddDraft = {};  // kind -> unsubmitted query text, restored on rebuild
+function lbAddBox(btnId, boxId, kind) {
+  const img = order[lbIdx];
+  const mount = document.getElementById(boxId);
+  const btn = document.getElementById(btnId);
+
+  function closeBox() {
+    lbAddOpen = null;
+    mount.innerHTML = '';
+  }
+  function openBox() {
+    lbAddOpen = kind;
+    ['lbAddStuBox', 'lbAddPerfBox', 'lbAddTagBox'].forEach(id => {
+      if (id !== boxId) document.getElementById(id).innerHTML = '';
+    });
+    mount.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'lbadd';
+    const inp = document.createElement('input');
+    inp.placeholder = `Search ${kind}s…`; inp.autocomplete = 'off';
+    inp.value = lbAddDraft[kind] || '';
+    const ax = document.createElement('span');
+    ax.className = 'ax'; ax.textContent = '×'; ax.title = 'Close';
+    ax.onclick = closeBox;
+    const res = document.createElement('div');
+    wrap.appendChild(inp); wrap.appendChild(ax); wrap.appendChild(res);
+    let tm = null, rows = [], hl = 0;
+
+    function paintHl() {
+      rows.forEach((r, i) => r.el.classList.toggle('hl', i === hl));
+      if (rows[hl]) rows[hl].el.scrollIntoView({block: 'nearest'});
+    }
+    function pick(r) {
+      const id = String(r.id), it = byImg[img];
+      if (!it) return;
+      if (kind === 'tag') {
+        if (it.tids.includes(id)) return;
+        if (!tagNames[id]) tagNames[id] = r.name;
+        applySync({add_tags: [id]}, t => { if (!t.tids.includes(id)) t.tids.push(id); }, '+ ' + r.name, [img]);
+      } else if (kind === 'performer') {
+        if (it.perfs.some(p => String(p.pid) === id)) return;
+        applySync({add_perfs: [id]},
+          t => { if (!t.perfs.some(p => String(p.pid) === id)) t.perfs.push({pid: id, name: r.name}); },
+          '+ ' + r.name, [img]);
+      } else {
+        applySync({studio: id}, t => { t.studio = {id, name: r.name}; }, '🏢 ' + r.name, [img]);
+      }
+      lbAddDraft[kind] = ''; // rapid-fire: the rebuilt input comes back empty
+      renderLB();
+    }
+    async function search() {
+      const q = inp.value.trim();
+      if (q.length < 2) { res.innerHTML = ''; rows = []; return; }
+      const d = await (await fetch('/bulk/search?q=' + encodeURIComponent(q))).json();
+      if (!document.body.contains(inp) || inp.value.trim() !== q) return; // stale
+      res.innerHTML = '';
+      rows = [];
+      (kind === 'tag' ? (d.tags || []) : kind === 'studio' ? (d.studios || []) : (d.performers || []))
+        .slice(0, 12).forEach(r => {
+          const a = document.createElement('div');
+          a.className = 'arow' + (kind === 'studio' ? ' stu' : '');
+          const im = document.createElement('img');
+          im.src = kind === 'tag' ? `/tag/${r.id}` : kind === 'studio' ? `/stud/${r.id}` : `/perf/${r.id}`;
+          im.onerror = () => { im.style.visibility = 'hidden'; };
+          a.appendChild(im);
+          const n = document.createElement('span'); n.className = 'an'; n.textContent = r.name;
+          a.appendChild(n);
+          const row = {el: a, r};
+          a.onclick = () => pick(r);
+          a.onmouseenter = () => { hl = rows.indexOf(row); paintHl(); };
+          rows.push(row);
+          res.appendChild(a);
+        });
+      hl = 0;
+      paintHl();
+      if (!rows.length) res.innerHTML = '<span style="color:#666;font-size:11px;padding:3px 4px;display:block">No Matches</span>';
+    }
+    inp.addEventListener('input', () => {
+      clearTimeout(tm);
+      lbAddDraft[kind] = inp.value;
+      tm = setTimeout(search, 200);
+    });
+    inp.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key === 'Escape') { closeBox(); return; }
+      if (!rows.length) return;
+      if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) {
+        e.preventDefault(); hl = (hl + 1) % rows.length; paintHl();
+      } else if (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) {
+        e.preventDefault(); hl = (hl - 1 + rows.length) % rows.length; paintHl();
+      } else if (e.key === 'Enter') {
+        e.preventDefault(); pick(rows[hl].r);
+      }
+    });
+    mount.appendChild(wrap);
+    inp.focus();
+    if (inp.value.trim().length >= 2) search();
+  }
+
+  btn.onclick = e => {
+    e.stopPropagation();
+    if (lbAddOpen === kind) closeBox();
+    else openBox();
+  };
+  /* reopen after renderLB rebuilds the sidebar — applies call renderLB, and
+     the box must survive them for rapid-fire entry */
+  if (lbAddOpen === kind && !mount.firstChild) openBox();
+}
+function closeLB() {
+  document.getElementById('lb').className = 'lb';
+  /* closing while the lb element is the fullscreen element can leave the
+     browser stuck in fs on a hidden node — always release it */
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.getElementById('lbX').onclick = closeLB;
+document.getElementById('lbSim').onclick = async () => {
+  /* "more like this" — rank the whole CLIP cache against the viewed image,
+     load the top matches as a pool sorted by similarity score */
+  const img = order[lbIdx];
+  flash('Finding Similar…');
+  const d = await api('/bulk/similar', {img, n: 80});
+  const rs = (d && d.results) || [];
+  if (!rs.length) { flash('No CLIP Vec — Run A Semantic Scan First', 'err'); return; }
+  const scores = {}; rs.forEach(r => { scores[r.img] = r.score; });
+  closeLB();
+  grpSelEl.value = 'none'; // a ranked list IS the structure — banding would scatter it
+  await loadPool({ids: rs.map(r => r.img)}, 'similar to #' + img);
+  pool.forEach(it => { it.sim = scores[it.img]; });
+  sortKey = 'sim'; sortDir = -1; // session-only — not persisted (meaningless without scores)
+  syncSortUI(); renderGrid();
+  flash(rs.length + ' Similar Images');
+};
 document.getElementById('lbPrev').onclick = () => { if (lbIdx > 0) { lbIdx--; renderLB(); } };
 document.getElementById('lbNext').onclick = () => { if (lbIdx < order.length - 1) { lbIdx++; renderLB(); } };
 document.getElementById('lb').addEventListener('click', e => {
-  if (e.target.id === 'lb' || e.target.classList.contains('limg')) document.getElementById('lb').className = 'lb';
+  /* backdrop click closes — but not in fullscreen (matching LightboxTweaks:
+     controls-only close) and not when zoomed (clicks are pan gestures) */
+  if (document.fullscreenElement || lbZ.s > 1) return;
+  if (e.target.id === 'lb' || e.target.classList.contains('limg')) closeLB();
 });
+let seqK = '', seqT = 0;
 document.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const tag = e.target.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON' || e.target.isContentEditable) return;
   const lb = document.getElementById('lb');
   const k = e.key.toLowerCase();
+  if (helpModal.classList.contains('open') || srcModal.classList.contains('open')) return;
   if (lb.classList.contains('open')) {
-    if (k === 'escape') lb.className = 'lb';
+    if (k === 'escape') closeLB();
     else if (k === 'arrowleft' && lbIdx > 0) { lbIdx--; renderLB(); }
     else if (k === 'arrowright' && lbIdx < order.length - 1) { lbIdx++; renderLB(); }
-    else if (k === 'c') copyTags();
+    else if (k === 'c' && !e.ctrlKey && !e.metaKey) copyTags();
+    else if (k === 'v' && !e.ctrlKey && !e.metaKey) pasteTags();
+    else if (k === 'f') lbFs.onclick();
+    else if (k === '+' || k === '=') lbZoomAt(1.25);
+    else if (k === '-' || k === '_') lbZoomAt(.8);
+    /* number-key rating — the culling flow: rate, auto-advance. shift+digit is
+       the half star below (shift+3 = 2.5); 0 clears. e.code not e.key — shift
+       changes the produced character but not the physical key */
+    else if (lbIdx >= 0 && /^Digit[0-5]$/.test(e.code)) {
+      const n = +e.code.slice(5);
+      const r100 = n === 0 ? 0 : n * 20 - (e.shiftKey ? 10 : 0);
+      applySync({rating: r100}, it => { it.rating = r100 || null; },
+        r100 ? starStr(r100) : 'Rating Cleared', [order[lbIdx]]);
+      if (n && lbIdx < order.length - 1) lbIdx++;
+      renderLB();
+    }
     return;
   }
+  /* ctrl/cmd selection shortcuts — Ctrl+D/I also pre-empt browser defaults */
+  if (e.ctrlKey || e.metaKey) {
+    if (k === 'a') { selAllV(); e.preventDefault(); }
+    else if (k === 'd') { selNoneV(); e.preventDefault(); }
+    else if (k === 'i') { selInvV(); e.preventDefault(); }
+    return;
+  }
+  if (e.altKey) return;
+  /* grid focus nav — arrows move the focus ring, space/x toggles selection,
+     enter opens the lightbox */
+  if (k === 'arrowleft' || k === 'arrowright') { setFocus(focIdx < 0 ? 0 : focIdx + (k === 'arrowright' ? 1 : -1)); e.preventDefault(); return; }
+  if (k === 'arrowup' || k === 'arrowdown') { setFocus(focIdx < 0 ? 0 : focIdx + (k === 'arrowdown' ? thumbCols() : -thumbCols())); e.preventDefault(); return; }
+  if (k === ' ' || k === 'x') { if (focIdx < 0) setFocus(0); else focToggle(); e.preventDefault(); return; }
+  if (k === 'enter') {
+    /* focus ring wins; otherwise a selection opens at its first visible image */
+    let i = focIdx;
+    if (i < 0 && sel.size) {
+      const img = order.find(x => sel.has(x));
+      if (img) i = order.indexOf(img);
+    }
+    if (i >= 0) { openLB(i); e.preventDefault(); }
+    return;
+  }
+  /* stash-style s-sequences: s a = select all, s n = none, s i = invert */
+  const now = Date.now(), seq = (seqK === 's' && now - seqT < 900) ? 's' + k : k;
+  seqK = k; seqT = now;
+  if (seq === 'sa') { selAllV(); return; }
+  if (seq === 'sn') { selNoneV(); return; }
+  if (seq === 'si') { selInvV(); return; }
   if (k === 'c') copyTags();
   else if (k === 'v') pasteTags();
 });
@@ -2573,10 +4138,15 @@ async function copyTags() {
 }
 function pasteTags() {
   if (!clip || !clip.length) { flash('Clipboard Empty — Press C On A Tagged Image', 'err'); return; }
+  const lbOpen = document.getElementById('lb').classList.contains('open');
+  const mut = it => { for (const t0 of clip) { const t = String(t0); if (!it.tids.includes(t)) it.tids.push(t); } };
+  if (lbOpen && lbIdx >= 0) { // lightbox paste targets the viewed image, not the grid selection
+    applySync({add_tags: clip}, mut, 'Pasted ' + clip.length + ' Tags', [order[lbIdx]]);
+    renderLB();
+    return;
+  }
   if (!sel.size) { flash('Select Images First', 'err'); return; }
-  applySync({add_tags: clip},
-    it => { for (const t of clip) { t = String(t); if (!it.tids.includes(t)) it.tids.push(t); } },
-    'Pasted ' + clip.length + ' Tags');
+  applySync({add_tags: clip}, mut, 'Pasted ' + clip.length + ' Tags');
 }
 
 /* ---------- init ---------- */

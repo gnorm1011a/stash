@@ -347,13 +347,62 @@ def tag_with_parents(tids):
 
 IMG_FIELDS = ('id rating100 files { basename path width height } '
               'studio { id name } performers { id name } tags { id } '
-              'galleries { id title }')
+              'galleries { id title performers { id name } }')
 
 
-def _pool_item(im):
+_ptag_cache = {'t': 0, 'map': {}}
+def perf_tags(pids):
+    """{pid: [tid]} — performer tag memberships, 60s TTL cache (they change rarely,
+    and a streaming pool fetch calls this per page)."""
+    global _ptag_cache
+    now = time.time()
+    if now - _ptag_cache['t'] > 60:
+        _ptag_cache = {'t': now, 'map': {}}
+    pids = [str(p) for p in pids]
+    miss = [p for p in pids if p not in _ptag_cache['map']]
+    if miss:
+        d = gql('query($ids:[Int!]){ findPerformers(performer_ids:$ids, filter:{per_page:-1}) '
+                '{ performers { id tags { id } } } }', {'ids': [int(p) for p in miss]})
+        for p in (((d or {}).get('data') or {}).get('findPerformers') or {}).get('performers') or []:
+            _ptag_cache['map'][str(p['id'])] = [str(t['id']) for t in p.get('tags') or []]
+        for p in miss:
+            _ptag_cache['map'].setdefault(p, [])
+    return {p: _ptag_cache['map'].get(p, []) for p in pids}
+
+
+_pdet_cache = {'t': 0, 'map': {}}
+def perf_detail(pids):
+    """{pid: {name, birthdate, ethnicity, ...}} — profile cards for tooltips,
+    5min TTL cache."""
+    now = time.time()
+    if now - _pdet_cache['t'] > 300:
+        _pdet_cache['t'] = now
+    pids = [str(p) for p in pids]
+    miss = [p for p in pids if p not in _pdet_cache['map']]
+    if miss:
+        d = gql('query($ids:[Int!]){ findPerformers(performer_ids:$ids, filter:{per_page:-1}) '
+                '{ performers { id name gender birthdate ethnicity hair_color measurements '
+                'fake_tits image_count details tags { id name } } } }', {'ids': [int(p) for p in miss]})
+        for p in (((d or {}).get('data') or {}).get('findPerformers') or {}).get('performers') or []:
+            _pdet_cache['map'][str(p['id'])] = {
+                'name': p.get('name'), 'gender': p.get('gender'),
+                'birthdate': p.get('birthdate'), 'ethnicity': p.get('ethnicity'),
+                'hair_color': p.get('hair_color'), 'measurements': p.get('measurements'),
+                'fake_tits': p.get('fake_tits'), 'image_count': p.get('image_count'),
+                'details': (p.get('details') or '')[:300],
+                'tags': [t['name'] for t in p.get('tags') or []],
+            }
+        for p in miss:
+            _pdet_cache['map'].setdefault(p, None)
+    return {p: _pdet_cache['map'].get(p) for p in pids if _pdet_cache['map'].get(p)}
+
+
+def _pool_item(im, enrich=None):
     f0 = (im.get('files') or [{}])[0]
     path = f0.get('path') or ''
-    return {
+    if not path:
+        return None  # file-less record (e.g. zip-only entry) — nothing to show or tag
+    it = {
         'img': str(im['id']),
         'file': os.path.basename(path),
         'dir': os.path.dirname(path),
@@ -364,9 +413,44 @@ def _pool_item(im):
         'rating': im.get('rating100'),
         'gals': [{'id': str(g['id']), 'title': g.get('title') or ''} for g in im.get('galleries') or []],
     }
+    if enrich:
+        iid = str(im['id'])
+        s = (enrich.get('subj') or {}).get(iid)
+        if s:
+            it['subj'] = s.get('a')          # largest person box / frame
+            it['subjAll'] = s.get('s')       # all person boxes / frame
+            it['np'] = s.get('n')            # detected people count
+            it['blur'] = s.get('blur')       # laplacian variance (higher = sharper)
+        f = (enrich.get('face') or {}).get(iid)
+        if isinstance(f, dict):
+            frame = (f.get('w') or 0) * (f.get('h') or 0)
+            best = max(((b[1] - b[3]) * (b[2] - b[0]) for b in f.get('b') or []), default=0)
+            if frame:
+                it['farea'] = round(best / frame, 3)
+            it['nf'] = len(f.get('b') or [])
+        pr = (enrich.get('pred') or {}).get(iid)
+        if pr:
+            it['pred'] = pr                  # {axis: tag, 'multi': [tags]} CLIP winners
+        pt = enrich.get('ptags') or {}
+        union = sorted({t for p in it['perfs'] for t in pt.get(p['pid'], [])}, key=int)
+        if union:
+            it['ptags'] = union              # virtual: tags inherited from performers
+        seen = {p['pid'] for p in it['perfs']}
+        gperfs = {}
+        for g in im.get('galleries') or []:
+            for p in g.get('performers') or []:
+                pid = str(p['id'])
+                if pid not in seen and pid not in gperfs:
+                    gperfs[pid] = {'pid': pid, 'name': p['name']}  # via gallery
+        if gperfs:
+            it['gperfs'] = sorted(gperfs.values(), key=lambda p: p['name'])
+        fm = (enrich.get('fmatch') or {}).get(iid)
+        if fm and fm['pid'] not in seen and fm['pid'] not in gperfs:
+            it['fsug'] = fm                   # face-match suggestion, unassigned
+    return it
 
 
-def bulk_pool(spec):
+def _pool_spec(spec):
     img_filter = {}
     gals = spec.get('galleries') or ([spec['gallery']] if spec.get('gallery') else [])
     if gals:
@@ -387,17 +471,86 @@ def bulk_pool(spec):
         ids = [int(it['img']) for it in items if str(it['img']).isdigit()]
     elif spec.get('ids'):
         ids = [int(i) for i in spec['ids'] if str(i).isdigit()]
-    limit = min(int(spec.get('limit') or 500), 5000)
+    cap = 50000 if spec.get('all') else min(int(spec.get('limit') or 500), 50000)
+    return img_filter, ids, cap
+
+
+def bulk_pool(spec):
+    img_filter, ids, cap = _pool_spec(spec)
     if ids is not None:
         d = gql('query($ids:[Int!]){ findImages(image_ids:$ids, filter:{per_page:-1}) '
-                '{ count images { %s } } }' % IMG_FIELDS, {'ids': ids})
+                '{ count images { %s } } }' % IMG_FIELDS, {'ids': ids[:cap]})
     else:
         d = gql('query($f:ImageFilterType!,$q:String,$pp:Int){ findImages(image_filter:$f, '
                 'filter:{per_page:$pp, q:$q}) { count images { %s } } }' % IMG_FIELDS,
-                {'f': img_filter, 'q': spec.get('q') or None, 'pp': limit})
+                {'f': img_filter, 'q': spec.get('q') or None, 'pp': cap})
     ims = d['data'].get('findImages') or {}
+    enrich = {'subj': _load_json(SUBJ_PATH, {}), 'face': _load_json(FMETA_PATH, {})}
+    images = ims.get('images') or []
+    enrich['pred'] = clip_preds([im['id'] for im in images])
+    enrich['fmatch'] = face_matches_for([im['id'] for im in images])
+    enrich['ptags'] = perf_tags({p['id'] for im in images for p in im.get('performers') or []})
     return {'total': ims.get('count') or 0,
-            'items': [_pool_item(im) for im in ims.get('images') or []]}
+            'items': [it for it in (_pool_item(im, enrich) for im in images) if it]}
+
+
+POOL_PAGE = 800
+
+
+def bulk_pool_stream(wfile, spec):
+    """ndjson: {'total':N} then {'items':[...]} per page — client appends as it
+      reads so the grid fills progressively instead of blocking on one huge
+      GraphQL query"""
+    def wr(obj):
+        wfile.write((json.dumps(obj, separators=(',', ':')) + '\n').encode())
+        wfile.flush()
+    img_filter, ids, cap = _pool_spec(spec)
+    enrich = {'subj': _load_json(SUBJ_PATH, {}), 'face': _load_json(FMETA_PATH, {})}
+    try:
+        if ids is not None:
+            wr({'total': len(ids)})
+            truncated = len(ids) > cap
+            for i in range(0, min(len(ids), cap), POOL_PAGE):
+                chunk = ids[i:i + POOL_PAGE]
+                d = gql('query($ids:[Int!]){ findImages(image_ids:$ids, filter:{per_page:-1}) '
+                        '{ images { %s } } }' % IMG_FIELDS, {'ids': chunk})
+                ims = ((d or {}).get('data') or {}).get('findImages') or {}
+                page_ims = ims.get('images') or []
+                enrich['pred'] = clip_preds([im['id'] for im in page_ims])
+                enrich['fmatch'] = face_matches_for([im['id'] for im in page_ims])
+                enrich['ptags'] = perf_tags({p['id'] for im in page_ims for p in im.get('performers') or []})
+                wr({'items': [it for it in (_pool_item(im, enrich) for im in page_ims) if it]})
+            wr({'truncated': truncated})
+        else:
+            page = 0
+            sent = 0
+            total = None
+            while sent < cap:
+                page += 1
+                d = gql('query($f:ImageFilterType!,$q:String,$pp:Int,$pg:Int){ findImages(image_filter:$f, '
+                        'filter:{per_page:$pp, page:$pg, q:$q}) { count images { %s } } }' % IMG_FIELDS,
+                        {'f': img_filter, 'q': spec.get('q') or None, 'pp': POOL_PAGE, 'pg': page})
+                ims = ((d or {}).get('data') or {}).get('findImages') or {}
+                if total is None:
+                    total = ims.get('count') or 0
+                    wr({'total': total})
+                batch = ims.get('images') or []
+                if not batch:
+                    break
+                enrich['pred'] = clip_preds([im['id'] for im in batch])
+                enrich['fmatch'] = face_matches_for([im['id'] for im in batch])
+                enrich['ptags'] = perf_tags({p['id'] for im in batch for p in im.get('performers') or []})
+                items = [it for it in (_pool_item(im, enrich) for im in batch) if it][:cap - sent]
+                wr({'items': items})
+                sent += len(items)
+                if len(batch) < POOL_PAGE:
+                    break
+            wr({'truncated': sent >= cap and (total or 0) > sent})
+    except Exception as e:
+        try:
+            wr({'err': str(e)})
+        except Exception:
+            pass
 
 
 def bulk_apply(body):
@@ -502,6 +655,9 @@ PHASH_PATH = BULK_DIR / 'phash.json'
 FVEC_PATH = BULK_DIR / 'face_vecs.json'
 CVEC_PATH = BULK_DIR / 'clip_vecs.json'
 CTEXT_PATH = BULK_DIR / 'clip_text.json'
+SUBJ_PATH = BULK_DIR / 'subject_vecs.json'
+FMETA_PATH = BULK_DIR / 'face_meta.json'
+CPRED_PATH = BULK_DIR / 'clip_pred.json'
 
 # CLIP zero-shot label set mapped to the real tag tree.
 # 'exclusive' categories are mutually-exclusive axes → argmax + margin.
@@ -511,6 +667,8 @@ CLIP_CATS = {
     'skin': 'exclusive', 'tits': 'exclusive', 'tits_type': 'exclusive',
     'framing': 'exclusive', 'composition': 'exclusive', 'body': 'exclusive',
     'age': 'exclusive', 'pussy': 'exclusive', 'pubic': 'exclusive',
+    'pose': 'exclusive', 'angle': 'exclusive', 'style': 'exclusive',
+    'lighting': 'exclusive',
     'attire': 'multi', 'act': 'multi', 'feature': 'multi', 'setting': 'multi',
 }
 CLIP_LABELS = [
@@ -531,15 +689,19 @@ CLIP_LABELS = [
     ('skin', 'Pale Skin', 'a photo of a pale-skinned woman'),
     ('skin', 'Medium Skin', 'a photo of a woman with medium skin tone'),
     ('skin', 'Tanned Skin', 'a photo of a tanned woman'),
-    ('skin', 'Dark Skin', 'a photo of a dark-skinned woman'),
+    ('skin', 'Brown Skin', 'a photo of a brown-skinned woman'),
+    ('skin', 'Dark Skin', 'a photo of a dark-skinned black woman'),
     ('tits', 'Small Tits', 'a photo of a woman with small breasts'),
     ('tits', 'Medium Tits', 'a photo of a woman with medium breasts'),
     ('tits', 'Big Tits', 'a photo of a woman with large breasts'),
     ('tits', 'Huge Tits', 'a photo of a woman with huge breasts'),
     ('tits_type', 'Natural Tits', 'a photo of a woman with natural breasts'),
     ('tits_type', 'Fake Tits', 'a photo of a woman with breast implants'),
+    ('framing', 'Extreme Close Up', 'an extreme close-up photo, one detail fills the whole frame'),
     ('framing', 'Close Up', 'a close-up photo'),
     ('framing', 'Portrait Shot', 'a portrait photo of a woman, head and shoulders'),
+    ('framing', 'Medium Shot', 'a medium shot photo of a woman, waist up'),
+    ('framing', 'Full Body', 'a full body photo of a woman, head to toe'),
     ('framing', 'Wide Shot', 'a wide shot photo, full body visible'),
     ('composition', 'Solo Female', 'a photo of a single woman alone'),
     ('composition', 'Twosome (Straight)', 'a photo of a man and a woman having sex'),
@@ -557,6 +719,30 @@ CLIP_LABELS = [
     ('age', 'MILF (50-70)', 'a photo of an older mature woman'),
     ('pussy', 'Innie Pussy', 'a photo of a vulva with concealed labia'),
     ('pussy', 'Outie Pussy', 'a photo of a vulva with protruding labia'),
+    ('pose', 'Standing', 'a photo of a woman standing upright'),
+    ('pose', 'Sitting', 'a photo of a woman sitting down'),
+    ('pose', 'Kneeling Down', 'a photo of a woman kneeling'),
+    ('pose', 'Lying on Back', 'a photo of a woman lying on her back'),
+    ('pose', 'Lying on Front', 'a photo of a woman lying on her stomach'),
+    ('pose', 'Bent Over', 'a photo of a woman bent over at the waist'),
+    ('pose', 'On All Fours', 'a photo of a woman on hands and knees, all fours'),
+    ('pose', 'Squatting', 'a photo of a woman squatting'),
+    ('pose', 'Legs Up', 'a photo of a woman lying with her legs raised up'),
+    ('angle', 'POV', 'a POV photo, point of view shot'),
+    ('angle', 'From Above', 'a photo taken from above, high angle looking down'),
+    ('angle', 'From Below', 'a photo taken from below, low angle looking up'),
+    ('angle', 'Side View', 'a photo of a woman in side profile view'),
+    ('angle', 'Mirror Selfie', 'a mirror selfie photo'),
+    ('angle', 'Selfie', 'a selfie photo taken by the woman herself'),
+    ('angle', 'View from Behind', 'a photo of a woman viewed from behind'),
+    ('style', 'Professional Photo', 'a professional studio photograph, polished'),
+    ('style', 'Amateur', 'an amateur homemade photo'),
+    ('style', 'Candid', 'a candid unposed photo'),
+    ('style', 'Screenshot', 'a screenshot or video still frame'),
+    ('lighting', 'Studio Lighting', 'a photo with professional studio lighting'),
+    ('lighting', 'Natural Light', 'a photo lit by natural daylight'),
+    ('lighting', 'Low Light', 'a dark moody low-light photo'),
+    ('lighting', 'Flash Photo', 'a photo taken with harsh direct camera flash'),
     ('pubic', 'Hairy Pussy', 'a photo of a woman with pubic hair'),
     ('pubic', 'Hairless Genitals (Female)', 'a photo of a woman with shaved pubic area'),
     # --- attire (multi) ---
@@ -614,7 +800,6 @@ CLIP_LABELS = [
     ('act', 'Anal Gape', 'a photo of an anal gape'),
     ('act', 'Striptease', 'a photo of a woman undressing, striptease'),
     ('act', 'Facesitting', 'a photo of facesitting'),
-    ('act', 'View from Behind', 'a photo of a woman viewed from behind'),
     # --- features (multi) ---
     ('feature', 'Tattoos', 'a photo of a tattooed woman'),
     ('feature', 'Heavily Tattooed', 'a photo of a heavily tattooed woman'),
@@ -668,9 +853,15 @@ def _face_one(img_id):
         data = urllib.request.urlopen(f'{STASH}/image/{img_id}/image', timeout=90).read()
         import face_recognition
         pic = face_recognition.load_image_file(io.BytesIO(data))
-        return img_id, [list(map(float, e)) for e in face_recognition.face_encodings(pic)]
+        # detection runs once — locations feed the encodings and are cached as
+        # a subject-extent signal (face area / frame area)
+        boxes = face_recognition.face_locations(pic)
+        encs = face_recognition.face_encodings(pic, known_face_locations=boxes)
+        h, w = pic.shape[:2]
+        return img_id, [list(map(float, e)) for e in encs], \
+            {'b': [list(map(int, b)) for b in boxes], 'w': int(w), 'h': int(h)}
     except Exception:
-        return img_id, []
+        return img_id, [], None
 
 
 _CLIP_MODEL = None
@@ -717,10 +908,61 @@ def _clip_chunk(ids):
     return out
 
 
+_SUBJ_MODEL = None
+
+
+def _subj_chunk(ids):
+    """Worker: per image — person-box extent (largest 'person' box / frame),
+    people count, and a blur score (Laplacian variance) from one decode."""
+    global _SUBJ_MODEL
+    out = {}
+    try:
+        if _SUBJ_MODEL is None:
+            import torch
+            from torchvision.models.detection import (
+                ssdlite320_mobilenet_v3_large, SSDLite320_MobileNet_V3_Large_Weights)
+            w = SSDLite320_MobileNet_V3_Large_Weights.DEFAULT
+            m = ssdlite320_mobilenet_v3_large(weights=w)
+            m.eval()
+            _SUBJ_MODEL = (torch, m, w.transforms())
+        torch, m, prep = _SUBJ_MODEL
+        import cv2
+        import numpy as np
+        from PIL import Image
+        with torch.no_grad():
+            for i in ids:
+                try:
+                    data = urllib.request.urlopen(
+                        f'{STASH}/image/{i}/thumbnail', timeout=30).read()
+                    rgb = Image.open(io.BytesIO(data)).convert('RGB')
+                    w0, h0 = rgb.size
+                    pred = m([prep(rgb)])[0]
+                    persons = [(b, s) for b, s, l in zip(
+                        pred['boxes'], pred['scores'], pred['labels'])
+                        if int(l) == 1 and float(s) >= 0.5]
+                    areas = [max(0.0, float(b[2] - b[0]) * float(b[3] - b[1]))
+                             for b, _ in persons]
+                    gray = cv2.cvtColor(np.array(rgb), cv2.COLOR_RGB2GRAY)
+                    out[str(i)] = {
+                        'a': round(min(1.0, max(areas, default=0.0) / (w0 * h0)), 3),
+                        's': round(min(1.0, sum(areas) / (w0 * h0)), 3),
+                        'n': len(persons),
+                        'box': [round(float(x), 1) for x in persons[areas.index(max(areas))][0]]
+                               if persons else None,
+                        'blur': round(float(cv2.Laplacian(gray, cv2.CV_64F).var()), 1),
+                    }
+                except Exception:
+                    pass
+    except Exception:
+        pass
+    return out
+
+
 def run_scan(kind, imgs):
     """Background: compute phash/face/clip vectors for uncached imgs."""
-    path = {'phash': PHASH_PATH, 'face': FVEC_PATH, 'clip': CVEC_PATH}[kind]
+    path = {'phash': PHASH_PATH, 'face': FVEC_PATH, 'clip': CVEC_PATH, 'subject': SUBJ_PATH}[kind]
     cache = _load_json(path, {})
+    fmeta = _load_json(FMETA_PATH, {}) if kind == 'face' else None
     todo = [str(i) for i in imgs if str(i) not in cache]
     JOB.update(name=kind, total=len(todo), done=0, running=True, err='', hb=time.time(), cancel=False, cancelled=False)
     try:
@@ -738,25 +980,47 @@ def run_scan(kind, imgs):
                     JOB['done'] += len(part)
                     JOB['hb'] = time.time()
                     json.dump(cache, open(path, 'w', encoding='utf-8'))
+        elif kind == 'subject':
+            # person-detection worker — one model load per process, chunked for progress
+            chunks = [todo[i:i + 16] for i in range(0, len(todo), 16)]
+            with ProcessPoolExecutor(3) as ex:
+                for part in ex.map(_subj_chunk, chunks):
+                    if JOB['cancel']:
+                        JOB['cancelled'] = True
+                        ex.shutdown(wait=False, cancel_futures=True)
+                        break
+                    cache.update(part)
+                    JOB['done'] += len(part)
+                    JOB['hb'] = time.time()
+                    json.dump(cache, open(path, 'w', encoding='utf-8'))
         else:
             fn = _phash_one if kind == 'phash' else _face_one
             # dlib is not thread-safe — face encodings run in processes, phash in threads
             Ex = ThreadPoolExecutor(8) if kind == 'phash' else ProcessPoolExecutor(4)
             with Ex as ex:
-                for i, v in ex.map(fn, todo):
+                for res in ex.map(fn, todo):
                     if JOB['cancel']:
                         JOB['cancelled'] = True
                         ex.shutdown(wait=False, cancel_futures=True)
                         break
-                    if v:
+                    if kind == 'face':
+                        i, v, meta = res
                         cache[i] = v
+                        if meta:
+                            fmeta[i] = meta
                     else:
-                        cache[i] = [] if kind == 'face' else cache.get(i)
+                        i, v = res
+                        if v:
+                            cache[i] = v
                     JOB['done'] += 1
                     JOB['hb'] = time.time()
                     if JOB['done'] % 25 == 0:
                         json.dump(cache, open(path, 'w', encoding='utf-8'))
+                        if fmeta is not None:
+                            json.dump(fmeta, open(FMETA_PATH, 'w', encoding='utf-8'))
         json.dump(cache, open(path, 'w', encoding='utf-8'))
+        if fmeta is not None:
+            json.dump(fmeta, open(FMETA_PATH, 'w', encoding='utf-8'))
     except Exception as e:
         JOB['err'] = str(e)
     JOB['running'] = False
@@ -854,6 +1118,79 @@ def face_groups(imgs, tol=0.45):
     return groups
 
 
+_npz_cache = {'t': 0, 'pids': None, 'mat': None}
+def _npz():
+    """Performer reference encodings (FACE_NPZ), 5-min cached."""
+    import numpy as np
+    now = time.time()
+    if _npz_cache['mat'] is None or now - _npz_cache['t'] > 300:
+        npz = np.load(FACE_NPZ)
+        _npz_cache['t'] = now
+        _npz_cache['pids'] = npz.files
+        _npz_cache['mat'] = np.array([npz[k] for k in npz.files])
+    return _npz_cache['pids'], _npz_cache['mat']
+
+
+def face_match(imgs, max_d=0.55):
+    """{img: {pid, name, dist, faces}} — nearest reference performer per image.
+    Each face votes for its closest encoding; the pid with most votes wins."""
+    import numpy as np
+    vecs = _load_json(FVEC_PATH, {})
+    pids, pmat = _npz()
+    names = perf_names()
+    psq = (pmat ** 2).sum(1)
+    out = {}
+    for img in imgs:
+        faces = [v for v in (vecs.get(str(img)) or []) if len(v) == 128]
+        if not faces:
+            continue
+        fm = np.array(faces)
+        ds = np.sqrt(np.maximum((fm ** 2).sum(1)[:, None] + psq[None, :] - 2 * (fm @ pmat.T), 0))
+        votes = {}
+        for d, bi in zip(ds.min(1), ds.argmin(1)):
+            if d < max_d:
+                v = votes.setdefault(pids[bi], [0, 9.0])
+                v[0] += 1
+                v[1] = min(v[1], float(d))
+        if votes:
+            pid, (n, d) = max(votes.items(), key=lambda kv: (kv[1][0], -kv[1][1]))
+            out[str(img)] = {'pid': pid, 'name': names.get(pid, '#' + pid),
+                             'dist': round(d, 3), 'faces': n}
+    return out
+
+
+FMATCH_PATH = BULK_DIR / 'face_match.json'
+_fmc = {'t': 0, 'map': None}
+def _fm_disk():
+    now = time.time()
+    if _fmc['map'] is None or now - _fmc['t'] > 30:
+        _fmc['t'] = now
+        try:
+            _fmc['map'] = json.loads(FMATCH_PATH.read_text())
+        except Exception:
+            _fmc['map'] = {}
+    return _fmc['map']
+
+
+def face_matches_for(imgs):
+    """{img: {pid, dist}} — disk-cached face matches for pool enrichment.
+    Entries are per-image: face vecs only grow (never rewrite), so cached rows
+    stay valid; only unscanned imgs need computing. Persisted in batches."""
+    cache = _fm_disk()
+    want = [str(i) for i in imgs]
+    miss = [i for i in want if i not in cache]
+    if miss:
+        fresh = face_match(miss)
+        for i in miss:
+            cache[i] = ({'pid': fresh[i]['pid'], 'dist': fresh[i]['dist']}
+                        if i in fresh else None)
+        try:
+            FMATCH_PATH.write_text(json.dumps(cache))
+        except Exception:
+            pass
+    return {i: cache.get(i) for i in want if cache.get(i)}
+
+
 def clip_groups(imgs, tol=0.80):
     """Union-find groups by CLIP cosine similarity >= tol."""
     import numpy as np
@@ -892,7 +1229,116 @@ def clip_groups(imgs, tol=0.80):
     return out
 
 
-def clip_suggest(imgs, margin=0.015, floor=0.10, multi_floor=0.20, multi_max=4):
+def clip_similar(img, ids=None, n=60):
+    """Rank images by CLIP cosine similarity to `img`. Scope = ids or all cached vecs."""
+    import numpy as np
+    vecs = _load_json(CVEC_PATH, {})
+    v = vecs.get(str(img))
+    if not v:
+        return []
+    pool = [str(i) for i in (ids if ids is not None else vecs.keys())
+            if str(i) != str(img) and vecs.get(str(i))]
+    if not pool:
+        return []
+    mat = np.array([vecs[i] for i in pool], dtype=np.float32)
+    sims = mat @ np.array(v, dtype=np.float32)
+    top = np.argsort(-sims)[:n]
+    return [{'img': pool[i], 'score': round(float(sims[i]), 4)} for i in top]
+
+
+CLIP_FLOOR, CLIP_MARGIN, CLIP_MFLOOR, CLIP_MMAX = 0.10, 0.015, 0.20, 4
+
+_thresh_cache = {'mtime': None, 'data': {}}
+def clip_thresh():
+    """BulkTagger/clip_thresh.json — per-label floors from clip_calibrate.py.
+    mtime-watched: recalibration applies without a restart."""
+    f = BULK_DIR / 'clip_thresh.json'
+    try:
+        mt = f.stat().st_mtime
+        if _thresh_cache['mtime'] != mt:
+            try:
+                _thresh_cache['data'] = json.loads(f.read_text(encoding='utf-8'))
+            except Exception as e:
+                print(f'clip_thresh: parse failed, keeping last good: {e}')
+            _thresh_cache['mtime'] = mt
+    except OSError:
+        if _thresh_cache['data']:
+            _thresh_cache.update(mtime=None, data={})
+    return _thresh_cache['data']
+
+
+def _thresh_mtime():
+    try:
+        return (BULK_DIR / 'clip_thresh.json').stat().st_mtime
+    except OSError:
+        return 0
+
+
+def _pred_prep(tvecs):
+    """Prebuilt text-matrix for repeated per-image scoring."""
+    import numpy as np
+    tags = list(tvecs)
+    tmat = np.array([tvecs[t]['vec'] for t in tags], dtype=np.float32)
+    cat_idx = {}
+    for i, t in enumerate(tags):
+        cat_idx.setdefault(tvecs[t]['cat'], []).append(i)
+    th = clip_thresh()
+    return tags, tmat, cat_idx, {t: (th.get(t) or {}).get('floor') for t in tags}
+
+
+def _pred_of_vec(v, prep):
+    """CLIP axis winners for one unit image vec → {axis: tag, 'multi': [tags]}.
+    Same thresholds as clip_suggest — this is the filterable view of it."""
+    import numpy as np
+    tags, tmat, cat_idx, floors = prep
+    sims = tmat @ np.array(v, dtype=np.float32)
+    out = {}
+    for cat, idxs in cat_idx.items():
+        if CLIP_CATS.get(cat) == 'multi':
+            picks = [tags[i] for s, i in
+                     sorted(((sims[i], i) for i in idxs
+                             if sims[i] >= (floors[tags[i]] or CLIP_MFLOOR)), reverse=True)[:CLIP_MMAX]]
+            if picks:
+                out.setdefault('multi', []).extend(picks)
+        else:
+            s = sorted(((sims[i], i) for i in idxs), reverse=True)
+            bf = floors[tags[s[0][1]]] or CLIP_FLOOR
+            if s[0][0] >= bf and (s[0][0] - (s[1][0] if len(s) > 1 else -1)) >= CLIP_MARGIN:
+                out[cat] = tags[s[0][1]]
+    return out
+
+
+def _pred_sig():
+    """Cache signature for preds — label set (names, not just count) + thresh file."""
+    import zlib
+    crc = zlib.crc32(' '.join(sorted(t for _, t, _ in CLIP_LABELS)).encode())
+    return [len(CLIP_LABELS), _thresh_mtime(), crc]
+
+
+def clip_preds(imgs):
+    """{img: pred} — lazy cache. Backfills imgs that have clip vecs but no pred;
+    a `_labels` sentinel invalidates all entries when CLIP_LABELS changes."""
+    vecs = _load_json(CVEC_PATH, {})
+    preds = _load_json(CPRED_PATH, {})
+    # sentinel: label names + thresh-file mtime — either change re-scores all
+    if preds.pop('_labels', None) != _pred_sig():
+        preds = {}
+    want = [str(i) for i in imgs]
+    miss = [i for i in want if i not in preds and vecs.get(i)]
+    if miss:
+        tvecs = _load_json(CTEXT_PATH, {})
+        prep = _pred_prep(tvecs) if tvecs else None
+        for i in miss:
+            preds[i] = _pred_of_vec(vecs[i], prep) if prep else {}
+        preds['_labels'] = _pred_sig()
+        try:
+            json.dump(preds, open(CPRED_PATH, 'w', encoding='utf-8'))
+        except Exception:
+            pass
+    return {i: preds.get(i) or None for i in want}
+
+
+def clip_suggest(imgs, margin=CLIP_MARGIN, floor=CLIP_FLOOR, multi_floor=CLIP_MFLOOR, multi_max=CLIP_MMAX):
     """Suggest tags from cached CLIP image vecs vs cached text vecs.
     Exclusive cats → argmax if it beats runner-up by `margin` and scores >= `floor`.
     Multi cats → every label scoring >= `multi_floor` (top `multi_max`).
@@ -908,6 +1354,8 @@ def clip_suggest(imgs, margin=0.015, floor=0.10, multi_floor=0.20, multi_max=4):
     cat_idx = {}
     for i, c in enumerate(cats):
         cat_idx.setdefault(c, []).append(i)
+    th = clip_thresh()
+    floors = {t: (th.get(t) or {}).get('floor') for t in tags}
     out = {}
     for img in imgs:
         v = ivecs.get(str(img))
@@ -917,13 +1365,15 @@ def clip_suggest(imgs, margin=0.015, floor=0.10, multi_floor=0.20, multi_max=4):
         sugs = []
         for cat, idxs in cat_idx.items():
             if CLIP_CATS.get(cat) == 'multi':
-                picks = sorted(((sims[i], i) for i in idxs if sims[i] >= multi_floor), reverse=True)
+                picks = sorted(((sims[i], i) for i in idxs
+                                if sims[i] >= (floors[tags[i]] or multi_floor)), reverse=True)
                 sugs += [{'cat': cat, 'tag': tags[i], 'score': float(s)} for s, i in picks[:multi_max]]
             else:
                 s = sorted(((sims[i], i) for i in idxs), reverse=True)
                 best_s, best_i = s[0]
                 runner = s[1][0] if len(s) > 1 else -1
-                if best_s >= floor and (best_s - runner) >= margin:
+                bf = floors[tags[best_i]] or floor
+                if best_s >= bf and (best_s - runner) >= margin:
                     sugs.append({'cat': cat, 'tag': tags[best_i], 'score': float(best_s)})
         if sugs:
             out[str(img)] = sugs
@@ -1278,13 +1728,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         p = self.path.split('?')[0]
-        if p in ('/review/decision', '/bulk/pool', '/bulk/apply', '/bulk/scan', '/bulk/groups', '/bulk/suggest'):
+        if p in ('/review/decision', '/bulk/pool', '/bulk/apply', '/bulk/scan', '/bulk/groups', '/bulk/suggest', '/bulk/similar', '/bulk/facematch', '/bulk/perfdetail'):
             n = int(self.headers.get('Content-Length', 0))
             body = json.loads(self.rfile.read(n) or b'{}')
             try:
                 if p == '/review/decision':
                     out = handle_decision(body)
                 elif p == '/bulk/pool':
+                    if body.get('stream'):
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/x-ndjson')
+                        self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate')
+                        self.end_headers()
+                        bulk_pool_stream(self.wfile, body)
+                        return
                     out = bulk_pool(body)
                 elif p == '/bulk/apply':
                     out = bulk_apply(body)
@@ -1320,6 +1777,14 @@ class Handler(BaseHTTPRequestHandler):
                         out = {'groups': []}
                 elif p == '/bulk/suggest':
                     out = {'suggestions': clip_suggest([str(i) for i in body.get('imgs', [])])}
+                elif p == '/bulk/similar':
+                    out = {'results': clip_similar(body.get('img'),
+                                                   body.get('ids'),
+                                                   int(body.get('n') or 60))}
+                elif p == '/bulk/facematch':
+                    out = {'results': face_match(body.get('imgs') or [])}
+                elif p == '/bulk/perfdetail':
+                    out = {'results': perf_detail(body.get('ids') or [])}
                 self._send(200, json.dumps(out).encode(), 'application/json')
             except Exception as e:
                 self._send(200, json.dumps({'ok': False, 'err': str(e)}).encode(), 'application/json')
