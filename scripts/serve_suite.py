@@ -193,6 +193,22 @@ def perf_names():
             ['data']['findPerformers']['performers']}
 
 
+_pl_cache = {'t': 0, 'rows': []}
+def perf_list():
+    """[{id, name, count}] every performer, most-used first — 5min ttl cache.
+    Powers the tagger panel's Common/All views (Stash graphql can't sort
+    performers by image_count, so we sort here)."""
+    if time.time() - _pl_cache['t'] > 300 or not _pl_cache['rows']:
+        rows = [{'id': str(p['id']), 'name': p['name'], 'count': p.get('image_count') or 0,
+                 'aliases': [a for a in (p.get('alias_list') or []) if a]}
+                for p in gql('{ findPerformers(filter:{per_page:-1}) { performers { id name image_count alias_list } } }')
+                ['data']['findPerformers']['performers']]
+        rows.sort(key=lambda r: (-r['count'], r['name'].lower()))
+        _pl_cache['rows'] = rows
+        _pl_cache['t'] = time.time()
+    return _pl_cache['rows']
+
+
 def recent_performers(limit=None):
     """Performers approved via this tool, most-recently-tagged first."""
     seen = {}
@@ -1320,7 +1336,25 @@ def face_matches_for(imgs):
             FMATCH_PATH.write_text(json.dumps(cache))
         except Exception:
             pass
-    return {i: cache.get(i) for i in want if cache.get(i)}
+    # names aren't persisted in the cache rows (it predates them) — resolve at
+    # read time against a ttl-cached performer map so badges/tooltips can label
+    if not hasattr(face_matches_for, '_pn'):
+        face_matches_for._pn = {'t': 0, 'map': {}}
+    pn = face_matches_for._pn
+    if time.time() - pn['t'] > 300:
+        try:
+            pn['map'] = perf_names()
+            pn['t'] = time.time()
+        except Exception:
+            pass
+    out = {}
+    for i in want:
+        row = cache.get(i)
+        if row:
+            d = dict(row)
+            d['name'] = pn['map'].get(row['pid'], '#' + row['pid'])
+            out[i] = d
+    return out
 
 
 def clip_groups(imgs, tol=0.80):
@@ -1818,6 +1852,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, json.dumps({'tags': out, 'schema': schema, 'blocked': sorted(ids)}).encode(), 'application/json')
             except Exception as e:
                 self._send(200, json.dumps({'tags': [], 'err': str(e)}).encode(), 'application/json')
+        elif p == '/bulk/perflist':
+            try:
+                self._send(200, json.dumps({'performers': perf_list()}).encode(), 'application/json')
+            except Exception as e:
+                self._send(200, json.dumps({'performers': [], 'err': str(e)}).encode(), 'application/json')
         elif p == '/bulk/search' or p == '/bulk/galleries':
             from urllib.parse import urlparse, parse_qs
             q = parse_qs(urlparse(self.path).query).get('q', [''])[0]

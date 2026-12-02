@@ -181,6 +181,10 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .th.sel::after { content: ''; position: absolute; inset: 0; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.7), inset 0 0 0 1px rgba(0,0,0,.35); border-radius: 5px; z-index: 4; pointer-events: none; }
 .th .pbadges { position: absolute; bottom: 0; left: 0; display: flex; gap: 3px; z-index: 3; }
 .th .pfbd { background: #000a; border-radius: 3px 3px 0 0; font-size: 10px; padding: 0 4px; color: #8fd08f; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.th .sugb { position: absolute; top: 19px; right: 0; z-index: 3; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 0 0 0 5px; background: #666; color: #111; cursor: default; }
+.th .sugb.hi { background: #3f9e3f; color: #e8f8e8; }
+.th .sugb.md { background: #a08428; color: #f4ead0; }
+.th .sugb.lo { background: #555; color: #bbb; }
 #ptip { position: fixed; z-index: 300; display: none; background: #161616; border: 1px solid #3a5a3a; border-radius: 8px; padding: 8px; box-shadow: 0 4px 20px #000c; min-width: 186px; }
 #ptip .ptp { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 5px 2px; }
 #ptip .ptp + .ptp { border-top: 1px solid #262626; }
@@ -464,10 +468,6 @@ kbd { display: inline-block; background: #2a2a2a; border: 1px solid #4a4a4a; bor
 .selmenu .shead .sk { text-transform: none; letter-spacing: 0; font-size: 9.5px; color: #557; }
 
 /* tag painter — brush chip on navigator cards, paint-mode affordances */
-.tcard .tp { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 17px; height: 17px; display: none; align-items: center; justify-content: center; background: #5a4a8a; color: #fff; border-radius: 0 0 4px 4px; cursor: pointer; z-index: 3; }
-.tcard .tp:hover { background: #7a62c0; }
-.tcard .tp svg { width: 10px; height: 10px; fill: currentColor; }
-#tagGrid .tcard:hover .tp, #navTagGrid .tcard:hover .tp, #perfGrid .tcard:hover .tp, #homePerfGrid .tcard:hover .tp { display: flex; }
 .tcard.brush { border-color: #8a6ad0; box-shadow: inset 0 0 0 1px #8a6ad0; }
 #paintBar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 10px; background: #241d38; border: 1px solid #8a6ad0; color: #d8ccf5; font-size: 12.5px; padding: 7px 14px; border-radius: 7px; z-index: 95; box-shadow: 0 6px 22px rgba(0,0,0,.75); white-space: nowrap; }
 #paintBar.show { display: flex; }
@@ -525,6 +525,10 @@ body.painting .grid .th { cursor: crosshair; }
       <tr><td class="hksec" colspan="2">tagging</td></tr>
       <tr><td><kbd>C</kbd></td><td>Copy tags from last-clicked image</td></tr>
       <tr><td><kbd>V</kbd></td><td>Paste copied tags onto selection</td></tr>
+      <tr><td class="hksec" colspan="2">panels</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Tags panel (press again to close)</td></tr>
+      <tr><td><kbd>P</kbd></td><td>Performers panel</td></tr>
+      <tr><td><kbd>U</kbd></td><td>Studios panel</td></tr>
       <tr><td class="hksec" colspan="2">navigator cards</td></tr>
       <tr><td><kbd>Tab</kbd></td><td>Jump from a filter input to its first card</td></tr>
       <tr><td><kbd>Enter</kbd> / <kbd>Space</kbd></td><td>Activate focused card</td></tr>
@@ -559,6 +563,11 @@ body.painting .grid .th { cursor: crosshair; }
       <tr><td><kbd>Shift</kbd>+click tag</td><td>Remove tag from selection</td></tr>
       <tr><td><kbd>Shift</kbd>+click perf/studio</td><td>Remove from selection</td></tr>
       <tr><td>Rating star left/right half</td><td>Half / full star (2.5 or 3)</td></tr>
+      <tr><td class="hksec" colspan="2">paint brush</td></tr>
+      <tr><td>Right-click tag / performer card</td><td>Load the brush with that tag / performer</td></tr>
+      <tr><td>Click / drag thumbnails</td><td>Stamp one / paint a stroke</td></tr>
+      <tr><td><kbd>Alt</kbd>+click / drag</td><td>Erase instead</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Unload the brush</td></tr>
       <tr><td class="hksec" colspan="2">removal &amp; undo</td></tr>
       <tr><td>Card × corner (hover)</td><td>Remove tag / performer from selection</td></tr>
       <tr><td>Selection chip ×</td><td>Remove performer from selection</td></tr>
@@ -677,10 +686,9 @@ body.painting .grid .th { cursor: crosshair; }
       <div class="hmore" id="rCatMore" style="display: none;"></div>
     </div>
     <div class="ppane" id="rPanePerfs" style="display:none">
-      <div class="plbl">recently used</div>
-      <div class="chips" id="rPerfRecent"></div>
+      <div class="qrow" id="rPerfQChips"></div>
       <div class="plbl"><span id="rPerfLbl">in pool</span> <span class="cnt" id="rAllPerfCnt"></span></div>
-      <span class="qxw"><input id="rPerfQ" placeholder="Search All Performers…" autocomplete="off"><span class="qx">×</span></span>
+      <span class="qxw"><input id="rPerfQ" placeholder="Filter Performers…" autocomplete="off"><span class="qx">×</span></span>
       <div id="rPerfGrid"></div>
     </div>
     <div class="ppane" id="rPaneStudios" style="display:none">
@@ -883,7 +891,8 @@ function inspect(imgId) {
     v => applySync({rating: v}, t => { t.rating = v || null; }, v ? starStr(v) : 'Rating Cleared', [imgId]));
   const insp = document.getElementById('insp');
   insp.style.display = '';
-  requestAnimationFrame(() => insp.classList.add('open'));
+  void insp.offsetWidth; // force reflow so the slide transition plays — rAF is unreliable in throttled/frameless contexts
+  insp.classList.add('open');
 }
 function closeInsp() {
   inspImg = null;
@@ -1051,7 +1060,7 @@ function applySync(body, mutate, label, imgList) {
   poolVer++;
   updThumbBadges();
   refreshStates();
-  liveRefresh();
+  liveApplyRefresh(imgs);
   _applyQ.push({body: {...body, imgs}, prev, label});
   _applyPending++;
   updSyncInd();
@@ -1125,6 +1134,7 @@ document.getElementById('undoBtn').onclick = () => {
     if (it) { it.tids = [...p.tids]; it.perfs = [...p.perfs]; it.studio = p.studio; it.rating = p.rating; }
   }
   poolVer++; updThumbBadges(); updSelCnt(); refreshStates();
+  liveRefresh(true); // undo must resurrect images the op drained/filtered out
   for (const b of u.bodies) { _applyQ.push({body: b, prev: new Map(), label: 'Undo ' + u.label, isUndo: true}); _applyPending++; }
   updSyncInd(); _drainApply();
 };
@@ -1986,7 +1996,13 @@ function thumbEl(e0) {
   eye.className = 'eye';
   eye.textContent = '👁';
   eye.title = 'Inspect';
-  eye.onclick = ev => { ev.stopPropagation(); inspect(it.img); };
+  eye.onclick = ev => {
+    ev.stopPropagation();
+    const insp = document.getElementById('insp');
+    if (inspImg === it.img && insp.classList.contains('open')) closeInsp();
+    else inspect(it.img);
+  };
+  eye.onmousedown = ev => ev.stopPropagation(); // painting listens on thumb mousedown — previewing isn't a stroke
   t.appendChild(eye);
   updBadges(t, it);
   if (e0.start && multi) {
@@ -2057,6 +2073,17 @@ function updBadges(t, it) {
     fb.dataset.pids = it.perfs.map(p => p.pid).join(',');
     fb.textContent = '👤' + it.perfs.length;
     pb.appendChild(fb);
+  }
+  t.querySelector('.sugb')?.remove();
+  const sugs = effSugs(it);
+  if (sugs.length) {
+    const ub = document.createElement('span');
+    const fm = sugs.find(s => s.dist != null);
+    ub.className = 'sugb' + (fm ? ' ' + (fm.dist < 0.45 ? 'hi' : fm.dist < 0.50 ? 'md' : 'lo') : '');
+    ub.textContent = '?' + sugs.length;
+    ub.title = 'Unassigned Suggestion' + (sugs.length > 1 ? 's' : '') + ': ' +
+      sugs.map(s => s.name + (s.dist != null ? ' — Face Match ' + Math.round((1 - s.dist) * 100) + '%' : ' — Via Gallery')).join(' | ');
+    t.appendChild(ub);
   }
   const sb = t.querySelector('.sbd');
   sb.textContent = it.studio ? it.studio.name : '';
@@ -2330,12 +2357,6 @@ function renderPerfBar() {
      suppressed when the performer already has a filter chip (dedup) */
   if (sel.size) {
     const vis = rows.filter(([id]) => !PFILTER.has(id) && !trayGone.has('p' + id));
-    if (vis.length) {
-      const dv = document.createElement('span');
-      dv.className = 'pbdiv';
-      dv.textContent = 'in selection:';
-      chips.appendChild(dv);
-    }
     for (const [id, n] of vis) {
       const c = document.createElement('span');
       c.className = 'pchip rem';
@@ -2439,16 +2460,36 @@ function drainThumb(img) {
   sel.delete(String(img));
   setTimeout(() => t.remove(), 300);
 }
-function liveRefresh() {
+function liveRefresh(force) {
   if (!LIVE) return;
   /* while the brush is loaded the stroke-commit path drains surgically;
      a full rebuild happens once, when the brush unloads */
-  if (PAINT) return;
+  if (PAINT && !force) return;
   clearTimeout(_liveT);
   _liveT = setTimeout(() => {
     const g = document.getElementById('grid'), st = g.scrollTop;
     Promise.resolve(renderGrid()).finally(() => { g.scrollTop = st; });
   }, 350);
+}
+/* live-mode mutation refresh — surgical wherever possible: images that no
+   longer pass the filters fade and collapse in place (no grid rebuild, no
+   flash). a full rebuild only happens when a mutation RESURRECTS an image —
+   passes the filters but has no thumb — since draining can't conjure one.
+   ordering/group-count staleness is accepted: re-sorting mid-flow would be
+   more disruptive, and the next natural render corrects the books */
+function liveApplyRefresh(imgs) {
+  if (!LIVE) return;
+  if (PAINT) return; // strokes drain themselves at commit time
+  const pass = new Set(filtPool().map(it => it.img));
+  let needRebuild = false, drained = false;
+  for (const img0 of imgs) {
+    const img = String(img0);
+    const th = document.querySelector(`.th[data-img="${img}"]`);
+    if (!pass.has(img) && th) { drainThumb(img); drained = true; }
+    else if (pass.has(img) && !th) needRebuild = true;
+  }
+  if (drained) { selChanged(); refreshStates(); }
+  if (needRebuild) liveRefresh(true);
 }
 /* after a stroke commits: which painted images no longer pass the active
    filters? drain just those, in place */
@@ -2624,18 +2665,11 @@ function tagCards(gridId, cntId, qId) {
     c.title = (!n && v && sel.size ? `Click = Apply '${tagNames[id] || '#' + id}' To ${sel.size} Selected — Then Clicks Filter` :
       (TFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + (tagNames[id] || '#' + id))
       + (v ? ` · ${v} Inherited Via Performer` : '') + ' · Shift+Click = Range · Alt+Click = Exclude'
-      + (sel.size ? ' · × Removes From Selection' : '');
-    /* brush chip — loads the painter with this tag. unlike +/× it needs no
-       selection: painting is per-image by nature */
-    const tp = document.createElement('i');
-    tp.className = 'tp';
-    tp.title = `Load Brush With '${tagNames[id] || '#' + id}' — Then Click/Drag Images To Paint`;
-    tp.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3m13.71-9.37l-1.34-1.34c-.39-.39-1.02-.39-1.41 0L9 12.25 11.75 15l8.96-8.96c.39-.39.39-1.02 0-1.41z"/></svg>';
-    tp.onclick = e => {
-      e.stopPropagation();
+      + ' · Right-Click = Load Brush' + (sel.size ? ' · × Removes From Selection' : '');
+    c.oncontextmenu = e => {
+      e.preventDefault();
       loadBrush('tag', id, tagNames[id] || '#' + id);
     };
-    c.appendChild(tp);
     if (sel.size) {
       if (n) { // × removes only real tags — an inherited tag isn't on the image
         const tx = document.createElement('i');
@@ -2733,16 +2767,11 @@ function perfCards(gridId, cntId, qId) {
     c.title = (!n && v && sel.size ? `Click = Assign '${names[id]}' To ${sel.size} Selected — Then Clicks Filter` :
       (PFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + names[id])
       + (v ? ` · ${v} Inherited Via Gallery` : '') + ' · Shift+Click = Range · Alt+Click = Exclude'
-      + (sel.size ? ' · × Removes From Selection' : '');
-    const tp = document.createElement('i');
-    tp.className = 'tp';
-    tp.title = `Load Brush With '${names[id]}' — Then Click/Drag Images To Paint`;
-    tp.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3m13.71-9.37l-1.34-1.34c-.39-.39-1.02-.39-1.41 0L9 12.25 11.75 15l8.96-8.96c.39-.39.39-1.02 0-1.41z"/></svg>';
-    tp.onclick = e => {
-      e.stopPropagation();
+      + ' · Right-Click = Load Brush' + (sel.size ? ' · × Removes From Selection' : '');
+    c.oncontextmenu = e => {
+      e.preventDefault();
       loadBrush('perf', id, names[id]);
     };
-    c.appendChild(tp);
     if (sel.size) {
       if (n) { // × removes only assigned perfs — a gallery-inherited perf isn't on the image
         const tx = document.createElement('i');
@@ -2913,55 +2942,133 @@ function rCards(gridId, cntId, qId, cnt, names, base, cls, act) {
    The full performer list is never enumerated (too many) — search-only.
    Results are cached per query so re-renders (selection changes etc.) don't
    re-hit the server. */
-let _poolPerf = {pc: new Map(), pn: {}}, _perfSearchSeq = 0, _perfResQ = null, _perfResRows = [];
+let _poolPerf = {pc: new Map(), pn: {}};
+/* shared performer card — avatar + count badge + name; click assigns to the
+   selection, shift+click removes, right-click loads the paint brush */
+function mkPerfCard(id, name, cnt, aka) {
+  const c = document.createElement('div');
+  c.className = 'tcard pav';
+  c.dataset.fid = id;
+  cardKeys(c);
+  const av = document.createElement('img');
+  av.src = '/perf/' + id; av.loading = 'lazy';
+  av.onerror = () => {
+    const fb = document.createElement('div'); fb.className = 'tfb';
+    fb.textContent = (name || '?')[0].toUpperCase();
+    av.replaceWith(fb);
+  };
+  c.appendChild(av);
+  const cb = document.createElement('div'); cb.className = 'tc';
+  cb.textContent = cnt || '';
+  c.appendChild(cb);
+  const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = name;
+  if (aka) { const ak = document.createElement('span'); ak.style.cssText = 'color:#8a97ad;font-size:10px'; ak.textContent = ' (' + aka + ')'; nm.appendChild(ak); }
+  c.appendChild(nm);
+  c.title = name + (aka ? ' — matched alias ' + aka : '') + ' — click to apply · shift+click to remove · right-click to load brush';
+  c.onclick = e => assignPerf({pid: id, name}, e.shiftKey);
+  c.oncontextmenu = e => {
+    e.preventDefault();
+    loadBrush('perf', id, name);
+  };
+  return c;
+}
+/* performer pane quick views — mirrors the tag panel's chips. pool is the
+   default (most-used in pool); recents is the session MRU; common/all need
+   the global list, lazily fetched once from /bulk/perflist */
+let PVIEW = localStorage.getItem('bt-pview') || 'pool';
+let PLIST = null, _plistWanted = false;
+function wantPlist() {
+  if (PLIST || _plistWanted) return;
+  _plistWanted = true;
+  fetch('/bulk/perflist').then(r => r.json()).then(d => {
+    PLIST = d.performers || [];
+    renderPerfPane();
+  }).catch(() => { _plistWanted = false; });
+}
+function renderPerfQChips() {
+  const el = document.getElementById('rPerfQChips');
+  el.innerHTML = '';
+  for (const [id, label] of [['recents', 'Recents'], ['pool', 'In Pool'], ['common', 'Common'], ['all', 'All']]) {
+    const c = document.createElement('span');
+    c.className = 'qchip' + (PVIEW === id ? ' on' : '');
+    c.textContent = label;
+    c.onclick = () => {
+      PVIEW = id;
+      perfShown = PERF_PAGE;
+      localStorage.setItem('bt-pview', id);
+      if (id === 'common' || id === 'all') wantPlist();
+      renderPerfQChips();
+      renderPerfPane();
+    };
+    el.appendChild(c);
+  }
+}
+renderPerfQChips();
+const PERF_PAGE = 60;
+let perfShown = PERF_PAGE;
 function renderPerfPane() {
-  const q = document.getElementById('rPerfQ').value.trim();
+  const q = document.getElementById('rPerfQ').value.trim().toLowerCase();
   const lbl = document.getElementById('rPerfLbl');
-  if (q.length < 2) {
-    _perfResQ = null;
-    lbl.textContent = 'in pool';
-    rCards('rPerfGrid', 'rAllPerfCnt', null, _poolPerf.pc, _poolPerf.pn, '/perf/', 'pav',
-      (e, id, nm) => assignPerf({pid: id, name: nm}, e.shiftKey));
-    markPerfCov();
+  const grid = document.getElementById('rPerfGrid');
+  const cntEl = document.getElementById('rAllPerfCnt');
+  grid.innerHTML = '';
+
+  /* the view's row set — {id, name, cnt, aliases}; filtering happens uniformly
+     afterwards, so the box always narrows what you're looking at rather than
+     jumping elsewhere */
+  let rows, emptyMsg, viewLbl;
+  if (PVIEW === 'recents') {
+    rows = RMRU.perf.map(x => ({id: String(x.id), name: x.name, cnt: _poolPerf.pc.get(String(x.id)) || 0}));
+    emptyMsg = 'Nothing Used Yet';
+    viewLbl = 'recents';
+  } else if (PVIEW === 'common' || PVIEW === 'all') {
+    if (!PLIST) {
+      wantPlist();
+      grid.innerHTML = '<span style="color:#555;font-size:12px">Loading…</span>';
+      cntEl.textContent = '';
+      lbl.textContent = PVIEW;
+      return;
+    }
+    rows = (PVIEW === 'common' ? PLIST.filter(p => p.count > 0)
+      : [...PLIST].sort((a, b) => a.name.localeCompare(b.name, undefined, {sensitivity: 'base'})))
+      .map(p => ({id: p.id, name: p.name, cnt: p.count, aliases: p.aliases}));
+    emptyMsg = 'None';
+    viewLbl = PVIEW;
+  } else {
+    rows = [..._poolPerf.pc.entries()]
+      .sort((a, b) => b[1] - a[1] || (_poolPerf.pn[a[0]] || '').localeCompare(_poolPerf.pn[b[0]] || ''))
+      .map(([id, n]) => ({id, name: _poolPerf.pn[id] || ('#' + id), cnt: n}));
+    emptyMsg = pool.length ? 'None In View' : 'Load A Pool';
+    viewLbl = 'in pool';
+  }
+
+  /* filter — name or alias; when the hit came via an alias it surfaces on the
+     card, so you can see why it matched */
+  if (q) {
+    rows = rows.filter(r => (r.name || '').toLowerCase().includes(q)
+      || (r.aliases || []).some(a => a.toLowerCase().includes(q)));
+    rows = rows.map(r => {
+      const aka = (r.name || '').toLowerCase().includes(q) ? null
+        : (r.aliases || []).find(a => a.toLowerCase().includes(q));
+      return {...r, aka};
+    });
+  }
+
+  lbl.textContent = q ? 'matches' : viewLbl;
+  cntEl.textContent = '· ' + rows.length;
+  if (!rows.length) {
+    grid.innerHTML = '<span style="color:#555;font-size:12px">' + (q ? 'No Matches' : emptyMsg) + '</span>';
     return;
   }
-  if (q === _perfResQ) { lbl.textContent = 'matches'; renderPerfRows(); return; }
-  lbl.textContent = 'searching…';
-  const seq = ++_perfSearchSeq;
-  fetch('/bulk/search?q=' + encodeURIComponent(q)).then(r => r.json()).then(d => {
-    if (seq !== _perfSearchSeq || document.getElementById('rPerfQ').value.trim() !== q) return;
-    _perfResQ = q; _perfResRows = d.performers || [];
-    renderPerfRows();
-  }).catch(() => { lbl.textContent = 'search failed'; });
-}
-function renderPerfRows() {
-  const grid = document.getElementById('rPerfGrid');
-  document.getElementById('rPerfLbl').textContent = 'matches';
-  document.getElementById('rAllPerfCnt').textContent = '· ' + _perfResRows.length;
-  grid.innerHTML = '';
-  if (!_perfResRows.length) { grid.innerHTML = '<span style="color:#555;font-size:12px">No Matches</span>'; return; }
-  for (const p of _perfResRows) {
-    const id = String(p.id);
-    const c = document.createElement('div');
-    c.className = 'tcard pav'; c.dataset.fid = id;
-    cardKeys(c);
-    const av = document.createElement('img');
-    av.src = '/perf/' + id; av.loading = 'lazy';
-    av.onerror = () => {
-      const fb = document.createElement('div'); fb.className = 'tfb';
-      fb.textContent = (p.name || '?')[0].toUpperCase();
-      av.replaceWith(fb);
-    };
-    c.appendChild(av);
-    const cb = document.createElement('div'); cb.className = 'tc';
-    cb.textContent = _poolPerf.pc.get(id) || '';
-    c.appendChild(cb);
-    const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = p.name;
-    if (p.aka) { const ak = document.createElement('span'); ak.style.cssText = 'color:#8a97ad;font-size:10px'; ak.textContent = ' (' + p.aka + ')'; nm.appendChild(ak); }
-    c.appendChild(nm);
-    c.title = p.name + (p.aka ? ' — matched alias ' + p.aka : '') + ' — click to apply · shift+click to remove';
-    c.onclick = e => assignPerf({pid: id, name: p.name}, e.shiftKey);
-    grid.appendChild(c);
+  const shown = rows.slice(0, perfShown);
+  for (const r of shown) grid.appendChild(mkPerfCard(r.id, r.name, r.cnt || '', r.aka));
+  const left = rows.length - shown.length;
+  if (left > 0) {
+    const ex = document.createElement('div');
+    ex.className = 'hmore'; ex.style.display = 'block';
+    ex.textContent = 'Show ' + Math.min(PERF_PAGE, left) + ' More (' + left + ' Remaining) ▾';
+    ex.onclick = () => { perfShown += PERF_PAGE; renderPerfPane(); };
+    grid.appendChild(ex);
   }
   markPerfCov();
 }
@@ -3312,7 +3419,7 @@ function renderRightPanel() {
   renderPerfPane();
   rCards('rStuGrid', 'rAllStuCnt', 'rStuQ', sc, sn, '/stud/', 'stu',
     (e, id, nm) => assignStudio(e.shiftKey ? null : id, nm));
-  for (const [eid, items, base] of [['rPerfRecent', RMRU.perf, '/perf/'], ['rStuRecent', RMRU.stu, '/stud/']]) {
+  for (const [eid, items, base] of [['rStuRecent', RMRU.stu, '/stud/']]) {
     const el = document.getElementById(eid);
     el.innerHTML = '';
     if (!items.length) { el.innerHTML = '<span style="color:#555;font-size:12px">—</span>'; continue; }
@@ -3335,7 +3442,7 @@ function renderRightPanel() {
   }
   renderTagView();
 }
-document.getElementById('rPerfQ').oninput = () => renderPerfPane();
+document.getElementById('rPerfQ').oninput = () => { perfShown = PERF_PAGE; renderPerfPane(); };
 document.getElementById('rTagQ').oninput = () => { catShown = CAT_PAGE; renderTagView(); };
 document.getElementById('rStuQ').oninput = () => renderRightPanel();
 document.getElementById('pbMore').onclick = () => {
@@ -3414,7 +3521,7 @@ async function simLibWide(face) {
   if (lastPoolSpec) poolBack = {spec: {...lastPoolSpec, _label: undefined}, name: lastPoolSpec._label};
   grpSelEl.value = 'none'; // a ranked list IS the structure — banding scatters it
   const qids = [...sel]; // queries lead the result pool — comparison needs them visible
-  await loadPool({ids: [...qids, ...rs.map(r => r.img)]}, `similar to ${sel.size} picked`, true, false, true);
+  await loadPool({ids: [...qids, ...rs.map(r => r.img)]}, `similar to ${sel.size} picked`, false, false, true);
   pool.forEach(it => { it.sim = scores[it.img]; });
   pinQueries();
   sortKey = 'sim'; sortDir = -1;
@@ -3959,6 +4066,12 @@ applyGridSize(+(localStorage.getItem('bulkGridSize') ?? 4));
 /* ---------- recent pools ---------- */
 let recentPools = [];
 try { recentPools = JSON.parse(localStorage.getItem('bulkRecents') || '[]'); } catch (e) {}
+/* legacy cleanup — similarity pools used to be recorded but replay a frozen
+   id list rather than re-running the search; drop any that were persisted */
+if (recentPools.some(r => /^similar to /.test(r.label))) {
+  recentPools = recentPools.filter(r => !/^similar to /.test(r.label));
+  localStorage.setItem('bulkRecents', JSON.stringify(recentPools));
+}
 function renderRecents() {
   const w = document.getElementById('recentPools');
   document.getElementById('recLbl').style.display = recentPools.length ? '' : 'none';
@@ -4162,6 +4275,14 @@ function assignPerf(p, remove) {
     (remove ? '− ' : '👤 ') + p.name);
   bumpRecent('perf', pid, p.name);
   remove ? HOTPERF.delete(pid) : HOTPERF.add(pid);
+  /* rapid-fire assignment — same contract as the tagger: a filtered apply
+     clears the search and hands focus back, next performer one keystroke away */
+  const q = document.getElementById('rPerfQ');
+  if (q && q.value) {
+    q.value = '';
+    q.dispatchEvent(new Event('input'));
+    q.focus();
+  }
 }
 function perfChip(p, wrap) {
   const c = document.createElement('div');
@@ -4350,7 +4471,7 @@ document.addEventListener('fullscreenchange', () => {
 function lbCard(cls, href, src, name, onRemove) {
   const c = document.createElement('a');
   c.className = 'tcard' + (cls ? ' ' + cls : '');
-  c.href = href; c.target = '_blank';
+  if (href) { c.href = href; c.target = '_blank'; }
   const av = document.createElement('img');
   av.src = src; av.loading = 'lazy';
   av.onerror = () => {
@@ -4530,7 +4651,7 @@ function renderLB() {
   });
   const tg = document.getElementById('lbTags');
   if (it.tids.length) it.tids.forEach(t => tg.appendChild(lbCard('',
-    `http://192.168.0.31:9999/tags/${t}`, `/tag/${t}`, tagNames[t] || '#' + t,
+    null, `/tag/${t}`, tagNames[t] || '#' + t,
     () => {
       applySync({rem_tags: [String(t)]},
         i => { i.tids = i.tids.filter(x => x !== String(t)); },
@@ -4540,7 +4661,7 @@ function renderLB() {
   else tg.innerHTML = lbDash;
   // virtual cards — tags inherited from the image's performers; click writes the real tag
   (it.ptags || []).filter(t => !it.tids.includes(t)).forEach(t => {
-    const c = lbCard('vtag', `http://192.168.0.31:9999/tags/${t}`, `/tag/${t}`, tagNames[t] || '#' + t, null);
+    const c = lbCard('vtag', null, `/tag/${t}`, tagNames[t] || '#' + t, null);
     c.title = 'Inherited Via Performer — Click To Apply';
     c.onclick = e => {
       e.preventDefault(); e.stopPropagation();
@@ -4689,7 +4810,7 @@ document.getElementById('lbSim').onclick = async () => {
   closeLB();
   if (lastPoolSpec) poolBack = {spec: {...lastPoolSpec, _label: undefined}, name: lastPoolSpec._label};
   grpSelEl.value = 'none'; // a ranked list IS the structure — banding would scatter it
-  await loadPool({ids: rs.map(r => r.img)}, 'similar to #' + img, true, false, true);
+  await loadPool({ids: rs.map(r => r.img)}, 'similar to #' + img, false, false, true);
   pool.forEach(it => { it.sim = scores[it.img]; });
   sortKey = 'sim'; sortDir = -1; // session-only — not persisted (meaningless without scores)
   syncSortUI(); renderGrid();
@@ -4765,6 +4886,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'v') pasteTags();
   else if (k === 't') toggleTagger('tags');
   else if (k === 'p') toggleTagger('perfs');
+  else if (k === 'u') toggleTagger('studios');
 });
 async function copyTags() {
   const it = clipSource();
