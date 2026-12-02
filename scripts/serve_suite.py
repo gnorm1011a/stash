@@ -469,6 +469,9 @@ def _pool_item(im, enrich=None):
             if frame:
                 it['farea'] = round(best / frame, 3)
             it['nf'] = len(f.get('b') or [])
+        g = (enrich.get('gender') or {}).get(iid)
+        if g:
+            it['gnd'] = g                   # per-face gender counts {'m','f','u'}
         pr = (enrich.get('pred') or {}).get(iid)
         if pr:
             it['pred'] = pr                  # {axis: tag, 'multi': [tags]} CLIP winners
@@ -526,7 +529,7 @@ def bulk_pool(spec):
                 'filter:{per_page:$pp, q:$q}) { count images { %s } } }' % IMG_FIELDS,
                 {'f': img_filter, 'q': spec.get('q') or None, 'pp': cap})
     ims = d['data'].get('findImages') or {}
-    enrich = {'subj': _load_json(SUBJ_PATH, {}), 'face': _load_json(FMETA_PATH, {})}
+    enrich = {'subj': _load_json(SUBJ_PATH, {}), 'face': _load_json(FMETA_PATH, {}), 'gender': _load_json(GENDER_PATH, {})}
     images = ims.get('images') or []
     enrich['pred'] = clip_preds([im['id'] for im in images])
     enrich['fmatch'] = face_matches_for([im['id'] for im in images])
@@ -546,7 +549,7 @@ def bulk_pool_stream(wfile, spec):
         wfile.write((json.dumps(obj, separators=(',', ':')) + '\n').encode())
         wfile.flush()
     img_filter, ids, cap = _pool_spec(spec)
-    enrich = {'subj': _load_json(SUBJ_PATH, {}), 'face': _load_json(FMETA_PATH, {})}
+    enrich = {'subj': _load_json(SUBJ_PATH, {}), 'face': _load_json(FMETA_PATH, {}), 'gender': _load_json(GENDER_PATH, {})}
     try:
         if ids is not None:
             wr({'total': len(ids)})
@@ -697,6 +700,7 @@ FVEC_PATH = BULK_DIR / 'face_vecs.json'
 CVEC_PATH = BULK_DIR / 'clip_vecs.json'
 CTEXT_PATH = BULK_DIR / 'clip_text.json'
 SUBJ_PATH = BULK_DIR / 'subject_vecs.json'
+GENDER_PATH = BULK_DIR / 'face_gender.json'
 FMETA_PATH = BULK_DIR / 'face_meta.json'
 CPRED_PATH = BULK_DIR / 'clip_pred.json'
 
@@ -960,6 +964,77 @@ def _clip_chunk(ids):
     return out
 
 
+def _gender_chunk(ids):
+    """Worker: per-face gender via CLIP on thumbnail crops. Boxes come from
+    face_meta (original-image coords, face_recognition order: top/right/bottom/left),
+    scaled to the thumbnail. Returns {img: {'m':,'f':,'u':}} — u = ambiguous."""
+    global _CLIP_MODEL
+    out = {}
+    try:
+        if _CLIP_MODEL is None:
+            import torch, open_clip
+            model, _, prep = open_clip.create_model_and_transforms(
+                'ViT-B-32', pretrained='laion2b_s34b_b79k')
+            model.eval()
+            try:
+                import torch_directml
+                if torch_directml.is_available():
+                    model = model.to(torch_directml.device())
+            except Exception:
+                pass
+            tok = open_clip.get_tokenizer('ViT-B-32')
+            with torch.no_grad():
+                tv = model.encode_text(tok(['a photo of a man', 'a photo of a woman']).to(next(model.parameters()).device))
+                tv = tv / tv.norm(dim=-1, keepdim=True)
+            _CLIP_MODEL = (torch, model, prep, tv[0].cpu().numpy(), tv[1].cpu().numpy())
+        torch, model, prep, tvm, tvf = _CLIP_MODEL
+        dev = next(model.parameters()).device
+        from PIL import Image
+        import numpy as np
+        fmeta = _load_json(FMETA_PATH, {})
+        for i in ids:
+            meta = fmeta.get(str(i)) or {}
+            boxes = meta.get('b') or []
+            if not boxes or not meta.get('w'):
+                continue  # nothing to classify — not cached, so a future face scan can fill it
+            try:
+                data = urllib.request.urlopen(f'{STASH}/image/{i}/thumbnail', timeout=30).read()
+                im = Image.open(io.BytesIO(data)).convert('RGB')
+            except Exception:
+                continue
+            tw, th = im.size
+            sx, sy = tw / meta['w'], th / meta['h']
+            crops = []
+            for (t, r, b, l) in boxes[:12]:
+                x0, y0, x1, y1 = int(l * sx), int(t * sy), int(r * sx), int(b * sy)
+                w, h = x1 - x0, y1 - y0
+                if w < 8 or h < 8:
+                    continue
+                px, py = int(w * 0.25), int(h * 0.25)
+                crops.append(im.crop((max(0, x0 - px), max(0, y0 - py),
+                                      min(tw, x1 + px), min(th, y1 + py))))
+            if not crops:
+                continue
+            batch = torch.stack([prep(c) for c in crops]).to(dev)
+            with torch.no_grad():
+                v = model.encode_image(batch)
+                v = v / v.norm(dim=-1, keepdim=True)
+            m = f = u = 0
+            for row in v.cpu().numpy():
+                sm, sf = float(row @ tvm), float(row @ tvf)
+                if abs(sm - sf) < 0.03:
+                    u += 1
+                elif sm > sf:
+                    m += 1
+                else:
+                    f += 1
+            out[str(i)] = {'m': m, 'f': f, 'u': u}
+    except Exception:
+        pass
+    return out
+
+
+
 _SUBJ_MODEL = None
 
 
@@ -1012,18 +1087,23 @@ def _subj_chunk(ids):
 
 def run_scan(kind, imgs):
     """Background: compute phash/face/clip vectors for uncached imgs."""
-    path = {'phash': PHASH_PATH, 'face': FVEC_PATH, 'clip': CVEC_PATH, 'subject': SUBJ_PATH}[kind]
+    path = {'phash': PHASH_PATH, 'face': FVEC_PATH, 'clip': CVEC_PATH, 'subject': SUBJ_PATH, 'gender': GENDER_PATH}[kind]
     cache = _load_json(path, {})
     fmeta = _load_json(FMETA_PATH, {}) if kind == 'face' else None
     todo = [str(i) for i in imgs if str(i) not in cache]
     JOB.update(name=kind, total=len(todo), done=0, running=True, err='', hb=time.time(), cancel=False, cancelled=False)
     try:
         from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
-        if kind == 'clip':
+        if kind in ('clip', 'gender'):
             # one worker keeps the model resident; chunks give progress + incremental saves
+            if kind == 'gender':
+                fm0 = _load_json(FMETA_PATH, {})
+                todo = [i for i in todo if (fm0.get(i) or {}).get('b')]
+                JOB['total'] = len(todo)
+            chunk_fn = _clip_chunk if kind == 'clip' else _gender_chunk
             chunks = [todo[i:i + 32] for i in range(0, len(todo), 32)]
             with ProcessPoolExecutor(1) as ex:
-                for part in ex.map(_clip_chunk, chunks):
+                for part in ex.map(chunk_fn, chunks):
                     if JOB['cancel']:
                         JOB['cancelled'] = True
                         ex.shutdown(wait=False, cancel_futures=True)
@@ -1890,6 +1970,8 @@ class Handler(BaseHTTPRequestHandler):
                         out = {'ok': False, 'err': 'scan already running', 'busy': True}
                     else:
                         import threading
+                        JOB['running'] = True  # claim the slot now — run_scan re-sets it, but a second request must not slip in first
+                        JOB['hb'] = time.time()
                         threading.Thread(target=run_scan, args=(body.get('kind', 'phash'), body.get('imgs', [])), daemon=True).start()
                         out = {'ok': True, 'started': True}
                 elif p == '/bulk/groups':

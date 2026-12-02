@@ -76,7 +76,8 @@ def main():
     tvecs = _load_json(CTEXT_PATH, {})
     if not vecs or not tvecs:
         sys.exit('need clip_vecs.json + clip_text.json — run a CLIP scan first')
-    ids = sorted(vecs, key=int)
+    ids = sorted((i for i in vecs if isinstance(vecs[i], list) and len(vecs[i]) == 512), key=int)
+    print(f'skipping {len(vecs) - len(ids)} malformed vec entries')
     imat = np.array([vecs[i] for i in ids], dtype=np.float32)
     tags = list(tvecs)
     tmat = np.array([tvecs[t]['vec'] for t in tags], dtype=np.float32)
@@ -113,7 +114,9 @@ def main():
             out[tag]['warn'] = warn
         rows.append((tag, cat, len(pos_ix), floor, prec, rec, f1, warn))
 
-    json.dump(out, open(THRESH_PATH, 'w', encoding='utf-8'))
+    tmp = THRESH_PATH.with_suffix('.tmp')
+    json.dump(out, open(tmp, 'w', encoding='utf-8'))
+    tmp.replace(THRESH_PATH)
     # report — worst performers first, then the skipped ones
     scored = [r for r in rows if r[3] is not None]
     skipped = [r for r in rows if r[3] is None]

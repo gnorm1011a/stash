@@ -462,6 +462,23 @@ kbd { display: inline-block; background: #2a2a2a; border: 1px solid #4a4a4a; bor
 .selmenu .shead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 10px 2px; font-size: 9.5px; letter-spacing: .09em; text-transform: uppercase; color: #667; }
 .selmenu .shead:first-child { padding-top: 4px; }
 .selmenu .shead .sk { text-transform: none; letter-spacing: 0; font-size: 9.5px; color: #557; }
+
+/* tag painter — brush chip on navigator cards, paint-mode affordances */
+.tcard .tp { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 17px; height: 17px; display: none; align-items: center; justify-content: center; background: #5a4a8a; color: #fff; border-radius: 0 0 4px 4px; cursor: pointer; z-index: 3; }
+.tcard .tp:hover { background: #7a62c0; }
+.tcard .tp svg { width: 10px; height: 10px; fill: currentColor; }
+#tagGrid .tcard:hover .tp, #navTagGrid .tcard:hover .tp, #perfGrid .tcard:hover .tp, #homePerfGrid .tcard:hover .tp { display: flex; }
+.tcard.brush { border-color: #8a6ad0; box-shadow: inset 0 0 0 1px #8a6ad0; }
+#paintBar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 10px; background: #241d38; border: 1px solid #8a6ad0; color: #d8ccf5; font-size: 12.5px; padding: 7px 14px; border-radius: 7px; z-index: 95; box-shadow: 0 6px 22px rgba(0,0,0,.75); white-space: nowrap; }
+#paintBar.show { display: flex; }
+#paintBar svg { width: 13px; height: 13px; fill: #b89cf0; }
+#paintBar .pname { color: #fff; font-weight: 600; }
+#paintBar .phint { color: #9078c0; font-size: 10.5px; }
+#paintBar .px { cursor: pointer; color: #9078c0; font-size: 14px; padding: 0 2px; }
+#paintBar .px:hover { color: #fff; }
+body.painting .grid .th { cursor: crosshair; }
+.th.pflash-ok { outline: 2px solid #3ac46d; outline-offset: -2px; }
+.th.pflash-rem { outline: 2px solid #c05050; outline-offset: -2px; }
 </style></head><body>
 <div class="top">
   <span class="ttl">Bulk Tagger</span>
@@ -769,6 +786,7 @@ kbd { display: inline-block; background: #2a2a2a; border: 1px solid #4a4a4a; bor
 </div>
 <div class="flash" id="flash"></div>
 <div id="undoToast" class=""><span id="undoTxt"></span><span id="undoBtn">Undo</span></div>
+<div id="paintBar"><svg viewBox="0 0 24 24"><path d="M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3m13.71-9.37l-1.34-1.34c-.39-.39-1.02-.39-1.41 0L9 12.25 11.75 15l8.96-8.96c.39-.39.39-1.02 0-1.41z"/></svg><span class="pkind" style="color:#9078c0;font-size:10px;text-transform:uppercase;letter-spacing:.06em"></span><span class="pname"></span><span class="phint">click stamps · drag paints · alt erases · esc done</span><span class="px" title="Unload Brush (Esc)">×</span></div>
 
 <script>
 let pool = [], byImg = {}, order = [], sel = new Set(), lastIdx = -1;
@@ -896,6 +914,75 @@ function updSyncInd() {
 }
 /* mutate runs now; the request queues behind any in-flight apply. revert is a
    full per-image snapshot (tids/perfs/studio/rating) so any op type restores */
+/* ---------- tag painter ----------
+   Lightroom-style loaded brush: a modal mode that captures grid clicks.
+   strokes (mousedown→mouseup) batch into one applySync → one undo unit */
+let PAINT = null; // {kind: 'tag'|'perf', id, name}
+function loadBrush(kind, id, name) {
+  id = String(id);
+  if (PAINT && PAINT.kind === kind && PAINT.id === id) { unloadBrush(); return; }
+  PAINT = {kind, id, name};
+  document.body.classList.add('painting');
+  document.getElementById('paintBar').classList.add('show');
+  document.querySelector('#paintBar .pname').textContent = name;
+  document.querySelector('#paintBar .pkind').textContent = kind === 'perf' ? 'performer' : 'tag';
+  document.querySelectorAll('.tcard.brush').forEach(c => c.classList.remove('brush'));
+  const attr = kind === 'perf' ? 'pid' : 'tid';
+  document.querySelectorAll('.tcard').forEach(c => { if (c.dataset[attr] === id) c.classList.add('brush'); });
+}
+function unloadBrush() {
+  PAINT = null;
+  document.body.classList.remove('painting');
+  document.getElementById('paintBar').classList.remove('show');
+  document.querySelectorAll('.tcard.brush').forEach(c => c.classList.remove('brush'));
+}
+document.querySelector('#paintBar .px').onclick = unloadBrush;
+
+/* stroke engine — mousedown starts, mouseenter continues, mouseup commits.
+   erase (alt) is fixed per stroke from the initial modifier, so you can't
+   smear add+remove in one gesture */
+const stroke = {on: false, erase: false, imgs: [], seen: new Set()};
+document.addEventListener('mouseup', () => {
+  if (!stroke.on) return;
+  stroke.on = false;
+  const imgs = stroke.imgs.slice();
+  stroke.imgs = []; stroke.seen.clear();
+  if (!imgs.length || !PAINT) return;
+  const {kind, id, name} = PAINT;
+  let body, mutate;
+  if (kind === 'perf') {
+    body = stroke.erase ? {rem_perfs: [id]} : {add_perfs: [id]};
+    mutate = stroke.erase
+      ? it => { it.perfs = it.perfs.filter(p => String(p.pid) !== id); }
+      : it => { if (!it.perfs.some(p => String(p.pid) === id)) it.perfs.push({pid: id, name}); };
+  } else {
+    body = stroke.erase ? {rem_tags: [id]} : {add_tags: [id]};
+    mutate = stroke.erase
+      ? it => { it.tids = it.tids.filter(x => String(x) !== id); }
+      : it => { if (!it.tids.map(String).includes(id)) it.tids.push(id); };
+  }
+  applySync(body, mutate, (stroke.erase ? '− ' : '+ ') + name, imgs);
+});
+function paintImg(img, th) {
+  if (!PAINT || stroke.seen.has(img)) return;
+  const it = byImg[img];
+  if (!it) return;
+  const has = PAINT.kind === 'perf'
+    ? it.perfs.some(p => String(p.pid) === PAINT.id)
+    : it.tids.map(String).includes(PAINT.id);
+  if (stroke.erase ? !has : has) { stroke.seen.add(img); return; } // already in target state — skip silently
+  stroke.seen.add(img);
+  stroke.imgs.push(img);
+  /* immediate visual feedback — the optimistic mutation lands at mouseup,
+     but the painter needs per-image confirmation as the stroke passes over */
+  if (th) {
+    th.classList.remove('pflash-ok', 'pflash-rem');
+    void th.offsetWidth;
+    th.classList.add(stroke.erase ? 'pflash-rem' : 'pflash-ok');
+    setTimeout(() => th.classList.remove('pflash-ok', 'pflash-rem'), 450);
+  }
+}
+
 function applySync(body, mutate, label, imgList) {
   const imgs = imgList || [...sel];
   const prev = new Map();
@@ -1074,7 +1161,7 @@ const helpModal = document.getElementById('helpModal');
 document.getElementById('helpBtn').onclick = () => helpModal.classList.add('open');
 document.getElementById('helpModalX').onclick = () => helpModal.classList.remove('open');
 helpModal.onclick = e => { if (e.target === helpModal) helpModal.classList.remove('open'); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { srcModal.classList.remove('open'); helpModal.classList.remove('open'); closeSelMenu(); closeTagger(); document.getElementById('filtMenu').classList.remove('open'); document.getElementById('dispMenu').classList.remove('open'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (PAINT) { unloadBrush(); return; } srcModal.classList.remove('open'); helpModal.classList.remove('open'); closeSelMenu(); closeTagger(); document.getElementById('filtMenu').classList.remove('open'); document.getElementById('dispMenu').classList.remove('open'); } });
 /* navigator collapse — small tab pinned below the filter bar's bottom edge;
    lives inside .gcol so it lands on the seam whether the panel is shown or not */
 {
@@ -1855,7 +1942,19 @@ function thumbEl(e0) {
   }
   const i0 = order.length;
   order.push(it.img);
+  t.onmousedown = e => {
+    if (!PAINT || e.button !== 0) return;
+    e.preventDefault();
+    stroke.on = true;
+    stroke.erase = e.altKey;
+    paintImg(it.img, t);
+  };
+  t.onmouseenter = e => {
+    if (!PAINT || !stroke.on) return;
+    paintImg(it.img, t);
+  };
   t.onclick = e => {
+    if (PAINT) return; // brush owns all grid clicks while loaded
     if (e.shiftKey && lastIdx >= 0) {
       const [a, b] = [Math.min(lastIdx, i0), Math.max(lastIdx, i0)];
       for (let i = a; i <= b; i++) sel.add(order[i]);
@@ -1868,7 +1967,7 @@ function thumbEl(e0) {
     document.querySelectorAll('.th').forEach((th, i) => th.classList.toggle('sel', sel.has(order[i])));
     selChanged();
   };
-  t.ondblclick = () => openLB(i0);
+  t.ondblclick = () => { if (!PAINT) openLB(i0); };
   return t;
 }
 function updBadges(t, it) {
@@ -2406,8 +2505,9 @@ function tagCards(gridId, cntId, qId) {
   }
   for (const [id, n, v] of rows) {
     const c = document.createElement('div');
-    c.className = 'tcard' + (TFILTER.has(id) ? ' on' : '') + (!n && v ? ' vtag' : '');
+    c.className = 'tcard' + (TFILTER.has(id) ? ' on' : '') + (!n && v ? ' vtag' : '') + (PAINT && PAINT.kind === 'tag' && PAINT.id === String(id) ? ' brush' : '');
     c.dataset.fid = id;
+    c.dataset.tid = String(id);
     cardKeys(c);
     const av = document.createElement('img');
     av.src = `/tag/${id}`;
@@ -2426,6 +2526,17 @@ function tagCards(gridId, cntId, qId) {
       (TFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + (tagNames[id] || '#' + id))
       + (v ? ` · ${v} Inherited Via Performer` : '') + ' · Shift+Click = Range · Alt+Click = Exclude'
       + (sel.size ? ' · × Removes From Selection' : '');
+    /* brush chip — loads the painter with this tag. unlike +/× it needs no
+       selection: painting is per-image by nature */
+    const tp = document.createElement('i');
+    tp.className = 'tp';
+    tp.title = `Load Brush With '${tagNames[id] || '#' + id}' — Then Click/Drag Images To Paint`;
+    tp.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3m13.71-9.37l-1.34-1.34c-.39-.39-1.02-.39-1.41 0L9 12.25 11.75 15l8.96-8.96c.39-.39.39-1.02 0-1.41z"/></svg>';
+    tp.onclick = e => {
+      e.stopPropagation();
+      loadBrush('tag', id, tagNames[id] || '#' + id);
+    };
+    c.appendChild(tp);
     if (sel.size) {
       if (n) { // × removes only real tags — an inherited tag isn't on the image
         const tx = document.createElement('i');
@@ -2503,8 +2614,9 @@ function perfCards(gridId, cntId, qId) {
   }
   for (const [id, n, v] of rows) {
     const c = document.createElement('div');
-    c.className = 'tcard pav' + (PFILTER.has(id) ? ' on' : '') + (!n && v ? ' vtag' : '');
+    c.className = 'tcard pav' + (PFILTER.has(id) ? ' on' : '') + (!n && v ? ' vtag' : '') + (PAINT && PAINT.kind === 'perf' && PAINT.id === String(id) ? ' brush' : '');
     c.dataset.fid = id;
+    c.dataset.pid = String(id);
     cardKeys(c);
     const av = document.createElement('img');
     av.src = `/perf/${id}`;
@@ -2523,6 +2635,15 @@ function perfCards(gridId, cntId, qId) {
       (PFILTER.has(id) ? 'Remove ' : 'Filter Grid To ') + names[id])
       + (v ? ` · ${v} Inherited Via Gallery` : '') + ' · Shift+Click = Range · Alt+Click = Exclude'
       + (sel.size ? ' · × Removes From Selection' : '');
+    const tp = document.createElement('i');
+    tp.className = 'tp';
+    tp.title = `Load Brush With '${names[id]}' — Then Click/Drag Images To Paint`;
+    tp.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3m13.71-9.37l-1.34-1.34c-.39-.39-1.02-.39-1.41 0L9 12.25 11.75 15l8.96-8.96c.39-.39.39-1.02 0-1.41z"/></svg>';
+    tp.onclick = e => {
+      e.stopPropagation();
+      loadBrush('perf', id, names[id]);
+    };
+    c.appendChild(tp);
     if (sel.size) {
       if (n) { // × removes only assigned perfs — a gallery-inherited perf isn't on the image
         const tx = document.createElement('i');
@@ -2838,7 +2959,7 @@ function sortTids(tids, sort) {
 }
 function mkTagCard(tid, score) {
   const c = document.createElement('div');
-  c.className = 'tcard' + (HOTTAGS.has(tid) ? ' hot' : '');
+  c.className = 'tcard' + (HOTTAGS.has(tid) ? ' hot' : '') + (PAINT && PAINT.kind === 'tag' && PAINT.id === String(tid) ? ' brush' : '');
   c.dataset.tid = tid;
   cardKeys(c);
   const av = document.createElement('img');
@@ -2851,8 +2972,12 @@ function mkTagCard(tid, score) {
   c.appendChild(av);
   const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = tagNames[tid] || '#' + tid; c.appendChild(nm);
   if (score) { const s = document.createElement('div'); s.className = 'ts'; s.textContent = '◦'; c.appendChild(s); }
-  c.title = (tagNames[tid] || '#' + tid) + (score ? ' · relevance ' + Math.round(score * 100) + '%' : '') + ' — click to apply · shift+click to remove';
+  c.title = (tagNames[tid] || '#' + tid) + (score ? ' · relevance ' + Math.round(score * 100) + '%' : '') + ' — click to apply · shift+click to remove · right-click loads brush';
   c.onclick = e => e.shiftKey ? untagSel(tid, tagNames[tid] || '#' + tid) : applyTag(tid, tagNames[tid] || '#' + tid);
+  c.oncontextmenu = e => {
+    e.preventDefault();
+    loadBrush('tag', tid, tagNames[tid] || '#' + tid);
+  };
   return c;
 }
 let _tvSig = '';
@@ -3422,6 +3547,12 @@ function effSugs(it) {
   for (const p of (it.gperfs || [])) if (!has(p.pid)) out.push(p);
   return out;
 }
+/* fused people count — person-box scan (np) where present, face-box count (nf)
+   otherwise; max() because the detectors catch different things (bodies without
+   visible faces vs faces the person-detector missed) */
+function pplCount(it) {
+  return Math.max(it.np || 0, it.nf || 0);
+}
 const QFILTERS = [
   ['nop', 'No Performer', it => !it.perfs.length, 'meta',
    'Images with no performer assigned — pure database state, no scan needed'],
@@ -3437,6 +3568,18 @@ const QFILTERS = [
    'Subject fills >=45% of the frame — from the person-detection scan, so unscanned images can never match'],
   ['grp2', 'Group Shot', it => (it.np || 0) >= 2, 'scan',
    'Two or more people detected — from the person-detection scan, so unscanned images can never match'],
+  ['p1', 'Solo Person', it => pplCount(it) === 1, 'scan',
+   'Exactly one person — best available count from face/person detection; unscanned images never match'],
+  ['p2', 'Two People', it => pplCount(it) === 2, 'scan',
+   'Exactly two people detected'],
+  ['p3', '3+ People', it => pplCount(it) >= 3, 'scan',
+   'Three or more people detected'],
+  ['gf', 'All Women', it => it.gnd && it.gnd.f > 0 && !it.gnd.m, 'scan',
+   'Every detected face classified female — from the gender scan, so unscanned images never match. ambiguous faces ignored'],
+  ['gmf', 'Woman + Man', it => it.gnd && it.gnd.f > 0 && it.gnd.m > 0, 'scan',
+   'At least one female AND one male face detected'],
+  ['gm', 'Men Only', it => it.gnd && it.gnd.m > 0 && !it.gnd.f, 'scan',
+   'Every detected face classified male'],
   ['sug', 'Suggestions', it => effSugs(it).length > 0, 'queue',
    'Images with an unassigned performer suggestion (face match or gallery-inherited) — drains as you assign'],
   ['sel', 'Selected', it => sel.has(it.img), 'queue',
@@ -3790,8 +3933,12 @@ function applyTag(tid, name) {
 function tbtn(tid, name, row) {
   const b = document.createElement('button');
   b.className = 'tbtn'; b.dataset.tid = tid; b.textContent = name;
-  b.title = tagNames[tid] || name;
+  b.title = (tagNames[tid] || name) + ' — Click = Apply To Selection · Right-Click = Load Brush';
   b.onclick = () => applyTag(tid, name);
+  b.oncontextmenu = e => {
+    e.preventDefault();
+    loadBrush('tag', tid, name);
+  };
   row.appendChild(b);
   return b;
 }
@@ -3906,6 +4053,11 @@ function perfChip(p, wrap) {
   c.className = 'chip'; c.dataset.pid = String(p.pid);
   c.innerHTML = `<img src="/perf/${p.pid}" onerror="this.style.visibility='hidden'"><span>${p.name}</span>`;
   c.onclick = e => assignPerf(p, e.shiftKey);
+  c.title = 'Click = Assign To Selection · Right-Click = Load Brush';
+  c.oncontextmenu = e => {
+    e.preventDefault();
+    loadBrush('perf', p.pid, p.name);
+  };
   wrap.appendChild(c);
 }
 fetch('/review/recent').then(r => r.json()).then(d => {
