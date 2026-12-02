@@ -77,7 +77,7 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 #inspHandle:hover, #inspHandle.drag { background: #5588e044; border-right: 1px solid #5588e0; }
 .gtools { display: flex; align-items: center; gap: 7px; padding: 6px 10px; background: #1f1f1f; border-bottom: 1px solid #3a3a3a; flex-wrap: wrap; }
 .gtools .cnt { color: #888; font-size: 12px; }
-.grid { flex: 1; overflow-y: auto; padding: 10px; scrollbar-gutter: stable; }
+.grid { flex: 1; overflow-y: auto; padding: 10px; scrollbar-gutter: stable both-edges; }
 .gth { display: flex; flex-wrap: wrap; gap: 2px 6px; padding: 4px; position: relative; align-content: flex-start; }
 #perfBar { padding: 10px 6px 8px; border-bottom: 1px solid #2a2a2a; }
 #procBar { padding: 5px 8px; border-bottom: 1px solid #2a2a2a; flex-direction: column; gap: 5px; }
@@ -168,9 +168,9 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 #grid.nothumb .th img { display: none; }
 .th .tname { display: none; font-size: 9px; color: #999; padding: 3px 4px; line-height: 1.3; word-break: break-all; }
 #grid.nothumb .th .tname { display: block; }
-.th .eye { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); background: #000a; border-radius: 3px 3px 0 0; font-size: 11px; padding: 0 5px; color: #ddd; cursor: pointer; z-index: 5; opacity: 0; transition: opacity .15s; }
+.th .eye { position: absolute; bottom: 0; left: 0; right: 0; height: 21%; min-height: 24px; display: flex; align-items: center; justify-content: center; background: linear-gradient(transparent, rgba(0,0,0,.82) 45%); font-size: 19px; color: #eee; cursor: pointer; z-index: 5; opacity: 0; transition: opacity .15s; text-shadow: 0 1px 5px #000; }
 .th:hover .eye { opacity: 1; }
-.th .eye:hover { color: #fff; background: #000; }
+.th .eye:hover { color: #fff; }
 .th .gmk { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 5px; color: #ddd; font-size: 11px; font-weight: 700; background: #000a; border: 1px solid #555; border-radius: 0 0 4px 0; padding: 1px 6px; cursor: pointer; z-index: 3; }
 .th .gmk:hover { border-color: #5588e0; }
 .th .gmk .gi { color: #bbb; border-left: 1px solid #666; padding-left: 5px; }
@@ -300,7 +300,7 @@ body.selon #tagGrid .tcard:hover .tc, body.selon #navTagGrid .tcard:hover .tc, b
 .ctxbar { background: #221d30; border-bottom: 1px solid #332a48; border-radius: 6px; padding: 4px 6px 6px; margin: 0 0 6px; position: relative; }
 /* the caret floats over the bar's top-right — it never consumes layout space,
    so a collapsed bar shrinks to zero height with only the caret left visible */
-.ctxhd { position: absolute; top: 1px; right: 5px; cursor: pointer; user-select: none; z-index: 2; }
+.ctxhd { display: none; }
 .ctxbar .qrow { padding-right: 14px; }
 .ctxtog { color: #8a7fd0; font-size: 11px; transition: transform .15s; line-height: 1; }
 #ctxBar.closed { padding: 0; margin: 0; border: 0; background: transparent; height: 0; }
@@ -450,7 +450,7 @@ kbd { display: inline-block; background: #2a2a2a; border: 1px solid #4a4a4a; bor
 .selmenu .srowm { cursor: default; }
 .selmenu .srowm:hover { background: none; color: #ccc; }
 /* CLIP prediction band — a second toolbar for model-prediction filters */
-#clipbar { display: flex; align-items: center; gap: 10px; padding: 5px 10px; background: #181820; border-bottom: 1px solid #333; flex-wrap: wrap; }
+#clipbar { display: flex; align-items: center; gap: 10px; padding: 5px 26px; background: #181820; border-bottom: 1px solid #333; flex-wrap: wrap; }
 #clipbar .clab { color: #79a; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 #clipbar .cgrp { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #999; white-space: nowrap; }
 #clipbar .cgrp.active { color: #8fb8f0; }
@@ -479,11 +479,33 @@ kbd { display: inline-block; background: #2a2a2a; border: 1px solid #4a4a4a; bor
 body.painting .grid .th { cursor: crosshair; }
 .th.pflash-ok { outline: 2px solid #3ac46d; outline-offset: -2px; }
 .th.pflash-rem { outline: 2px solid #c05050; outline-offset: -2px; }
+
+#inspBody .ilk { font-size: 12px; }
+#inspBody .lbstudio img { max-width: 170px; max-height: 44px; border-radius: 4px; display: block; }
+#inspBody .lbstub { padding: 4px 10px; background: #2e2e2e; border-radius: 4px; font-size: 12px; color: #ddd; display: inline-block; }
+#inspBody .lbgrid { display: flex; flex-wrap: wrap; gap: 4px; }
+#inspBody .lbp { display: inline-flex; align-items: center; gap: 5px; background: #262626; border: 1px solid #3a3a3a; border-radius: 12px; padding: 1px 8px 1px 1px; font-size: 11px; color: #ccc; }
+#inspBody .lbp img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
+
+/* header scan activity — spinner replaces the old procBar rows */
+#procSpin { display: none; align-items: center; gap: 6px; margin-right: 8px; cursor: default; }
+#procSpin .pspin { width: 12px; height: 12px; border: 2px solid #3a3a3a; border-top-color: #8fb8f0; border-radius: 50%; animation: pspin .8s linear infinite; }
+@keyframes pspin { to { transform: rotate(360deg); } }
+#procSpin .pnum { font-size: 10.5px; color: #8fb8f0; white-space: nowrap; }
+#procSpin .px2 { cursor: pointer; color: #777; font-size: 13px; padding: 0 2px; }
+#procSpin .px2:hover { color: #f66; }
+#scanPlay { display: none; cursor: pointer; color: #3ac46d; margin-right: 5px; vertical-align: -2px; }
+#scanPlay:hover { color: #5ae88d; }
+#scanPlay svg { width: 11px; height: 11px; fill: currentColor; }
+
+/* live-mode drain while painting — fade+collapse in place instead of a full
+   grid rebuild, so survivors never flash or jump */
+.th.draining { transition: opacity .28s, width .28s, margin .28s, border-width .28s; opacity: 0 !important; width: 0 !important; border-width: 0 !important; pointer-events: none; }
 </style></head><body>
 <div class="top">
   <span class="ttl">Bulk Tagger</span>
   <span style="flex:1"></span>
-  <span id="scanStat" style="display:none;font-size:10.5px;color:#79a;letter-spacing:.04em;margin-right:8px;white-space:nowrap;cursor:default"></span>
+  <span id="procSpin"><span class="pspin"></span><span class="pnum"></span><span class="px2" title="Cancel">×</span></span><span id="scanPlay" title="Scan This Pool — computes theme vectors for unscanned images"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><span id="scanStat" style="display:none;font-size:10.5px;color:#79a;letter-spacing:.04em;margin-right:8px;white-space:nowrap;cursor:default"></span>
   <span class="pico" id="helpBtn" title="Hotkeys &amp; Gestures"><svg viewBox="0 0 16 16"><path d="M4 1.5h5.5L13 5v9.5H4z"></path><path d="M9.5 1.5V5H13"></path><text x="8" y="12" text-anchor="middle" font-size="6.5" fill="currentColor" stroke="none">?</text></svg></span>
 </div>
 
@@ -646,11 +668,9 @@ body.painting .grid .th { cursor: crosshair; }
       <div class="qtools">
         <span class="qxw"><input id="rTagQ" placeholder="Filter Tags…" autocomplete="off"><span class="qx">×</span></span>
         <span id="rLayout" title="Toggle Card/Chip Layout">▦</span>
+        <span id="ctxTog" title="Context Filters — shape which tags rank and show in the tagger" style="cursor:pointer;color:#8a7fd0;display:inline-flex;align-items:center;padding:0 2px"><svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor"><path d="M4 4h16l-6.5 7.5V19l-3 2v-9.5L4 4z"/></svg></span>
       </div>
       <div class="ctxbar" id="ctxBar" style="">
-        <div class="ctxhd" id="ctxHd" title="Context filters — shape which tags rank and show in the tagger">
-          <span class="ctxtog">▾</span>
-        </div>
         <div class="qrow" id="rCtxChips"></div>
       </div>
       <div id="rTagView"></div>
@@ -750,7 +770,7 @@ body.painting .grid .th { cursor: crosshair; }
         <div class="selmenu" id="selMenu"></div>
       </span>
     </div>
-    <div id="procBar" style="display:none"></div>
+    <div id="procLogic" style="display:none"></div>
     <div id="perfBar" style="display:none">
       <div class="pbchips" id="pbChips"></div>
       <div class="pbmore" id="pbMore">Show More ▾</div>
@@ -786,7 +806,7 @@ body.painting .grid .th { cursor: crosshair; }
 </div>
 <div class="flash" id="flash"></div>
 <div id="undoToast" class=""><span id="undoTxt"></span><span id="undoBtn">Undo</span></div>
-<div id="paintBar"><svg viewBox="0 0 24 24"><path d="M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3m13.71-9.37l-1.34-1.34c-.39-.39-1.02-.39-1.41 0L9 12.25 11.75 15l8.96-8.96c.39-.39.39-1.02 0-1.41z"/></svg><span class="pkind" style="color:#9078c0;font-size:10px;text-transform:uppercase;letter-spacing:.06em"></span><span class="pname"></span><span class="phint">click stamps · drag paints · alt erases · esc done</span><span class="px" title="Unload Brush (Esc)">×</span></div>
+<div id="paintBar"><svg viewBox="0 0 24 24"><path d="M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3m13.71-9.37l-1.34-1.34c-.39-.39-1.02-.39-1.41 0L9 12.25 11.75 15l8.96-8.96c.39-.39.39-1.02 0-1.41z"/></svg><span class="pkind" style="color:#9078c0;font-size:10px;text-transform:uppercase;letter-spacing:.06em"></span><span class="pname"></span><span class="px" title="Unload Brush (Esc)">×</span></div>
 
 <script>
 let pool = [], byImg = {}, order = [], sel = new Set(), lastIdx = -1;
@@ -807,14 +827,48 @@ function inspect(imgId) {
   const it = byImg[imgId]; if (!it) return;
   inspImg = imgId;
   const body = document.getElementById('inspBody');
+  /* structure mirrors the lightbox side panel — same section order, same
+     label language, same chip styles. the thumb renders instantly, then the
+     full-resolution image swaps in when the network delivers it */
   body.innerHTML = `
     <img class="prev" src="/thumb/${imgId}" title="Click For Full View">
+    <div class="ilbl">image</div><a class="ilk" href="http://192.168.0.31:9999/images/${imgId}" target="_blank">#${imgId}</a>
     <div class="ifile">${it.file || ''}</div>
     <div class="idir">${it.dir || ''} · ${it.w}×${it.h}</div>
-    <div class="ilbl">studio</div><div>${it.studio ? it.studio.name : '<span style="color:#666">—</span>'}</div>
-    <div class="ilbl">performers</div><div>${it.perfs.map(p => p.name).join(', ') || '<span style="color:#666">—</span>'}</div>
-    <div class="ilbl">rating</div><div>${it.rating ? starStr(it.rating) : '<span style="color:#666">—</span>'}</div>
-    <div class="ilbl">tags (× To Remove)</div><div id="inspTags"></div>`;
+    <div class="ilbl">studio</div><div id="inspStu"></div>
+    <div class="ilbl">performers</div><div class="lbgrid" id="inspPerfs"></div>
+    <div class="ilbl">tags (${it.tids.length})</div><div id="inspTags"></div>
+    <div class="ilbl">rating</div><div class="stars" id="inspStars"></div>`;
+  const pv = body.querySelector('.prev');
+  const hi = new Image();
+  hi.onload = () => { if (inspImg === imgId) pv.src = hi.src; };
+  hi.src = '/img/' + imgId;
+  pv.onclick = () => openLB(order.indexOf(imgId));
+  /* studio — logo banner with name fallback, as in the lightbox */
+  const st = body.querySelector('#inspStu');
+  if (it.studio) {
+    const a = document.createElement('a');
+    a.className = 'lbstudio';
+    a.href = `http://192.168.0.31:9999/studios/${it.studio.id}`; a.target = '_blank';
+    const im = document.createElement('img');
+    im.src = `/stud/${it.studio.id}`; im.alt = it.studio.name;
+    im.onerror = () => {
+      const fb = document.createElement('div'); fb.className = 'lbstub';
+      fb.textContent = it.studio.name;
+      a.replaceChildren(fb);
+    };
+    a.appendChild(im);
+    st.appendChild(a);
+  } else st.innerHTML = '<span style="color:#666">—</span>';
+  /* performers — avatar chips, as in the lightbox */
+  const pw = body.querySelector('#inspPerfs');
+  if (!it.perfs.length) pw.innerHTML = '<span style="color:#666">—</span>';
+  it.perfs.forEach(p => {
+    const c = document.createElement('div');
+    c.className = 'lbp';
+    c.innerHTML = `<img src="/perf/${p.pid}" onerror="this.style.visibility='hidden'"><span>${p.name}</span>`;
+    pw.appendChild(c);
+  });
   const tw = body.querySelector('#inspTags');
   if (!it.tids.length) tw.innerHTML = '<span style="color:#666">—</span>';
   it.tids.forEach(tid => {
@@ -824,7 +878,9 @@ function inspect(imgId) {
     c.querySelector('b').onclick = () => removeTagFromImg(it, String(tid));
     tw.appendChild(c);
   });
-  body.querySelector('.prev').onclick = () => openLB(order.indexOf(imgId));
+  mkStars(body.querySelector('#inspStars'),
+    () => (byImg[imgId] || {}).rating || 0,
+    v => applySync({rating: v}, t => { t.rating = v || null; }, v ? starStr(v) : 'Rating Cleared', [imgId]));
   const insp = document.getElementById('insp');
   insp.style.display = '';
   requestAnimationFrame(() => insp.classList.add('open'));
@@ -935,6 +991,7 @@ function unloadBrush() {
   document.body.classList.remove('painting');
   document.getElementById('paintBar').classList.remove('show');
   document.querySelectorAll('.tcard.brush').forEach(c => c.classList.remove('brush'));
+  liveRefresh(); // paint-time drains were surgical — rebuild once for group bookkeeping
 }
 document.querySelector('#paintBar .px').onclick = unloadBrush;
 
@@ -962,6 +1019,7 @@ document.addEventListener('mouseup', () => {
       : it => { if (!it.tids.map(String).includes(id)) it.tids.push(id); };
   }
   applySync(body, mutate, (stroke.erase ? '− ' : '+ ') + name, imgs);
+  drainStrokeImgs(imgs);
 });
 function paintImg(img, th) {
   if (!PAINT || stroke.seen.has(img)) return;
@@ -1467,54 +1525,71 @@ function grouped(items, mode) {
 /* ---------- scan-backed groupings ---------- */
 /* process notification rows under the toolbar — one row per active process,
    each with progress bar, status, and a cancel control */
+/* scan/grouping activity — rows are logical units feeding ONE header spinner.
+   the row objects keep the old procRow API (set/reset/done/fail/remove/oncancel,
+   .row for liveness checks) but render nowhere themselves; updProcSpin owns
+   all presentation. tooltip enumerates active jobs, × cancels them */
+const PROC_ROWS = new Set();
+function updProcSpin() {
+  const el = document.getElementById('procSpin');
+  const rows = [...PROC_ROWS];
+  if (!rows.length) { el.style.display = 'none'; return; }
+  el.style.display = 'inline-flex';
+  const pcts = rows.map(r => r.pct).filter(x => x != null);
+  const agg = pcts.length ? pcts.reduce((a, b) => a + b, 0) / pcts.length : null;
+  el.querySelector('.pnum').textContent =
+    rows.length > 1 ? rows.length + ' jobs' : (agg != null ? Math.round(agg) + '%' : '…');
+  el.title = rows.map(r => r.name + ' — ' + (r.statTxt || 'working…')).join(String.fromCharCode(10));
+}
+document.querySelector('#procSpin .px2').onclick = () => {
+  for (const r of [...PROC_ROWS]) {
+    if (r.oncancel) { r.oncancel(); r.set('Cancelling…'); }
+    else r.remove();
+  }
+};
 function procRow(name) {
-  const bar = document.getElementById('procBar');
-  const row = document.createElement('div');
-  row.className = 'procrow';
-  row.innerHTML = `<span class="pname"></span><span class="ptrack"><span class="pfill"></span></span><span class="pstat"></span><span class="px" title="Cancel">×</span>`;
-  row.querySelector('.pname').textContent = name;
-  bar.appendChild(row);
-  bar.style.display = 'flex';
+  const host = document.getElementById('procLogic');
+  const row = document.createElement('div'); // liveness marker only — never visible
+  host.appendChild(row);
   const p = {
-    row, name, rmT: null,
-    fill: row.querySelector('.pfill'),
-    stat: row.querySelector('.pstat'),
+    row, name, rmT: null, pct: null, statTxt: '',
+    fill: {style: {}}, stat: {}, // legacy field shims — writes are harmless no-ops
     oncancel: null,
     set(t, pct) {
-      this.stat.textContent = t;
-      if (pct != null) this.fill.style.width = Math.min(100, Math.max(0, pct)) + '%';
+      this.statTxt = t;
+      if (pct != null) this.pct = Math.min(100, Math.max(0, pct));
+      updProcSpin();
     },
     reset() {
       clearTimeout(this.rmT);
-      this.row.className = 'procrow';
-      this.row.querySelector('.px').style.visibility = '';
-      this.fill.style.width = '0%';
+      this.pct = null; this.statTxt = '';
+      PROC_ROWS.add(this);
+      if (!host.contains(row)) host.appendChild(row);
+      updProcSpin();
       return this;
     },
     done(msg) {
-      this.row.classList.add('ok');
-      this.row.querySelector('.px').style.visibility = 'hidden';
-      this.set(msg || 'Done', 100);
+      this.statTxt = msg || 'Done';
+      this.pct = 100;
+      updProcSpin();
       this.rmT = setTimeout(() => this.remove(), 3000);
     },
     fail(msg) {
-      this.row.classList.add('err');
-      this.row.querySelector('.px').style.visibility = 'hidden';
-      this.set(msg || 'Error');
+      this.statTxt = 'Error: ' + (msg || '');
+      updProcSpin();
       this.rmT = setTimeout(() => this.remove(), 9000);
     },
     remove() {
+      PROC_ROWS.delete(this);
       this.row.remove();
-      if (!bar.children.length) bar.style.display = 'none';
+      updProcSpin();
     }
   };
-  row.querySelector('.px').onclick = () => {
-    if (p.oncancel) { p.oncancel(); p.set('Cancelling…'); }
-    else p.remove();
-  };
+  PROC_ROWS.add(p);
+  updProcSpin();
   return p;
 }
-const SCAN_NAMES = {phash: 'PHash', face: 'Face', clip: 'CLIP', subject: 'Subject'};
+const SCAN_NAMES = {phash: 'PHash', face: 'Face', clip: 'Theme', subject: 'Subject', gender: 'Gender'};
 /* match sensitivity: slider 0-100 maps to each grouper's tolerance band.
    phash = max hamming distance (≤N of 64 bits differ); face = max euclidean
    distance between face encodings; clip = min cosine similarity (≥N). */
@@ -1894,6 +1969,7 @@ function thumbEl(e0) {
   const multi = GMAP[e0.gi].items.length > 1;
   t.className = 'th' + (sel.has(it.img) ? ' sel' : '') + (multi ? ' gmem' : '');
   t.dataset.gi = e0.gi;
+  t.dataset.img = it.img;
   t.style.setProperty('--gc', gcolor(e0.gi));
   t.innerHTML = `<img loading="lazy" src="/thumb/${it.img}" onerror="if(this.dataset.i){this.src='/img/'+this.dataset.i;this.dataset.i=''}else{this.onerror=null}" data-i="${it.img}">
     <div class="tname"></div><div class="pbadges"></div><div class="badges"></div><div class="sbd"></div><div class="tbd"></div>`;
@@ -2354,13 +2430,36 @@ liveChip.onclick = () => {
   if (LIVE) renderGrid(); // entering live mode re-filters immediately
 };
 let _liveT = null;
+/* drain a thumb in place — fade + width-collapse, then remove. the survivors
+   are never rebuilt, so live mode stops flashing the whole grid per mutation */
+function drainThumb(img) {
+  const t = document.querySelector(`.th[data-img="${img}"]`);
+  if (!t || t.classList.contains('draining')) return;
+  t.classList.add('draining');
+  sel.delete(String(img));
+  setTimeout(() => t.remove(), 300);
+}
 function liveRefresh() {
   if (!LIVE) return;
+  /* while the brush is loaded the stroke-commit path drains surgically;
+     a full rebuild happens once, when the brush unloads */
+  if (PAINT) return;
   clearTimeout(_liveT);
   _liveT = setTimeout(() => {
     const g = document.getElementById('grid'), st = g.scrollTop;
     Promise.resolve(renderGrid()).finally(() => { g.scrollTop = st; });
   }, 350);
+}
+/* after a stroke commits: which painted images no longer pass the active
+   filters? drain just those, in place */
+function drainStrokeImgs(imgs) {
+  if (!LIVE || !imgs.length) return;
+  const pass = new Set(filtPool().map(it => it.img));
+  let any = false;
+  for (const img of imgs) {
+    if (!pass.has(img)) { drainThumb(img); any = true; }
+  }
+  if (any) { selChanged(); refreshStates(); }
 }
 /* target banner — mirrors the live selection so the drawer's actions always
    announce their scope (the anti-mistargeting cue now that panels aren't
@@ -3187,7 +3286,7 @@ function renderQChips() {
     if (gEl.children.length) cx.appendChild(gEl);
   }
 }
-document.getElementById('ctxHd').onclick = () => {
+document.getElementById('ctxTog').onclick = () => {
   const closed = document.getElementById('ctxBar').classList.toggle('closed');
   localStorage.setItem('bt-ctxopen', closed ? '0' : '1');
 };
@@ -3699,11 +3798,27 @@ function updClipBar() {
   const base = filtPool(false, false, false, true); // counts ignore clip filters
   const scanned = base.filter(it => it.pred).length;
   const sstat = document.getElementById('scanStat');
+  const play = document.getElementById('scanPlay');
   if (base.length) {
     sstat.style.display = '';
     sstat.textContent = `${scanned}/${base.length} scanned`;
     sstat.title = 'Theme Scan Coverage In The Current Pool — similarity and vision-scan filters only see scanned images';
-  } else sstat.style.display = 'none';
+    play.style.display = scanned < base.length ? 'inline' : 'none';
+    play.onclick = () => {
+      const miss = base.filter(it => !it.pred).map(it => it.img);
+      if (!miss.length) return;
+      const p = procRow('Theme Scan');
+      ensureScanned('clip', miss, p).then(async ok => {
+        if (!ok) return p.fail('Scan Failed');
+        p.done('Scan Complete');
+        /* merge fresh predictions into pool items — no reload needed */
+        const d = await api('/bulk/pool', {ids: base.map(it => it.img)});
+        const fresh = {}; (d.items || []).forEach(n => { fresh[n.img] = n; });
+        base.forEach(it => { const n = fresh[it.img]; if (n) it.pred = n.pred; });
+        renderGrid();
+      });
+    };
+  } else { sstat.style.display = 'none'; play.style.display = 'none'; }
   clipChip.classList.toggle('on', CLIPBAR);
   clipChip.classList.toggle('fon', Object.values(CFILT).some(Boolean)); // filters active — matters when band is closed
   if (!CLIPBAR) { clipbar.style.display = 'none'; return; }
