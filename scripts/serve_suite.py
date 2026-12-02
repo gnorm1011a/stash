@@ -235,9 +235,50 @@ def history_stack():
     return {'stack': stack, 'total': total}
 
 
+def _rank_hits(rows, q, limit):
+    """Stash's q filter matches names AND aliases but sorts alphabetically — so
+    searching 'olga' buries actual Olgas under anyone with an Olga alias. Re-rank
+    by match quality: exact name > name-prefix > name-contains > alias matches.
+    Returns rows annotated with 'aka' when the best match was an alias, so the
+    client can explain why Alice shows up for 'olga'."""
+    ql = q.lower()
+
+    def score(r):
+        nm = (r.get('name') or '').lower()
+        if nm == ql:
+            return (0, nm)
+        if nm.startswith(ql):
+            return (1, nm)
+        if ql in nm:
+            return (2, nm)
+        best = None
+        for a in r.get('alias_list') or []:
+            al = a.lower()
+            if al == ql:
+                best = min(best or 9, 3)
+                r['aka'] = a
+            elif al.startswith(ql):
+                if (best or 9) > 4:
+                    best = 4
+                    r['aka'] = a
+            elif ql in al:
+                if (best or 9) > 5:
+                    best = 5
+                    r['aka'] = a
+        if best is not None:
+            return (best, nm)
+        return (6, nm)  # matched some other field — keep but rank last
+
+    rows.sort(key=score)
+    return rows[:limit]
+
+
 def search_both(q):
-    perfs = gql('query($q:String!){ findPerformers(filter:{q:$q, per_page:12}) { performers { id name } } }',
+    perfs = gql('query($q:String!){ findPerformers(filter:{q:$q, per_page:100}) { performers { id name alias_list } } }',
                 {'q': q})['data']['findPerformers']['performers']
+    perfs = _rank_hits(perfs, q, 12)
+    for p in perfs:
+        p.pop('alias_list', None)
     studs = gql('query($q:String!){ findStudios(filter:{q:$q, per_page:8}) { studios { id name } } }',
                 {'q': q})['data']['findStudios']['studios']
     return {'performers': perfs, 'studios': studs}

@@ -68,13 +68,13 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .mx:hover { color: #fff; }
 .gcol { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
 /* inspector drawer — slides in from the left edge of the grid column */
-#insp { position: absolute; top: 0; left: 0; bottom: 0; width: 420px; background: #1c1c1c; border-right: 1px solid #3a3a3a; z-index: 20; padding: 10px; transform: translateX(-102%); transition: transform .18s ease; box-shadow: 8px 0 18px #0007; display: flex; flex-direction: column; overflow: hidden; }
+#insp { position: absolute; top: 0; right: 0; bottom: 0; width: 420px; background: #1c1c1c; border-left: 1px solid #3a3a3a; z-index: 20; padding: 10px; transform: translateX(102%); transition: transform .18s ease; box-shadow: -8px 0 18px #0007; display: flex; flex-direction: column; overflow: hidden; }
 #inspBody { flex: 1; overflow-y: auto; min-height: 0; padding-top: 16px; }
 #insp.open { transform: translateX(0); }
 #inspBack { position: absolute; top: 6px; right: 8px; z-index: 2; cursor: pointer; color: #888; font-size: 15px; padding: 2px 5px; background: #1c1c1ccc; border-radius: 3px; }
 #inspBack:hover { color: #fff; }
-#inspHandle { position: absolute; top: 0; right: 0; bottom: 0; width: 7px; cursor: ew-resize; z-index: 2; }
-#inspHandle:hover, #inspHandle.drag { background: #5588e044; border-left: 1px solid #5588e0; }
+#inspHandle { position: absolute; top: 0; left: 0; bottom: 0; width: 7px; cursor: ew-resize; z-index: 2; }
+#inspHandle:hover, #inspHandle.drag { background: #5588e044; border-right: 1px solid #5588e0; }
 .gtools { display: flex; align-items: center; gap: 7px; padding: 6px 10px; background: #1f1f1f; border-bottom: 1px solid #3a3a3a; flex-wrap: wrap; }
 .gtools .cnt { color: #888; font-size: 12px; }
 .grid { flex: 1; overflow-y: auto; padding: 10px; scrollbar-gutter: stable; }
@@ -98,6 +98,8 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .pbchips .pchip.on:hover { border-color: #c05555; color: #ffd0d0; }
 .pbchips .pchip.on:hover b { visibility: hidden; }
 .pbchips .pchip.on:hover i { display: block; }
+.pbchips .pchip.clrall { color: #c88; border-color: #554; cursor: pointer; font-size: 11px; }
+.pbchips .pchip.clrall:hover { background: #432; color: #eaa; }
 .pbchips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-height: 56px; overflow: hidden; }
 #perfBar.exp .pbchips { max-height: 116px; overflow-y: auto; }
 .pchip { display: inline-flex; align-items: center; gap: 6px; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 14px; padding: 1px 9px 1px 1px; cursor: pointer; font-size: 12px; white-space: nowrap; user-select: none; color: #ddd; }
@@ -191,7 +193,17 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 
 /* palette */
 .pal { width: 320px; border-right: 1px solid #3a3a3a; background: #1c1c1c; overflow-y: auto; padding: 0 10px 10px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
-.pal-r { border-right: none; border-left: 1px solid #3a3a3a; }
+.pal-r { border-right: 1px solid #3a3a3a; border-left: none; }
+/* tagger drawer header — entity name + live target banner + close */
+.drwhd { display: flex; align-items: center; gap: 8px; padding: 4px 2px 2px; border-bottom: 1px solid #2c2c2c; margin-bottom: 2px; }
+.drwent { font-size: 12px; font-weight: 700; color: #cfe0ff; text-transform: uppercase; letter-spacing: .5px; }
+.drwtgt { flex: 1; font-size: 11px; color: #8fb8f0; text-align: right; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.drwtgt.warn { color: #c8a838; }
+.drwx { cursor: pointer; color: #999; font-size: 15px; line-height: 1; padding: 2px 5px; border-radius: 4px; }
+.drwx:hover { color: #fff; background: #ffffff14; }
+/* navigator + triggers — open/scope the tagger drawer per entity */
+.drwTrig { cursor: pointer; color: #7a9ac8; font-style: normal; font-weight: 400; font-size: 17px; padding: 0 5px; border-radius: 4px; margin-left: 5px; line-height: 1; user-select: none; }
+.drwTrig:hover { background: #22304a; color: #bcd4f7; }
 #palRHandle { width: 6px; flex-shrink: 0; cursor: ew-resize; }
 #palRHandle:hover, #palRHandle.drag { background: #5588e044; }
 .ptabs { display: flex; gap: 2px; margin: 0 -10px; padding: 4px 10px 0; border-bottom: 1px solid #3a3a3a; position: sticky; top: 0; background: #1c1c1c; z-index: 5; }
@@ -547,30 +559,30 @@ kbd { display: inline-block; background: #2a2a2a; border: 1px solid #4a4a4a; bor
       <div class="hsec">pool <span class="cnt" id="poolSecCnt"></span>
         <span class="pico" id="poolAdd" title="Add To Pool"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"></path></svg></span></div>
       <div id="poolDirs"></div>
-      <div class="hsec">performers</div>
+      <div class="hsec">performers<i class="drwTrig" data-ent="perfs" title="Open Perfs Tagger — Apply To Selection">+</i></div>
       <div class="plbl">all <span class="cnt" id="homePerfCnt"></span></div>
       <span class="qxw"><input id="homePerfQ" placeholder="Filter Performers…" autocomplete="off"><span class="qx">×</span></span>
       <div class="tclamp" id="homePerfClamp" style=""><div id="homePerfGrid"></div></div>
       <div class="hmore" id="homePerfMore" style="display: none;">Show 10 More Rows ▾</div>
-      <div class="hsec">tags</div>
+      <div class="hsec">tags<i class="drwTrig" data-ent="tags" title="Open Tags Tagger — Apply To Selection">+</i></div>
       <div class="plbl">all <span class="cnt" id="allTagCnt"></span></div>
       <span class="qxw"><input id="tagRepQ" placeholder="Filter Tags…" autocomplete="off"><span class="qx">×</span></span>
       <div class="tclamp" id="homeTagClamp" style=""><div id="tagGrid"></div></div>
       <div class="hmore" id="homeTagMore" style="display: none;">Show 10 More Rows ▾</div>
     </div>
     <div class="ppane" id="panePerfs" style="display:none">
-      <div class="plbl">all <span class="cnt" id="allPerfCnt"></span></div>
+      <div class="plbl">all <span class="cnt" id="allPerfCnt"></span><i class="drwTrig" data-ent="perfs" title="Open Performers Tagger — Apply To Selection">+</i></div>
       <span class="qxw"><input id="perfRepQ" placeholder="Filter Performers…" autocomplete="off"><span class="qx">×</span></span>
       <div id="perfGrid"></div>
     </div>
     <div class="ppane" id="paneStudios" style="display:none">
-      <div class="plbl">all <span class="cnt" id="allStuCnt"></span></div>
+      <div class="plbl">all <span class="cnt" id="allStuCnt"></span><i class="drwTrig" data-ent="studios" title="Open Studios Tagger — Apply To Selection">+</i></div>
       <span class="qxw"><input id="stuRepQ" placeholder="Filter Studios…" autocomplete="off"><span class="qx">×</span></span>
       <div id="stuGrid"></div>
     </div>
     <div class="ppane" id="paneTags" style="display:none">
     <div class="psec" style="border-top:none;padding-top:0">
-      <div class="plbl">all <span class="cnt" id="navTagCnt"></span></div>
+      <div class="plbl">all <span class="cnt" id="navTagCnt"></span><i class="drwTrig" data-ent="tags" title="Open Tags Tagger — Apply To Selection">+</i></div>
       <span class="qxw"><input id="navTagQ" placeholder="Filter Tags…" autocomplete="off"><span class="qx">×</span></span>
       <div id="navTagGrid"></div>
     </div>
@@ -591,6 +603,43 @@ kbd { display: inline-block; background: #2a2a2a; border: 1px solid #4a4a4a; bor
       <div class="stars" id="stars"></div>
     </div>
     <div class="applyinfo" id="applyInfo">Select Images To Act On</div>
+    </div>
+  </div>
+  <div id="palRHandle" title="Drag To Resize" style="display:none"></div>
+  <div class="pal pal-r" id="palR" style="display:none">
+    <div class="drwhd">
+      <span class="drwent" id="drwEnt">Tags</span>
+      <span class="drwtgt" id="drwTgt"></span>
+      <span class="drwx" id="drwClose" title="Close Drawer (Esc)">×</span>
+    </div>
+    <div class="ppane" id="rPaneTags">
+      <div class="qrow" id="rQFChips"></div>
+      <div class="qtools">
+        <span class="qxw"><input id="rTagQ" placeholder="Filter Tags…" autocomplete="off"><span class="qx">×</span></span>
+        <span id="rLayout" title="Toggle Card/Chip Layout">▦</span>
+      </div>
+      <div class="ctxbar" id="ctxBar" style="">
+        <div class="ctxhd" id="ctxHd" title="Context filters — shape which tags rank and show in the tagger">
+          <span class="ctxtog">▾</span>
+        </div>
+        <div class="qrow" id="rCtxChips"></div>
+      </div>
+      <div id="rTagView"></div>
+      <div class="hmore" id="rCatMore" style="display: none;"></div>
+    </div>
+    <div class="ppane" id="rPanePerfs" style="display:none">
+      <div class="plbl">recently used</div>
+      <div class="chips" id="rPerfRecent"></div>
+      <div class="plbl"><span id="rPerfLbl">in pool</span> <span class="cnt" id="rAllPerfCnt"></span></div>
+      <span class="qxw"><input id="rPerfQ" placeholder="Search All Performers…" autocomplete="off"><span class="qx">×</span></span>
+      <div id="rPerfGrid"></div>
+    </div>
+    <div class="ppane" id="rPaneStudios" style="display:none">
+      <div class="plbl">recently used</div>
+      <div class="chips" id="rStuRecent"></div>
+      <div class="plbl">all <span class="cnt" id="rAllStuCnt"></span></div>
+      <span class="qxw"><input id="rStuQ" placeholder="Filter Studios…" autocomplete="off"><span class="qx">×</span></span>
+      <div id="rStuGrid"></div>
     </div>
   </div>
   <div class="gcol">
@@ -652,6 +701,7 @@ kbd { display: inline-block; background: #2a2a2a; border: 1px solid #4a4a4a; bor
       </span>
       <span style="flex:1"></span>
       <span class="cnt" id="viewCnt">10 Shown</span>
+      <span class="fchip" id="liveChip" title="Live Mode — when ON, images drop out of the view the moment they stop matching the active filters (e.g. tagging under the Untagged filter removes them immediately — good for draining a queue). when OFF the view stays stable while you work">Live</span>
       <span class="cnt" id="selCnt" title="">0 Selected</span>
       <span class="cnt" id="syncInd" style="color: rgb(224, 160, 80); display: none;" title="Changes Queued — Syncing To Stash In The Background">⇅ 0</span>
       <span class="selwrap">
@@ -666,43 +716,6 @@ kbd { display: inline-block; background: #2a2a2a; border: 1px solid #4a4a4a; bor
     </div>
     <div id="clipbar" style="display:none"></div>
     <div class="grid" id="grid"><h2 style="padding:30px;color:#666">Load A Pool To Begin</h2></div>
-  </div>
-  <div id="palRHandle" title="Drag To Resize"></div>
-  <div class="pal pal-r" id="palR">
-    <div class="ptabs">
-      <span class="ptab on" id="rTabTags">Tags</span>
-      <span class="ptab" id="rTabPerfs">Performers</span>
-      <span class="ptab" id="rTabStudios">Studios</span>
-    </div>
-    <div class="ppane" id="rPaneTags">
-      <div class="qrow" id="rQFChips"></div>
-      <div class="qtools">
-        <span class="qxw"><input id="rTagQ" placeholder="Filter Tags…" autocomplete="off"><span class="qx">×</span></span>
-        <span id="rLayout" title="Toggle Card/Chip Layout">▦</span>
-      </div>
-      <div class="ctxbar" id="ctxBar" style="">
-        <div class="ctxhd" id="ctxHd" title="Context filters — shape which tags rank and show in the tagger">
-          <span class="ctxtog">▾</span>
-        </div>
-        <div class="qrow" id="rCtxChips"></div>
-      </div>
-      <div id="rTagView"></div>
-      <div class="hmore" id="rCatMore" style="display: none;"></div>
-    </div>
-    <div class="ppane" id="rPanePerfs" style="display:none">
-      <div class="plbl">recently used</div>
-      <div class="chips" id="rPerfRecent"></div>
-      <div class="plbl"><span id="rPerfLbl">in pool</span> <span class="cnt" id="rAllPerfCnt"></span></div>
-      <span class="qxw"><input id="rPerfQ" placeholder="Search All Performers…" autocomplete="off"><span class="qx">×</span></span>
-      <div id="rPerfGrid"></div>
-    </div>
-    <div class="ppane" id="rPaneStudios" style="display:none">
-      <div class="plbl">recently used</div>
-      <div class="chips" id="rStuRecent"></div>
-      <div class="plbl">all <span class="cnt" id="rAllStuCnt"></span></div>
-      <span class="qxw"><input id="rStuQ" placeholder="Filter Studios…" autocomplete="off"><span class="qx">×</span></span>
-      <div id="rStuGrid"></div>
-    </div>
   </div>
   <div id="insp" style="display:none">
     <span id="inspBack" title="Back">✕</span>
@@ -791,7 +804,7 @@ document.getElementById('inspBack').onclick = closeInsp;
     hd.classList.add('drag');
     const x0 = e.clientX, w0 = insp.offsetWidth;
     const mv = ev => {
-      insp.style.width = Math.min(Math.max(w0 + ev.clientX - x0, 260), window.innerWidth * 0.85) + 'px';
+      insp.style.width = Math.min(Math.max(w0 + x0 - ev.clientX, 260), window.innerWidth * 0.85) + 'px';
     };
     const up = () => {
       hd.classList.remove('drag');
@@ -813,7 +826,7 @@ document.getElementById('inspBack').onclick = closeInsp;
     hd.classList.add('drag');
     const x0 = e.clientX, w0 = pal.offsetWidth;
     const mv = ev => {
-      pal.style.width = Math.min(Math.max(w0 + x0 - ev.clientX, 260), window.innerWidth * 0.5) + 'px';
+      pal.style.width = Math.min(Math.max(w0 + ev.clientX - x0, 260), window.innerWidth * 0.5) + 'px';
     };
     const up = () => {
       hd.classList.remove('drag');
@@ -869,6 +882,7 @@ function applySync(body, mutate, label, imgList) {
   poolVer++;
   updThumbBadges();
   refreshStates();
+  liveRefresh();
   _applyQ.push({body: {...body, imgs}, prev, label});
   _applyPending++;
   updSyncInd();
@@ -1036,7 +1050,7 @@ const helpModal = document.getElementById('helpModal');
 document.getElementById('helpBtn').onclick = () => helpModal.classList.add('open');
 document.getElementById('helpModalX').onclick = () => helpModal.classList.remove('open');
 helpModal.onclick = e => { if (e.target === helpModal) helpModal.classList.remove('open'); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { srcModal.classList.remove('open'); helpModal.classList.remove('open'); closeSelMenu(); document.getElementById('filtMenu').classList.remove('open'); document.getElementById('dispMenu').classList.remove('open'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { srcModal.classList.remove('open'); helpModal.classList.remove('open'); closeSelMenu(); closeTagger(); document.getElementById('filtMenu').classList.remove('open'); document.getElementById('dispMenu').classList.remove('open'); } });
 /* navigator collapse — small tab pinned below the filter bar's bottom edge;
    lives inside .gcol so it lands on the seam whether the panel is shown or not */
 {
@@ -1541,6 +1555,14 @@ async function serverGroups(kind, items) {
 /* ---------- grid render (tiled, chunked) ---------- */
 const CHUNK = 200;
 let RQ = [], GMAP = {}, grpIO = null, renderSeq = 0;
+/* one scroll wiring for the page lifetime — each renderGrid swaps in its own
+   maybeMore closure (they capture ptr/RQ per-render). scroll events give instant
+   response where they fire; the 250ms watchdog is the deterministic backstop —
+   scroll/IO event delivery has proven unreliable in some environments, and two
+   getBoundingClientRect calls per tick cost nothing */
+let gridMoreFn = null;
+document.getElementById('grid').addEventListener('scroll', () => { if (gridMoreFn) gridMoreFn(); }, {passive: true});
+setInterval(() => { if (gridMoreFn) gridMoreFn(); }, 250);
 
 function renderReports() {
   for (const fn of [renderPerfBar, renderPoolDirs, renderTagReport, renderNavTags, renderPerfGrid, renderStudioGrid, renderRecentChips, renderRightPanel]) {
@@ -1640,26 +1662,41 @@ async function renderGrid() {
   }
   g.appendChild(more);
   let ptr = 0;
-  if (grpIO) grpIO.disconnect();
-  grpIO = new IntersectionObserver(es => {
-    for (const e of es) {
-      if (!e.isIntersecting) continue;
-      if (e.target === sent) addChunk();
-      else if (e.target === more) fetchRest();
-    }
-  }, {root: g, rootMargin: '1500px'});
+  if (grpIO) { grpIO.disconnect(); grpIO = null; }
+  /* scroll-driven chunked rendering. the sentinel is re-pinned to the end of
+     the RENDERED thumbs after every chunk — previously it sat at the bottom of
+     the min-height ESTIMATE (a sibling of .gth), so chunks only loaded when
+     the user neared the very end of the reserved space and everything between
+     stayed black. geometry check instead of IntersectionObserver: deterministic,
+     no zero-height target quirks, independent of which ancestor scrolls */
+  sent.style.cssText = 'flex-basis:100%;height:2px';
   function addChunk() {
     const end = Math.min(ptr + CHUNK, RQ.length);
     for (; ptr < end; ptr++) {
       flow.appendChild(thumbEl(RQ[ptr]));
     }
-    if (ptr >= RQ.length) { grpIO.disconnect(); flow.style.minHeight = ''; }
+    flow.appendChild(sent); // sentinel tracks end of rendered content
+    if (ptr >= RQ.length) { sent.style.display = 'none'; flow.style.minHeight = ''; }
     paintGRects();
   }
+  function maybeMore() {
+    if (seq !== renderSeq) return; // a newer render's closure owns the grid now
+    if (ptr < RQ.length) {
+      const gr = g.getBoundingClientRect();
+      let guard = 8, sr = sent.getBoundingClientRect();
+      while (ptr < RQ.length && sr.top - gr.top < g.clientHeight + 1500 && guard--) {
+        addChunk();
+        sr = sent.getBoundingClientRect();
+      }
+    } else if (poolTrunc > 0) {
+      const gr = g.getBoundingClientRect(), mr = more.getBoundingClientRect();
+      if (mr.top - gr.top < g.clientHeight + 1500) fetchRest();
+    }
+  }
+  gridMoreFn = maybeMore;
   syncFlowHeight();
-  grpIO.observe(sent);
-  if (poolTrunc > 0) grpIO.observe(more);
   addChunk();
+  maybeMore();
   if (!RQ.length) g.innerHTML = '<h2 style="padding:30px;color:#666">No Images.</h2>';
   updSelCnt();
   markFocus();
@@ -1720,7 +1757,7 @@ function syncFlowHeight() {
   flow.style.minHeight = (Math.ceil(RQ.length / cols) * (thh + 2) + 8) + 'px';
 }
 let gResizeT = null;
-window.addEventListener('resize', () => { clearTimeout(gResizeT); gResizeT = setTimeout(() => { paintGRects(); syncFlowHeight(); }, 200); });
+window.addEventListener('resize', () => { clearTimeout(gResizeT); gResizeT = setTimeout(() => { paintGRects(); syncFlowHeight(); if (gridMoreFn) gridMoreFn(); }, 200); });
 function toggleGroup(gi) {
   const grp = GMAP[gi]; if (!grp) return;
   const on = grp.items.every(it => sel.has(it.img));
@@ -1875,7 +1912,9 @@ document.addEventListener('mouseout', e => {
 });
 ptip.addEventListener('mouseenter', () => clearTimeout(ptipHide));
 ptip.addEventListener('mouseleave', () => { ptip.style.display = 'none'; });
+const trayGone = new Set(); // 'p/t/s'+id chips dismissed from the filter tray
 function updSelCnt() {
+  updDrwTgt();
   document.body.classList.toggle('selon', sel.size > 0);
   /* count selected images the current filter hides — filtering never clears
      the selection, so these are still eligible for bulk ops while invisible */
@@ -1889,7 +1928,17 @@ function updSelCnt() {
 }
 /* selection changed — under the Selected-only filter the view must re-render
    so deselected images actually leave the grid */
-function selChanged() { updSelCnt(); refreshStates(); if (FILTERS.sel) renderGrid(); }
+function selChanged() { trayGone.clear(); updSelCnt(); refreshStates(); if (FILTERS.sel) renderGrid(); }
+function clearAllFilters() {
+  PFILTER.clear(); TFILTER.clear(); SFILTER.clear();
+  EXCL.length = 0; XDIRS.clear(); ISO = null;
+  for (const k in FILTERS) FILTERS[k] = typeof FILTERS[k] === 'boolean' ? false : null;
+  for (const k in CFILT) delete CFILT[k];
+  trayGone.clear();
+  updFiltBtn();
+  renderGrid();
+  flash('Filters Cleared');
+}
 /* performer chip bar — filter chips like Stash's: click toggles the chip active and
    filters the grid to that performer; all chips stay visible (counts ignore the perf
    filter itself); when images are selected, chips show that selection's performers */
@@ -1943,7 +1992,7 @@ function renderPerfBar() {
   /* the bar is an ACTIVE-FILTER tray — it only appears when a p/t/s filter is
      on or when a selection exists (selection performers as removable chips).
      it never lists performers just for being in the filtered view */
-  const hasAct = PFILTER.size || TFILTER.size || SFILTER.size || EXCL.length;
+  const hasAct = PFILTER.size || TFILTER.size || SFILTER.size || EXCL.length || Object.keys(CFILT).length;
   if (!hasAct && !sel.size) { chips.innerHTML = ''; more.style.display = 'none'; bar.style.display = 'none'; return; }
   const src = sel.size ? pool.filter(it => sel.has(it.img)) : filtPool(true);
   const cnt = new Map(), names = {};
@@ -1977,6 +2026,7 @@ function renderPerfBar() {
       c.title = 'Click To Remove This Filter · Shift+Click To Exclude It Instead';
       c.onclick = e => {
         set.delete(id);
+        trayGone.add({performer: 'p', tag: 't', studio: 's'}[kind] + id); // stay out of the tray after close
         if (e && e.shiftKey) addExcl(kind, id, map[id] || names[id] || '#' + id);
         else renderGrid();
       };
@@ -2010,7 +2060,20 @@ function renderPerfBar() {
       };
       chips.appendChild(c);
     });
-  } else for (const [id, n] of rows) {
+  }
+  if (hasAct) { // escape hatch: one click wipes every active filter/exclusion
+    const cx = document.createElement('span');
+    cx.className = 'pchip clrall';
+    cx.textContent = '× Clear All Filters';
+    cx.title = 'Clear Every Active Filter, Exclusion + CLIP Band';
+    cx.onclick = clearAllFilters;
+    chips.appendChild(cx);
+  }
+  if (!hasAct) for (const [id, n] of rows) {
+    if (trayGone.has('p' + id)) continue; // dismissed chips stay out of the tray
+    /* selection-performer chips are filter/status affordances — the × DISMISSES
+       the chip from the tray (sticky until the selection changes). it never
+       touches image data: bulk removal lives on the report cards */
     const c = document.createElement('span');
     c.className = 'pchip rem';
     const av = document.createElement('img');
@@ -2020,13 +2083,14 @@ function renderPerfBar() {
     c.appendChild(document.createTextNode(names[id]));
     const b = document.createElement('b'); b.textContent = n; c.appendChild(b);
     const i = document.createElement('i'); i.textContent = '×';
-    i.title = 'Remove From Selection';
+    i.title = 'Remove From Tray';
     i.onclick = e => {
       e.stopPropagation();
-      armConfirm(c, `Remove '${names[id]}' from ${sel.size} images?`, () => assignPerf({pid: id, name: names[id]}, true));
+      trayGone.add('p' + id);
+      c.remove();
     };
     c.appendChild(i);
-    c.title = 'Filter Grid To ' + names[id] + ' · Alt+Click = Exclude · × Removes From Selection';
+    c.title = 'Filter Grid To ' + names[id] + ' · Alt+Click = Exclude · × Removes From Tray';
     c.onclick = e => cardFilter(PFILTER, id, e);
     chips.appendChild(c);
   }
@@ -2057,17 +2121,75 @@ document.getElementById('tabPerfs').onclick = () => showTab('perfs');
 document.getElementById('tabTags').onclick = () => showTab('tags');
 document.getElementById('tabStudios').onclick = () => showTab('studios');
 
-/* right-panel tabs — own state, independent of the left tabs */
-function showRTab(t) {
+/* tagger drawer — no tabs: the visible pane is scoped purely by what opened
+   the drawer (navigator + triggers / hotkey). sticky-open: applying never
+   closes it; close is deliberate (×, Esc, or re-clicking the active trigger) */
+const DRW_ENT = {tags: 'Tags', perfs: 'Performers', studios: 'Studios'};
+const DRW_FOCUS = {tags: 'rTagQ', perfs: 'rPerfQ', studios: 'rStuQ'};
+let drwEnt = 'tags';
+function scopeTagger(t) {
+  drwEnt = t;
+  document.getElementById('drwEnt').textContent = DRW_ENT[t];
   for (const k of ['perfs', 'tags', 'studios']) {
     const cap = k[0].toUpperCase() + k.slice(1);
-    document.getElementById('rTab' + cap).classList.toggle('on', t === k);
     document.getElementById('rPane' + cap).style.display = t === k ? 'flex' : 'none';
   }
 }
-document.getElementById('rTabPerfs').onclick = () => showRTab('perfs');
-document.getElementById('rTabTags').onclick = () => showRTab('tags');
-document.getElementById('rTabStudios').onclick = () => showRTab('studios');
+function drwOpen() { return document.getElementById('palR').style.display !== 'none'; }
+function openTagger(t) {
+  document.getElementById('palR').style.display = 'flex';
+  document.getElementById('palRHandle').style.display = '';
+  scopeTagger(t);
+  updDrwTgt();
+  const q = document.getElementById(DRW_FOCUS[t]);
+  if (q) setTimeout(() => q.focus(), 30);
+}
+function closeTagger() {
+  document.getElementById('palR').style.display = 'none';
+  document.getElementById('palRHandle').style.display = 'none';
+}
+function toggleTagger(t) {
+  if (drwOpen() && drwEnt === t) closeTagger();
+  else openTagger(t);
+}
+document.getElementById('drwClose').onclick = closeTagger;
+/* live mode — persisted; when on, every mutation re-filters the grid so
+   drained images drop out of a queue immediately. scroll position is
+   preserved across the re-render so the queue slides up into place */
+let LIVE = localStorage.getItem('bulkLive') === '1';
+const liveChip = document.getElementById('liveChip');
+liveChip.classList.toggle('on', LIVE);
+liveChip.onclick = () => {
+  LIVE = !LIVE;
+  localStorage.setItem('bulkLive', LIVE ? '1' : '0');
+  liveChip.classList.toggle('on', LIVE);
+  if (LIVE) renderGrid(); // entering live mode re-filters immediately
+};
+let _liveT = null;
+function liveRefresh() {
+  if (!LIVE) return;
+  clearTimeout(_liveT);
+  _liveT = setTimeout(() => {
+    const g = document.getElementById('grid'), st = g.scrollTop;
+    Promise.resolve(renderGrid()).finally(() => { g.scrollTop = st; });
+  }, 350);
+}
+/* target banner — mirrors the live selection so the drawer's actions always
+   announce their scope (the anti-mistargeting cue now that panels aren't
+   spatially separated) */
+function updDrwTgt() {
+  const el = document.getElementById('drwTgt');
+  el.textContent = sel.size ? `Applying to ${sel.size} Selected` : 'No Selection';
+  el.classList.toggle('warn', !sel.size);
+}
+/* navigator + triggers — delegated: any .drwTrig with data-ent opens/scopes
+   the drawer to that entity (clicking the active one again closes it) */
+document.addEventListener('click', e => {
+  const tr = e.target.closest('.drwTrig');
+  if (!tr) return;
+  e.stopPropagation();
+  toggleTagger(tr.dataset.ent);
+});
 
 /* home grids truncate to a default row count; Show More pages +TRUNC_PAGE rows
    at a time rather than jumping straight to the full list. per-grid page state
@@ -2221,7 +2343,8 @@ function tagCards(gridId, cntId, qId) {
         tx.className = 'tx'; tx.textContent = '×'; tx.title = 'Remove From Selection';
         tx.onclick = e => {
           e.stopPropagation();
-          armConfirm(c, `Remove '${tagNames[id] || id}' from ${sel.size} images?`, () => untagSel(id, tagNames[id] || '#' + id));
+          const aff = pool.filter(it => sel.has(it.img) && it.tids.includes(id)).length;
+          armConfirm(c, `Remove '${tagNames[id] || id}' from ${aff} image${aff === 1 ? '' : 's'}?`, () => untagSel(id, tagNames[id] || '#' + id));
         };
         c.appendChild(tx);
       }
@@ -2281,7 +2404,7 @@ function perfCards(gridId, cntId, qId) {
   const q = document.getElementById(qId).value.trim().toLowerCase();
   const rows = [...new Set([...cnt.keys(), ...vcnt.keys()])]
     .map(id => [id, cnt.get(id) || 0, vcnt.get(id) || 0])
-    .sort((a, b) => (HOTPERF.has(b[0]) - HOTPERF.has(a[0])) || (b[1] + b[2]) - (a[1] + a[2])
+    .sort((a, b) => (sel.size ? HOTPERF.has(b[0]) - HOTPERF.has(a[0]) : 0) || b[1] - a[1] || b[2] - a[2]
       || names[a[0]].localeCompare(names[b[0]]))
     .filter(([id]) => !q || names[id].toLowerCase().includes(q));
   grid.innerHTML = '';
@@ -2317,7 +2440,8 @@ function perfCards(gridId, cntId, qId) {
         tx.className = 'tx'; tx.textContent = '×'; tx.title = 'Remove From Selection';
         tx.onclick = e => {
           e.stopPropagation();
-          armConfirm(c, `Remove '${names[id]}' from ${sel.size} images?`, () => assignPerf({pid: id, name: names[id]}, true));
+          const aff = pool.filter(it => sel.has(it.img) && it.perfs.some(p => String(p.pid) === id)).length;
+          armConfirm(c, `Remove '${names[id]}' from ${aff} image${aff === 1 ? '' : 's'}?`, () => assignPerf({pid: id, name: names[id]}, true));
         };
         c.appendChild(tx);
       }
@@ -2523,8 +2647,10 @@ function renderPerfRows() {
     const cb = document.createElement('div'); cb.className = 'tc';
     cb.textContent = _poolPerf.pc.get(id) || '';
     c.appendChild(cb);
-    const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = p.name; c.appendChild(nm);
-    c.title = p.name + ' — click to apply · shift+click to remove';
+    const nm = document.createElement('div'); nm.className = 'tn'; nm.textContent = p.name;
+    if (p.aka) { const ak = document.createElement('span'); ak.style.cssText = 'color:#8a97ad;font-size:10px'; ak.textContent = ' (' + p.aka + ')'; nm.appendChild(ak); }
+    c.appendChild(nm);
+    c.title = p.name + (p.aka ? ' — matched alias ' + p.aka : '') + ' — click to apply · shift+click to remove';
     c.onclick = e => assignPerf({pid: id, name: p.name}, e.shiftKey);
     grid.appendChild(c);
   }
@@ -3094,6 +3220,16 @@ function clipSource() {
 /* view filters — dropdown menu; rows carry live counts from the current
    view and stay open while toggling so filters stack. the button badge
    shows the active count */
+/* effective unassigned suggestions for an item — fsug and gperfs are computed
+   server-side at pool fetch, so assignment state is re-checked live here:
+   once you assign the performer, the suggestion stops counting everywhere */
+function effSugs(it) {
+  const has = pid => it.perfs.some(p => String(p.pid) === String(pid));
+  const out = [];
+  if (it.fsug && !has(it.fsug.pid)) out.push(it.fsug);
+  for (const p of (it.gperfs || [])) if (!has(p.pid)) out.push(p);
+  return out;
+}
 const QFILTERS = [
   ['nop', 'No Performer', it => !it.perfs.length],
   ['nos', 'No Studio', it => !it.studio],
@@ -3102,7 +3238,7 @@ const QFILTERS = [
   ['nog', 'No Gallery', it => !it.gals.length],
   ['cls', 'Close-Up', it => it.subj != null && it.subj >= 0.45],
   ['grp2', 'Group Shot', it => (it.np || 0) >= 2],
-  ['sug', 'Suggestions', it => !!it.fsug || (it.gperfs || []).length > 0],
+  ['sug', 'Suggestions', it => effSugs(it).length > 0],
   ['sel', 'Selected', it => sel.has(it.img)],
 ];
 const filtMenu = document.getElementById('filtMenu'), filtMenuBtn = document.getElementById('filtMenuBtn');
@@ -3787,7 +3923,14 @@ function ptipBind(chip, pid) {
   chip.addEventListener('mouseenter', () => { clearTimeout(_ptipT); clearTimeout(ptipHide); _ptipT = setTimeout(() => ptipShowProfile(pid, chip), 380); });
   chip.addEventListener('mouseleave', ptipHideNow);
 }
+let lbLastImg = null;
 function renderLB() {
+  const curImg = order[lbIdx];
+  if (curImg !== lbLastImg) { // advancing closes per-image add boxes + their drafts
+    lbAddOpen = null;
+    for (const k in lbAddDraft) delete lbAddDraft[k];
+    lbLastImg = curImg;
+  }
   const img = order[lbIdx];
   const it = byImg[img];
   if (!it) return;
@@ -3878,7 +4021,7 @@ function renderLB() {
     ptipBind(c, p.pid);
     return c;
   };
-  (it.gperfs || []).forEach(p => {
+  (it.gperfs || []).filter(p => !it.perfs.some(x => String(x.pid) === String(p.pid))).forEach(p => {
     showSugLbl();
     sugRow.appendChild(mkChip(p, '', 'Via Gallery'));
   });
@@ -3994,7 +4137,7 @@ function lbAddBox(btnId, boxId, kind) {
           im.src = kind === 'tag' ? `/tag/${r.id}` : kind === 'studio' ? `/stud/${r.id}` : `/perf/${r.id}`;
           im.onerror = () => { im.style.visibility = 'hidden'; };
           a.appendChild(im);
-          const n = document.createElement('span'); n.className = 'an'; n.textContent = r.name;
+          const n = document.createElement('span'); n.className = 'an'; n.textContent = r.name + (r.aka ? ' (' + r.aka + ')' : '');
           a.appendChild(n);
           const row = {el: a, r};
           a.onclick = () => pick(r);
@@ -4129,6 +4272,8 @@ document.addEventListener('keydown', e => {
   if (seq === 'si') { selInvV(); return; }
   if (k === 'c') copyTags();
   else if (k === 'v') pasteTags();
+  else if (k === 't') toggleTagger('tags');
+  else if (k === 'p') toggleTagger('perfs');
 });
 async function copyTags() {
   const it = clipSource();
