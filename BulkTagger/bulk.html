@@ -98,8 +98,16 @@ input:focus, select:focus { outline: none; border-color: #5588e0; }
 .pbchips .pchip.on:hover { border-color: #c05555; color: #ffd0d0; }
 .pbchips .pchip.on:hover b { visibility: hidden; }
 .pbchips .pchip.on:hover i { display: block; }
-.pbchips .pchip.clrall { color: #c88; border-color: #554; cursor: pointer; font-size: 11px; }
-.pbchips .pchip.clrall:hover { background: #432; color: #eaa; }
+.pbchips .pchip.ftpreset { background: #223052; border-color: #345; }
+.pbchips .pchip.ftdir { background: #263a26; border-color: #353; }
+.pbchips .pchip.ftclip { background: #322849; border-color: #436; }
+.pbchips .pchip.ftisolated { background: #1d3648; border-color: #356; }
+.pbchips .pchip.neg.ftdir { background: #3a2626; }
+.th .simsc { position: absolute; right: 3px; bottom: 3px; background: rgba(20,40,80,.85); color: #9fc4f0; font-size: 10px; padding: 1px 4px; border-radius: 3px; pointer-events: none; z-index: 2; }
+.th .simsc.q { background: rgba(80,60,10,.9); color: #f0cf7f; font-weight: 600; opacity: 1 !important; }
+.pbchips .pbdiv { color: #555; font-size: 10px; align-self: center; padding: 0 2px 0 6px; border-left: 1px solid #333; margin-left: 4px; }
+.pbchips .pchip.clrall { color: #ddd; background: transparent; border-color: #555; cursor: pointer; font-size: 11px; }
+.pbchips .pchip.clrall:hover { background: #333; color: #fff; }
 .pbchips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-height: 56px; overflow: hidden; }
 #perfBar.exp .pbchips { max-height: 116px; overflow-y: auto; }
 .pchip { display: inline-flex; align-items: center; gap: 6px; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 14px; padding: 1px 9px 1px 1px; cursor: pointer; font-size: 12px; white-space: nowrap; user-select: none; color: #ddd; }
@@ -451,10 +459,14 @@ kbd { display: inline-block; background: #2a2a2a; border: 1px solid #4a4a4a; bor
 #clipbar .cx { color: #666; cursor: pointer; font-size: 11px; margin-left: auto; }
 #clipbar .cx:hover { color: #e88; }
 .selmenu .ssep { height: 1px; background: #3a3a3a; margin: 4px 6px; }
+.selmenu .shead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 10px 2px; font-size: 9.5px; letter-spacing: .09em; text-transform: uppercase; color: #667; }
+.selmenu .shead:first-child { padding-top: 4px; }
+.selmenu .shead .sk { text-transform: none; letter-spacing: 0; font-size: 9.5px; color: #557; }
 </style></head><body>
 <div class="top">
   <span class="ttl">Bulk Tagger</span>
   <span style="flex:1"></span>
+  <span id="scanStat" style="display:none;font-size:10.5px;color:#79a;letter-spacing:.04em;margin-right:8px;white-space:nowrap;cursor:default"></span>
   <span class="pico" id="helpBtn" title="Hotkeys &amp; Gestures"><svg viewBox="0 0 16 16"><path d="M4 1.5h5.5L13 5v9.5H4z"></path><path d="M9.5 1.5V5H13"></path><text x="8" y="12" text-anchor="middle" font-size="6.5" fill="currentColor" stroke="none">?</text></svg></span>
 </div>
 
@@ -646,36 +658,46 @@ kbd { display: inline-block; background: #2a2a2a; border: 1px solid #4a4a4a; bor
   <div id="navEdge" title="Hide Navigator"><svg viewBox="0 0 16 16"><path d="M10 2.5L4.5 8 10 13.5"></path></svg></div>
     <div class="gtools">
       <span class="cnt">Group</span>
-      <select id="grpSel">
-        <option value="seq">Sequence</option>
-        <option value="dir">Directory</option>
-        <option value="gal">Gallery</option>
-        <option value="stu">Studio</option>
-        <option value="similar">Similar (PHash)</option>
-        <option value="faces">Faces</option>
-        <option value="clip">Semantic (CLIP)</option>
+      <select id="grpSel" title="Field modes bucket exactly by metadata. Cluster modes compute visual groupings — approximate by nature, with tolerance + minimum size controls">
         <option value="none">None</option>
+        <optgroup label="By Field — Exact">
+          <option value="dir">Directory</option>
+          <option value="gal">Gallery</option>
+          <option value="stu">Studio</option>
+        </optgroup>
+        <option value="seq">Filename Cluster</option>
+        <option value="similar">Similar Images (PHash)</option>
+        <option value="faces">Similar Faces</option>
+        <option value="clip">Visual Theme (CLIP)</option>
       </select>
       <span class="fchip on" id="bandChip" title="Show Group Bands">Bands</span>
       <span class="cnt">Sort</span>
-      <select id="sortSel" title="Sort Order — reorders images and, under auto-grouping, the groups themselves">
-        <option value="file">Filename</option>
-        <option value="path">Path</option>
-        <option value="rating">Rating</option>
-        <option value="tags">Tag Count</option>
-        <option value="perfs">Performer Count</option>
-        <option value="res">Resolution</option>
-        <option value="studio">Studio (Name)</option>
-        <option value="stuc">Studio (Count)</option>
-        <option value="gsize" id="gsizeOpt">Cluster Size</option>
-        <option value="subj">Subject Size</option>
-        <option value="blur">Sharpness</option>
-        <option value="sim">Similarity</option>
-        <option value="rand">Random</option>
+      <select id="sortSel" title="Sort Order — reorders images and, under auto-grouping, the groups themselves. scan-derived sorts need scan data in the pool; cluster size needs a cluster grouping">
+        <optgroup label="By File">
+          <option value="file">Filename</option>
+          <option value="path">Path</option>
+        </optgroup>
+        <optgroup label="By Metadata">
+          <option value="rating">Rating</option>
+          <option value="tags">Tag Count</option>
+          <option value="perfs">Performer Count</option>
+          <option value="studio">Studio (Name)</option>
+          <option value="stuc">Studio (Count)</option>
+          <option value="res">Resolution</option>
+        </optgroup>
+        <optgroup label="By Vision Scan">
+          <option value="subj" id="subjOpt">Subject Size</option>
+          <option value="blur" id="blurOpt">Sharpness</option>
+          <option value="sim" id="simOpt">Similarity</option>
+        </optgroup>
+        <optgroup label="Special">
+          <option value="gsize" id="gsizeOpt">Cluster Size</option>
+          <option value="rand">Random</option>
+        </optgroup>
       </select>
       <span class="sdir" id="sortDir" title="Ascending — Click To Flip">▲</span>
       <span id="minClsWrap" title="Minimum Cluster Size — runs smaller than this fold into an Ungrouped band" style="display: flex; align-items: center; gap: 5px; margin-left: 8px;">
-        <span class="cnt">Min</span>
+        <span class="cnt">Min Group</span>
         <input type="number" id="minCls" min="1" max="99">
       </span>
       <span class="selwrap">
@@ -701,6 +723,8 @@ kbd { display: inline-block; background: #2a2a2a; border: 1px solid #4a4a4a; bor
       </span>
       <span style="flex:1"></span>
       <span class="cnt" id="viewCnt">10 Shown</span>
+      <span class="fchip on" id="simChip" style="display:none;border-color:#8fb8f0;color:#8fb8f0" title="Similarity Ranking Active — Click To Release And Restore The Previous Sort"><svg viewBox="0 0 512 512" style="width:12px;height:12px;fill:currentColor;vertical-align:-1px"><path d="M288 448H64V224h64V160H64c-35.3 0-64 28.7-64 64V448c0 35.3 28.7 64 64 64H288c35.3 0 64-28.7 64-64V384H288v64zm-64-96H448c35.3 0 64-28.7 64-64V64c0-35.3-28.7-64-64-64H224c-35.3 0-64 28.7-64 64V288c0 35.3 28.7 64 64 64z"></path></svg></span>
+      <span class="fchip on" id="backChip" style="display:none;border-color:#8fb8f0;color:#8fb8f0" title="Back To The Pool You Came From"></span>
       <span class="fchip" id="liveChip" title="Live Mode — when ON, images drop out of the view the moment they stop matching the active filters (e.g. tagging under the Untagged filter removes them immediately — good for draining a queue). when OFF the view stays stable while you work">Live</span>
       <span class="cnt" id="selCnt" title="">0 Selected</span>
       <span class="cnt" id="syncInd" style="color: rgb(224, 160, 80); display: none;" title="Changes Queued — Syncing To Stash In The Background">⇅ 0</span>
@@ -1096,7 +1120,9 @@ function addPoolItems(items) {
 /* pools stream as ndjson: {total} then {items:[…]} per server page (~800).
    items append progressively — the grid re-renders throttled while loading so
    a 25k pool paints in seconds rather than blocking on one huge fetch */
-async function loadPool(spec, label, record = true, append = false) {
+let poolBack = null;
+async function loadPool(spec, label, record = true, append = false, isSim = false) {
+  if (!append && !isSim) poolBack = null;
   flash('Loading…');
   const baseSpec = {...spec}; // untainted — reused to fetch a truncated remainder
   spec.all = true; // pools always load in full — the navigator reports on the whole set
@@ -1149,7 +1175,7 @@ async function loadPool(spec, label, record = true, append = false) {
   }
   if (err) { flash('Load Failed: ' + err, 'err'); return; }
   cntEl.textContent = `${pool.length} Loaded${total > pool.length ? ' Of ' + total : ''}`;
-  lastPoolSpec = append ? lastPoolSpec : {...baseSpec, _label: label || 'Pool'};
+  lastPoolSpec = (append || isSim) ? lastPoolSpec : {...baseSpec, _label: label || 'Pool'};
   poolTrunc = append ? 0 : (truncated ? Math.max(0, total - streamed) : 0);
   if (record && !append) pushRecent(label, spec);
   renderGrid();
@@ -1573,8 +1599,10 @@ function renderReports() {
 async function renderGrid() {
   const seq = ++renderSeq;
   const g = document.getElementById('grid');
-  document.getElementById('isoChip').style.display = ISO ? '' : 'none';
+  document.getElementById('isoChip').style.display = 'none'; // unified filter bar owns isolation state
   syncTolUI();
+  syncSortOpts();
+  updSimChips();
   renderReports();
   const items = filtPool();
   document.getElementById('viewCnt').textContent = items.length.toLocaleString() + ' Shown';
@@ -1783,6 +1811,14 @@ function thumbEl(e0) {
   t.innerHTML = `<img loading="lazy" src="/thumb/${it.img}" onerror="if(this.dataset.i){this.src='/img/'+this.dataset.i;this.dataset.i=''}else{this.onerror=null}" data-i="${it.img}">
     <div class="tname"></div><div class="pbadges"></div><div class="badges"></div><div class="sbd"></div><div class="tbd"></div>`;
   t.querySelector('.tname').textContent = it.file;
+  if (it.sim != null) {
+    const ss = document.createElement('span');
+    ss.className = 'simsc' + (it.simq ? ' q' : '');
+    ss.textContent = it.simq ? 'query' : Math.round(it.sim * 100) + '%';
+    ss.style.opacity = Math.min(1, 0.45 + it.sim * 0.6);
+    ss.title = it.simq ? 'Part Of The Similarity Query' : 'Similarity To Query — ' + it.sim.toFixed(3);
+    t.appendChild(ss);
+  }
   const eye = document.createElement('span');
   eye.className = 'eye';
   eye.textContent = '👁';
@@ -1989,11 +2025,18 @@ function removeDir(dir) {
 function renderPerfBar() {
   const bar = document.getElementById('perfBar'), chips = document.getElementById('pbChips'),
         more = document.getElementById('pbMore');
-  /* the bar is an ACTIVE-FILTER tray — it only appears when a p/t/s filter is
-     on or when a selection exists (selection performers as removable chips).
-     it never lists performers just for being in the filtered view */
-  const hasAct = PFILTER.size || TFILTER.size || SFILTER.size || EXCL.length || Object.keys(CFILT).length;
-  if (!hasAct && !sel.size) { chips.innerHTML = ''; more.style.display = 'none'; bar.style.display = 'none'; return; }
+  /* UNIFIED FILTER BAR — every constraint on the current view renders here as
+     a labeled chip, regardless of which surface set it: quick presets, entity
+     filters, exclusions, directory filters, CLIP bands, cluster isolation.
+     every x only ever clears that one constraint — nothing here mutates data.
+     when a selection exists, its performer summary follows behind a divider */
+  const actPresets = QFILTERS.filter(([k]) => FILTERS[k]);
+  const clipAxes = Object.keys(CFILT).filter(k => k !== '_scan');
+  const hasF = actPresets.length || FILTERS.dir || XDIRS.size || ISO
+    || PFILTER.size || TFILTER.size || SFILTER.size || EXCL.length
+    || clipAxes.length || CFILT._scan;
+  if (!hasF && !sel.size) { chips.innerHTML = ''; more.style.display = 'none'; bar.style.display = 'none'; return; }
+
   const src = sel.size ? pool.filter(it => sel.has(it.img)) : filtPool(true);
   const cnt = new Map(), names = {};
   for (const it of src) for (const p of it.perfs) {
@@ -2006,93 +2049,139 @@ function renderPerfBar() {
     for (const t of it.tids) tcount.set(t, (tcount.get(t) || 0) + 1);
     if (it.studio) { const sid = String(it.studio.id); scount.set(sid, (scount.get(sid) || 0) + 1); }
   }
-  if (!rows.length && !hasAct) { chips.innerHTML = ''; more.style.display = 'none'; bar.style.display = 'none'; return; }
   bar.style.display = '';
   chips.innerHTML = '';
-  // solo: with any filter active the bar shows ONLY the active filter chips —
-  // always rendered even when the entity drops out of view, so a persisted
-  // filter can't hide; click clears only that filter
-  const act = (set, imgPath, map, counts, kind) => {
-    for (const id of set) {
-      const c = document.createElement('span');
-      c.className = 'pchip on';
+
+  /* chip factory — the type prefix is what makes the bar legible: at a glance
+     you can tell a preset from a performer from a clip band. neg chips red */
+  const mkF = (type, label, img, count, title, onclick, neg) => {
+    const c = document.createElement('span');
+    c.className = 'pchip on' + (neg ? ' neg' : '');
+    if (img) {
       const av = document.createElement('img');
-      av.src = imgPath + id;
+      av.src = img;
       av.onerror = () => { av.style.visibility = 'hidden'; av.style.width = '0'; };
       c.appendChild(av);
-      c.appendChild(document.createTextNode(map[id] || names[id] || '#' + id));
-      if (counts.has(id)) { const b = document.createElement('b'); b.textContent = counts.get(id); c.appendChild(b); }
-      const i = document.createElement('i'); i.textContent = '×'; c.appendChild(i);
-      c.title = 'Click To Remove This Filter · Shift+Click To Exclude It Instead';
-      c.onclick = e => {
-        set.delete(id);
-        trayGone.add({performer: 'p', tag: 't', studio: 's'}[kind] + id); // stay out of the tray after close
-        if (e && e.shiftKey) addExcl(kind, id, map[id] || names[id] || '#' + id);
-        else renderGrid();
-      };
-      chips.appendChild(c);
     }
+    c.classList.add('ft' + type.replace(/[^a-z]/g, ''));
+    c.appendChild(document.createTextNode(label));
+    if (count != null && count !== '') { const b = document.createElement('b'); b.textContent = count; c.appendChild(b); }
+    const i = document.createElement('i'); i.textContent = '×'; c.appendChild(i);
+    c.title = title;
+    c.onclick = onclick;
+    chips.appendChild(c);
+    return c;
   };
-  if (hasAct) {
-    act(PFILTER, '/perf/', PIDNAMES, cnt, 'performer');
-    act(TFILTER, '/tag/', tagNames, tcount, 'tag');
-    act(SFILTER, '/stud/', SIDNAMES, scount, 'studio');
-    /* negated filters — same tray, red. click clears the exclusion;
-       shift+click flips it back into a positive filter */
+
+  if (hasF) {
+    /* quick presets — cleared back into the Filter menu state */
+    for (const [k, label] of actPresets) {
+      mkF('preset', label, null, null,
+        `Quick Filter '${label}' — Click To Clear · Set Via Filter ▾`,
+        () => { FILTERS[k] = false; updFiltBtn(); renderGrid(); });
+    }
+    /* directory focus / excluded dirs — set from the navigator dir rows */
+    if (FILTERS.dir) {
+      const short = FILTERS.dir.split(/[\/]/).pop() || FILTERS.dir;
+      mkF('dir', short, null, null,
+        `Showing Only '${FILTERS.dir}' — Click To Clear`,
+        () => { FILTERS.dir = null; renderGrid(); });
+    }
+    for (const d of XDIRS) {
+      const short = d.split(/[\/]/).pop() || d;
+      mkF('−dir', short, null, null,
+        `Hiding Directory '${d}' — Click To Unhide`,
+        () => { XDIRS.delete(d); renderGrid(); }, true);
+    }
+    /* entity filters */
     const KIND2SET = {performer: PFILTER, tag: TFILTER, studio: SFILTER};
     const KIND2IMG = {performer: '/perf/', tag: '/tag/', studio: '/stud/'};
     const KIND2MAP = {performer: PIDNAMES, tag: tagNames, studio: SIDNAMES};
+    const KIND2CNT = {performer: cnt, tag: tcount, studio: scount};
+    const KIND2LBL = {performer: 'perf', tag: 'tag', studio: 'studio'};
+    for (const kind of ['performer', 'tag', 'studio']) {
+      const set = KIND2SET[kind], map = KIND2MAP[kind], counts = KIND2CNT[kind];
+      for (const id of set) {
+        const nm = map[id] || names[id] || '#' + id;
+        mkF(KIND2LBL[kind], nm, KIND2IMG[kind] + id, counts.get(id) || null,
+          `Filtering To ${kind} '${nm}' — Click To Remove · Shift+Click To Exclude Instead`,
+          e => {
+            set.delete(id);
+            trayGone.add(KIND2LBL[kind][0] + id); // don't resurrect as a selection chip
+            if (e && e.shiftKey) addExcl(kind, id, nm);
+            else renderGrid();
+          });
+      }
+    }
+    /* exclusions — red */
     EXCL.forEach(x => {
-      const c = document.createElement('span');
-      c.className = 'pchip on neg';
-      const av = document.createElement('img');
-      av.src = KIND2IMG[x.kind] + x.id;
-      av.onerror = () => { av.style.visibility = 'hidden'; av.style.width = '0'; };
-      c.appendChild(av);
-      c.appendChild(document.createTextNode('−' + (x.name || KIND2MAP[x.kind][x.id] || '#' + x.id)));
-      const i = document.createElement('i'); i.textContent = '×'; c.appendChild(i);
-      c.title = 'Hiding Images With ' + (x.name || '#' + x.id) + ' — Click To Remove · Shift+Click To Filter To It';
-      c.onclick = e => {
-        const xi = EXCL.indexOf(x);
-        if (xi >= 0) EXCL.splice(xi, 1);
-        if (e && e.shiftKey) KIND2SET[x.kind].add(String(x.id));
-        renderGrid();
-      };
-      chips.appendChild(c);
+      const nm = x.name || KIND2MAP[x.kind][x.id] || '#' + x.id;
+      mkF('−' + KIND2LBL[x.kind], nm, KIND2IMG[x.kind] + x.id, null,
+        `Hiding Images With ${x.kind} '${nm}' — Click To Remove · Shift+Click To Filter To It`,
+        e => {
+          const xi = EXCL.indexOf(x);
+          if (xi >= 0) EXCL.splice(xi, 1);
+          if (e && e.shiftKey) KIND2SET[x.kind].add(String(x.id));
+          renderGrid();
+        }, true);
     });
-  }
-  if (hasAct) { // escape hatch: one click wipes every active filter/exclusion
+    /* CLIP prediction bands — the clip bar stays the editor, this is state */
+    if (CFILT._scan) {
+      mkF('clip', 'scanned only', null, null,
+        'Hiding Images Without CLIP Scan Data — Click To Clear',
+        () => { delete CFILT._scan; updFiltBtn(); renderGrid(); });
+    }
+    for (const ax of clipAxes) {
+      mkF('clip', `${ax}=${CFILT[ax]}`, null, null,
+        `CLIP Filter: Predicted ${ax} Is '${CFILT[ax]}' — Click To Clear`,
+        () => { delete CFILT[ax]; updFiltBtn(); renderGrid(); });
+    }
+    /* cluster isolation */
+    if (ISO) {
+      mkF('isolated', `${ISO.size} images`, null, null,
+        'View Isolated To One Cluster — Click To Release',
+        () => { ISO = null; renderGrid(); });
+    }
+    /* escape hatch */
     const cx = document.createElement('span');
     cx.className = 'pchip clrall';
-    cx.textContent = '× Clear All Filters';
-    cx.title = 'Clear Every Active Filter, Exclusion + CLIP Band';
+    cx.textContent = '× Clear All';
+    cx.title = 'Clear Every Active Filter, Exclusion, CLIP Band + Isolation';
     cx.onclick = clearAllFilters;
     chips.appendChild(cx);
   }
-  if (!hasAct) for (const [id, n] of rows) {
-    if (trayGone.has('p' + id)) continue; // dismissed chips stay out of the tray
-    /* selection-performer chips are filter/status affordances — the × DISMISSES
-       the chip from the tray (sticky until the selection changes). it never
-       touches image data: bulk removal lives on the report cards */
-    const c = document.createElement('span');
-    c.className = 'pchip rem';
-    const av = document.createElement('img');
-    av.src = `/perf/${id}`;
-    av.onerror = () => { av.style.visibility = 'hidden'; av.style.width = '0'; };
-    c.appendChild(av);
-    c.appendChild(document.createTextNode(names[id]));
-    const b = document.createElement('b'); b.textContent = n; c.appendChild(b);
-    const i = document.createElement('i'); i.textContent = '×';
-    i.title = 'Remove From Tray';
-    i.onclick = e => {
-      e.stopPropagation();
-      trayGone.add('p' + id);
-      c.remove();
-    };
-    c.appendChild(i);
-    c.title = 'Filter Grid To ' + names[id] + ' · Alt+Click = Exclude · × Removes From Tray';
-    c.onclick = e => cardFilter(PFILTER, id, e);
-    chips.appendChild(c);
+
+  /* selection performer summary — informational chips + filter shortcuts.
+     suppressed when the performer already has a filter chip (dedup) */
+  if (sel.size) {
+    const vis = rows.filter(([id]) => !PFILTER.has(id) && !trayGone.has('p' + id));
+    if (vis.length) {
+      const dv = document.createElement('span');
+      dv.className = 'pbdiv';
+      dv.textContent = 'in selection:';
+      chips.appendChild(dv);
+    }
+    for (const [id, n] of vis) {
+      const c = document.createElement('span');
+      c.className = 'pchip rem';
+      const av = document.createElement('img');
+      av.src = `/perf/${id}`;
+      av.onerror = () => { av.style.visibility = 'hidden'; av.style.width = '0'; };
+      c.appendChild(av);
+      c.appendChild(document.createTextNode(names[id]));
+      const b = document.createElement('b'); b.textContent = n; c.appendChild(b);
+      const i = document.createElement('i'); i.textContent = '×';
+      i.title = 'Remove From Tray';
+      i.onclick = e => {
+        e.stopPropagation();
+        trayGone.add('p' + id);
+        c.remove();
+      };
+      c.appendChild(i);
+      c.title = 'Filter Grid To ' + names[id] + ' · Alt+Click = Exclude · × Removes From Tray';
+      c.onclick = e => cardFilter(PFILTER, id, e);
+      chips.appendChild(c);
+    }
   }
   requestAnimationFrame(() => {
     const over = chips.scrollHeight > chips.clientHeight + 2;
@@ -3042,6 +3131,85 @@ const selInvV = () => {
    and REPLACE the selection with the matching images */
 const selMenu = document.getElementById('selMenu');
 const closeSelMenu = () => selMenu.classList.remove('open');
+/* ---------- similarity: "more like these" ----------
+   two modes sharing one endpoint. IN-POOL: score the working set against the
+   selection, re-sort, reversible via the sim chip — the workflow-preserving
+   mode. LIBRARY-WIDE: rank the whole vector cache, load as a replacement
+   pool — inherently a context switch, so the back chip returns you */
+let simRankOn = false, simPrevSort = null;
+function updSimChips() {
+  document.getElementById('simChip').style.display = simRankOn ? '' : 'none';
+  const bc = document.getElementById('backChip');
+  bc.style.display = poolBack && poolBack.spec ? '' : 'none';
+  if (poolBack && poolBack.spec) bc.textContent = '\u2190 ' + (poolBack.name || 'pool');
+}
+async function simQuery(imgs, ids, n, face) {
+  const body = ids ? {imgs, ids, n} : {imgs, n};
+  if (face) body.face = true;
+  const d = await api('/bulk/similar', body);
+  return (d && d.results) || [];
+}
+/* query images pin to the front: they ARE 100% similar to themselves, so
+   sim=1 is honest — the q flag styles the badge distinctly */
+function pinQueries() {
+  for (const img of sel) {
+    const it = byImg[img];
+    if (it) { it.sim = 1; it.simq = true; }
+  }
+}
+/* in-pool ranking — scores attach to pool items, sort flips to similarity,
+   everything reversible without losing the working set */
+async function rankPoolBySim(face) {
+  if (!sel.size) { flash('Select Images First', 'err'); return; }
+  flash('Scoring Similarity\u2026');
+  const rs = await simQuery([...sel], pool.map(it => it.img), pool.length, face);
+  if (!rs.length) {
+    flash(face ? 'No Face Vecs — Run A Face Scan First' : 'No CLIP Vecs — Run A Semantic Scan First', 'err');
+    return;
+  }
+  if (!simRankOn) simPrevSort = {k: sortKey, d: sortDir};
+  pool.forEach(it => { delete it.sim; delete it.simq; });
+  let scored = 0;
+  rs.forEach(r => { const it = byImg[r.img]; if (it) { it.sim = r.score; scored++; } });
+  pinQueries();
+  simRankOn = true;
+  sortKey = 'sim'; sortDir = -1; // session-only — meaningless without scores
+  syncSortUI(); renderGrid();
+  flash(`Pool Ranked By ${face ? 'Face' : 'Theme'} Similarity To ${sel.size} Picked — ${scored} Scored · Sim Chip Releases`);
+}
+/* library-wide — pool replacement with a back chip */
+async function simLibWide(face) {
+  if (!sel.size) { flash('Select Images First', 'err'); return; }
+  flash('Searching Library\u2026');
+  const rs = await simQuery([...sel], null, 120, face);
+  if (!rs.length) {
+    flash(face ? 'No Face Vecs — Run A Face Scan First' : 'No CLIP Vecs — Run A Semantic Scan First', 'err');
+    return;
+  }
+  const scores = {}; rs.forEach(r => { scores[r.img] = r.score; });
+  if (lastPoolSpec) poolBack = {spec: {...lastPoolSpec, _label: undefined}, name: lastPoolSpec._label};
+  grpSelEl.value = 'none'; // a ranked list IS the structure — banding scatters it
+  const qids = [...sel]; // queries lead the result pool — comparison needs them visible
+  await loadPool({ids: [...qids, ...rs.map(r => r.img)]}, `similar to ${sel.size} picked`, true, false, true);
+  pool.forEach(it => { it.sim = scores[it.img]; });
+  pinQueries();
+  sortKey = 'sim'; sortDir = -1;
+  simRankOn = false; // no release here — the pool IS the result list; back chip instead
+  syncSortUI(); renderGrid(); updSimChips();
+  flash(rs.length + ' Similar Images — Back Chip Returns To Your Pool');
+}
+document.getElementById('simChip').onclick = () => {
+  pool.forEach(it => { delete it.sim; delete it.simq; });
+  simRankOn = false;
+  if (simPrevSort) { sortKey = simPrevSort.k; sortDir = simPrevSort.d; }
+  syncSortUI(); renderGrid();
+};
+document.getElementById('backChip').onclick = () => {
+  const b = poolBack;
+  poolBack = null;
+  if (b && b.spec) loadPool(b.spec, b.name);
+};
+
 function openSelMenu() {
   selMenu.innerHTML = '';
   const mk = (label, fn, hint) => {
@@ -3067,10 +3235,19 @@ function openSelMenu() {
     if (!sel.size) flash('No Images Match ' + label, 'err');
     renderGrid(); refreshStates();
   });
-  crit('Untagged', it => !it.tids.length);
-  crit('Unrated', it => !it.rating);
-  crit('No Performer', it => !it.perfs.length);
-  crit('No Studio', it => !it.studio);
+  crit('Select Untagged', it => !it.tids.length);
+  crit('Select Unrated', it => !it.rating);
+  crit('Select No Performer', it => !it.perfs.length);
+  crit('Select No Studio', it => !it.studio);
+  sep();
+  const sh2 = document.createElement('div');
+  sh2.className = 'shead';
+  sh2.textContent = 'Similarity';
+  selMenu.appendChild(sh2);
+  mk('Find similar themes (pool)', () => rankPoolBySim(false), 'reversible');
+  mk('Find similar faces (pool)', () => rankPoolBySim(true), 'reversible');
+  mk('Find similar themes (library)', () => simLibWide(false), 'new pool');
+  mk('Find similar faces (library)', () => simLibWide(true), 'new pool');
   selMenu.classList.add('open');
 }
 document.getElementById('selMenuBtn').onclick = e => {
@@ -3116,19 +3293,17 @@ function focToggle() {
   document.querySelectorAll('#grid .th')[focIdx].classList.toggle('sel', sel.has(img));
   selChanged();
 }
-/* each grouping remembers its own sort — cluster modes default to Cluster
-   Size, field modes keep filename; an explicit pick is remembered per-mode */
-let grpSortMem = {};
-try { grpSortMem = JSON.parse(localStorage.getItem('bulkGrpSort') || '{}'); } catch (e) {}
+/* grouping NEVER touches the sort — the sort is always the one the user
+   explicitly picked. (the old per-mode sort memory silently rearranged the
+   grid on every grouping switch — nothing in this ui may change state
+   invisibly) */
 const CLUS_MODES = ['seq', 'similar', 'faces', 'clip'];
 const grpSelEl = document.getElementById('grpSel');
-const modeSort = mode => grpSortMem[mode] || (CLUS_MODES.includes(mode) ? 'gsize' : 'file');
+grpSelEl.value = localStorage.getItem('bulkGrp') || 'seq';
 grpSelEl.onchange = () => {
-  const sk = modeSort(grpSelEl.value);
-  if (SORTS[sk] && sk !== sortKey) { sortKey = sk; sortDir = SORTS[sk].d; randRank = null; syncSortUI(); }
+  localStorage.setItem('bulkGrp', grpSelEl.value);
   renderGrid();
 };
-if (SORTS[modeSort(grpSelEl.value)]) { sortKey = modeSort(grpSelEl.value); sortDir = SORTS[sortKey].d; }
 const sortSelEl = document.getElementById('sortSel'), sortDirEl = document.getElementById('sortDir');
 function syncSortUI() {
   sortSelEl.value = sortKey;
@@ -3136,11 +3311,10 @@ function syncSortUI() {
   else { sortDirEl.textContent = sortDir > 0 ? '▲' : '▼'; sortDirEl.title = (sortDir > 0 ? 'Ascending' : 'Descending') + ' — Click To Flip'; }
 }
 sortSelEl.onchange = () => {
+  simRankOn = false;
   sortKey = sortSelEl.value; sortDir = SORTS[sortKey].d;
   randRank = null;
   localStorage.setItem('bt_sortk', sortKey); localStorage.setItem('bt_sortd', sortDir);
-  grpSortMem[grpSelEl.value] = sortKey;
-  localStorage.setItem('bulkGrpSort', JSON.stringify(grpSortMem));
   syncSortUI(); renderGrid();
 };
 sortDirEl.onclick = () => {
@@ -3149,6 +3323,24 @@ sortDirEl.onclick = () => {
   syncSortUI(); renderGrid();
 };
 syncSortUI();
+/* sort options that can't apply right now are visibly disabled rather than
+   silently meaningless: cluster size needs a cluster grouping, scan-derived
+   sorts need scan data present in the pool */
+function syncSortOpts() {
+  const clus = CLUS_MODES.includes(grpSelEl.value);
+  document.getElementById('gsizeOpt').disabled = !clus;
+  const hasScan = pool.some(it => it.subj != null || it.blur != null);
+  for (const id of ['subjOpt', 'blurOpt']) document.getElementById(id).disabled = !hasScan;
+  let fell = null;
+  if (!clus && sortKey === 'gsize') fell = 'Cluster Size Needs A Cluster Grouping';
+  if (!hasScan && (sortKey === 'subj' || sortKey === 'blur')) fell = 'No Scan Data In Pool';
+  if (fell) {
+    sortKey = 'file'; sortDir = SORTS.file.d; randRank = null;
+    localStorage.setItem('bt_sortk', sortKey); localStorage.setItem('bt_sortd', sortDir);
+    syncSortUI();
+    flash(fell + ' — Sorted By Filename', 'err');
+  }
+}
 const minClsEl = document.getElementById('minCls');
 minClsEl.value = localStorage.getItem('bulkMinCls') || 2;
 minClsEl.onchange = () => {
@@ -3231,16 +3423,26 @@ function effSugs(it) {
   return out;
 }
 const QFILTERS = [
-  ['nop', 'No Performer', it => !it.perfs.length],
-  ['nos', 'No Studio', it => !it.studio],
-  ['not', 'Untagged', it => !it.tids.length],
-  ['nur', 'Unrated', it => !it.rating],
-  ['nog', 'No Gallery', it => !it.gals.length],
-  ['cls', 'Close-Up', it => it.subj != null && it.subj >= 0.45],
-  ['grp2', 'Group Shot', it => (it.np || 0) >= 2],
-  ['sug', 'Suggestions', it => effSugs(it).length > 0],
-  ['sel', 'Selected', it => sel.has(it.img)],
+  ['nop', 'No Performer', it => !it.perfs.length, 'meta',
+   'Images with no performer assigned — pure database state, no scan needed'],
+  ['nos', 'No Studio', it => !it.studio, 'meta',
+   'Images with no studio assigned — pure database state'],
+  ['not', 'Untagged', it => !it.tids.length, 'meta',
+   'Images with zero tags — the classic tagging queue'],
+  ['nur', 'Unrated', it => !it.rating, 'meta',
+   'Images with no rating — the culling queue'],
+  ['nog', 'No Gallery', it => !it.gals.length, 'meta',
+   'Images not attached to any gallery — pure database state'],
+  ['cls', 'Close-Up', it => it.subj != null && it.subj >= 0.45, 'scan',
+   'Subject fills >=45% of the frame — from the person-detection scan, so unscanned images can never match'],
+  ['grp2', 'Group Shot', it => (it.np || 0) >= 2, 'scan',
+   'Two or more people detected — from the person-detection scan, so unscanned images can never match'],
+  ['sug', 'Suggestions', it => effSugs(it).length > 0, 'queue',
+   'Images with an unassigned performer suggestion (face match or gallery-inherited) — drains as you assign'],
+  ['sel', 'Selected', it => sel.has(it.img), 'queue',
+   'Only the currently selected images — the pick-list view'],
 ];
+const QSECTIONS = [['meta', 'Metadata State'], ['scan', 'Vision Scan'], ['queue', 'Review Queues']];
 const filtMenu = document.getElementById('filtMenu'), filtMenuBtn = document.getElementById('filtMenuBtn');
 function updFiltBtn() {
   const n = QFILTERS.filter(([k]) => FILTERS[k]).length + Object.values(CFILT).filter(Boolean).length;
@@ -3250,22 +3452,42 @@ function updFiltBtn() {
 function openFiltMenu() {
   filtMenu.innerHTML = '';
   const items = filtPool();
-  QFILTERS.forEach(([k, label, pred]) => {
-    const d = document.createElement('div');
-    d.className = 'srow' + (FILTERS[k] ? ' on' : '');
-    d.appendChild(document.createTextNode(label));
-    const s = document.createElement('span'); s.className = 'sk';
-    s.textContent = items.filter(pred).length;
-    d.appendChild(s);
-    d.onclick = e => {
-      e.stopPropagation();
-      FILTERS[k] = !FILTERS[k];
-      updFiltBtn();
-      renderGrid();
-      openFiltMenu(); // rebuild rows — counts and on-states shift post-toggle
-    };
-    filtMenu.appendChild(d);
-  });
+  /* rows grouped by data source — the section IS the explanation: metadata is
+     exact database state, vision scan is approximate and coverage-dependent,
+     queues are workflow views that drain as you work */
+  const scanCov = items.filter(it => it.subj != null).length;
+  for (const [sec, secLabel] of QSECTIONS) {
+    const rows = QFILTERS.filter(q => q[3] === sec);
+    if (!rows.length) continue;
+    const hd = document.createElement('div');
+    hd.className = 'shead';
+    hd.textContent = secLabel;
+    if (sec === 'scan' && scanCov < items.length) {
+      const cov = document.createElement('span');
+      cov.className = 'sk';
+      cov.textContent = `${scanCov}/${items.length} scanned`;
+      cov.title = 'Vision-scan filters can only match images the scan has covered';
+      hd.appendChild(cov);
+    }
+    filtMenu.appendChild(hd);
+    rows.forEach(([k, label, pred, , desc]) => {
+      const d = document.createElement('div');
+      d.className = 'srow' + (FILTERS[k] ? ' on' : '');
+      d.title = desc || '';
+      d.appendChild(document.createTextNode(label));
+      const s = document.createElement('span'); s.className = 'sk';
+      s.textContent = items.filter(pred).length;
+      d.appendChild(s);
+      d.onclick = e => {
+        e.stopPropagation();
+        FILTERS[k] = !FILTERS[k];
+        updFiltBtn();
+        renderGrid();
+        openFiltMenu(); // rebuild rows — counts and on-states shift post-toggle
+      };
+      filtMenu.appendChild(d);
+    });
+  }
   /* match-mode rows — only relevant once a set holds 2+ picks. mirrors
      Stash's 'includes / includes all' criterion modifier */
   [['Performer', PFILTER, 'p'], ['Tag', TFILTER, 't']].forEach(([label, set, key]) => {
@@ -3331,21 +3553,23 @@ const CLIP_AXES = {pose: 'Pose', angle: 'Angle', style: 'Style', lighting: 'Ligh
                    hair_color: 'Hair', hair_length: 'Hair Length', ethnicity: 'Ethnicity',
                    skin: 'Skin', tits: 'Tits', tits_type: 'Tits Type', pussy: 'Pussy', pubic: 'Pubic Hair'};
 function updClipBar() {
+  const base = filtPool(false, false, false, true); // counts ignore clip filters
+  const scanned = base.filter(it => it.pred).length;
+  const sstat = document.getElementById('scanStat');
+  if (base.length) {
+    sstat.style.display = '';
+    sstat.textContent = `${scanned}/${base.length} scanned`;
+    sstat.title = 'Theme Scan Coverage In The Current Pool — similarity and vision-scan filters only see scanned images';
+  } else sstat.style.display = 'none';
   clipChip.classList.toggle('on', CLIPBAR);
   clipChip.classList.toggle('fon', Object.values(CFILT).some(Boolean)); // filters active — matters when band is closed
   if (!CLIPBAR) { clipbar.style.display = 'none'; return; }
   clipbar.style.display = 'flex';
   clipbar.innerHTML = '';
-  const base = filtPool(false, false, false, true); // counts ignore clip filters
-  const scanned = base.filter(it => it.pred).length;
-  const lab = document.createElement('span');
-  lab.className = 'clab';
-  lab.textContent = `clip · ${scanned}/${base.length} scanned`;
-  clipbar.appendChild(lab);
   if (!scanned) {
     const h = document.createElement('span');
     h.className = 'cgrp';
-    h.textContent = 'no CLIP data — Group: Semantic (CLIP) or run a scan';
+    h.textContent = 'no scan data — Group: Visual Theme or run a scan';
     clipbar.appendChild(h);
     return;
   }
@@ -4192,13 +4416,13 @@ document.getElementById('lbSim').onclick = async () => {
      load the top matches as a pool sorted by similarity score */
   const img = order[lbIdx];
   flash('Finding Similar…');
-  const d = await api('/bulk/similar', {img, n: 80});
-  const rs = (d && d.results) || [];
+  const rs = await simQuery([img], null, 80);
   if (!rs.length) { flash('No CLIP Vec — Run A Semantic Scan First', 'err'); return; }
   const scores = {}; rs.forEach(r => { scores[r.img] = r.score; });
   closeLB();
+  if (lastPoolSpec) poolBack = {spec: {...lastPoolSpec, _label: undefined}, name: lastPoolSpec._label};
   grpSelEl.value = 'none'; // a ranked list IS the structure — banding would scatter it
-  await loadPool({ids: rs.map(r => r.img)}, 'similar to #' + img);
+  await loadPool({ids: rs.map(r => r.img)}, 'similar to #' + img, true, false, true);
   pool.forEach(it => { it.sim = scores[it.img]; });
   sortKey = 'sim'; sortDir = -1; // session-only — not persisted (meaningless without scores)
   syncSortUI(); renderGrid();

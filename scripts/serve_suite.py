@@ -879,6 +879,17 @@ def _load_json(p, default):
         return default
 
 
+def _save_json(p, data):
+    """Atomic json write — tmp file + os.replace. the caches are rewritten in
+    full at every checkpoint; a plain open('w') truncation means any kill or
+    crash mid-write destroys the entire cache (observed in production)."""
+    import os as _os
+    tmp = str(p) + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f)
+    _os.replace(tmp, p)
+
+
 def _phash_one(img_id):
     try:
         data = urllib.request.urlopen(f'{STASH}/image/{img_id}/thumbnail', timeout=30).read()
@@ -1020,7 +1031,7 @@ def run_scan(kind, imgs):
                     cache.update(part)
                     JOB['done'] += len(part)
                     JOB['hb'] = time.time()
-                    json.dump(cache, open(path, 'w', encoding='utf-8'))
+                    _save_json(path, cache)
         elif kind == 'subject':
             # person-detection worker — one model load per process, chunked for progress
             chunks = [todo[i:i + 16] for i in range(0, len(todo), 16)]
@@ -1033,7 +1044,7 @@ def run_scan(kind, imgs):
                     cache.update(part)
                     JOB['done'] += len(part)
                     JOB['hb'] = time.time()
-                    json.dump(cache, open(path, 'w', encoding='utf-8'))
+                    _save_json(path, cache)
         else:
             fn = _phash_one if kind == 'phash' else _face_one
             # dlib is not thread-safe — face encodings run in processes, phash in threads
@@ -1056,12 +1067,12 @@ def run_scan(kind, imgs):
                     JOB['done'] += 1
                     JOB['hb'] = time.time()
                     if JOB['done'] % 25 == 0:
-                        json.dump(cache, open(path, 'w', encoding='utf-8'))
+                        _save_json(path, cache)
                         if fmeta is not None:
-                            json.dump(fmeta, open(FMETA_PATH, 'w', encoding='utf-8'))
-        json.dump(cache, open(path, 'w', encoding='utf-8'))
+                            _save_json(FMETA_PATH, fmeta)
+        _save_json(path, cache)
         if fmeta is not None:
-            json.dump(fmeta, open(FMETA_PATH, 'w', encoding='utf-8'))
+            _save_json(FMETA_PATH, fmeta)
     except Exception as e:
         JOB['err'] = str(e)
     JOB['running'] = False
@@ -1272,17 +1283,99 @@ def clip_groups(imgs, tol=0.80):
 
 def clip_similar(img, ids=None, n=60):
     """Rank images by CLIP cosine similarity to `img`. Scope = ids or all cached vecs."""
+    return clip_similar_multi([img] if img else [], ids, n)
+
+
+def vec_similar_multi(imgs, ids, n, vec_path, explode):
+    """Generic multi-query cosine ranking over a vector store. explode stores
+    (faces) hold several vecs per image — query and target sides both flatten,
+    target score = best of its own faces. flat stores (clip) are 1 vec/image."""
     import numpy as np
-    vecs = _load_json(CVEC_PATH, {})
-    v = vecs.get(str(img))
-    if not v:
+    vecs = _load_json(vec_path, {})
+
+    def unit(x):
+        x = np.array(x, dtype=np.float32)
+        return x / (np.linalg.norm(x) + 1e-9)
+
+    def vecs_of(k):
+        v = vecs.get(k)
+        if not v:
+            return []
+        if explode and isinstance(v, list) and v and isinstance(v[0], list):
+            return [unit(x) for x in v]
+        return [unit(v)]
+
+    qset = {str(i) for i in (imgs or [])}
+    qs = []
+    for k in qset:
+        qs.extend(vecs_of(k))
+    if not qs:
         return []
     pool = [str(i) for i in (ids if ids is not None else vecs.keys())
-            if str(i) != str(img) and vecs.get(str(i))]
+            if str(i) not in qset and vecs_of(str(i))]
+    if not pool:
+        return []
+    qm = np.array(qs, dtype=np.float32)
+    # coherence: tight query set -> centroid (denoised single concept),
+    # mixed -> union (nearest query wins)
+    if len(qs) > 1:
+        pq = qm @ qm.T
+        iu = np.triu_indices(len(qs), 1)
+        coh = float(pq[iu].mean()) if len(iu[0]) else 1.0
+    else:
+        coh = 1.0
+    if coh >= 0.7 and len(qs) > 1:
+        centroid = qm.mean(axis=0)
+        centroid /= (np.linalg.norm(centroid) + 1e-9)
+        qrep = centroid.reshape(1, -1)
+    else:
+        qrep = qm
+    # flat target matrix + image-index map for group-max
+    flat, owners = [], []
+    for i in pool:
+        for v in vecs_of(i):
+            flat.append(v)
+            owners.append(i)
+    mat = np.array(flat, dtype=np.float32)
+    sims_flat = (mat @ qrep.T).max(axis=1)
+    best = {}
+    for s, o in zip(sims_flat, owners):
+        if o not in best or s > best[o]:
+            best[o] = float(s)
+    ranked = sorted(best.items(), key=lambda kv: -kv[1])[:n]
+    return [{'img': k, 'score': round(s, 4)} for k, s in ranked]
+
+
+def clip_similar_multi(imgs, ids=None, n=60):
+    """Multi-image 'more like these': rank cached vecs against a query set.
+    Coherent selections (mean pairwise sim >= 0.7) use the centroid — averaging
+    is meaningful in CLIP space and sharper for same-shoot queries. Mixed
+    selections use union scoring (max similarity to any query) — 'more like
+    ANY of these' instead of a blurred average of all of them."""
+    import numpy as np
+    vecs = _load_json(CVEC_PATH, {})
+    qset = {str(i) for i in (imgs or [])}
+    qs = [np.array(vecs[k], dtype=np.float32) for k in qset if vecs.get(k)]
+    if not qs:
+        return []
+    pool = [str(i) for i in (ids if ids is not None else vecs.keys())
+            if str(i) not in qset and vecs.get(str(i))]
     if not pool:
         return []
     mat = np.array([vecs[i] for i in pool], dtype=np.float32)
-    sims = mat @ np.array(v, dtype=np.float32)
+    if len(qs) == 1:
+        sims = mat @ qs[0]
+    else:
+        qm = np.array(qs, dtype=np.float32)
+        pq = qm @ qm.T
+        iu = np.triu_indices(len(qs), 1)
+        coh = float(pq[iu].mean()) if len(iu[0]) else 1.0
+        if coh >= 0.7:
+            centroid = qm.mean(axis=0)
+            centroid /= (np.linalg.norm(centroid) + 1e-9)
+            sims = mat @ centroid
+        else:
+            sims = (mat @ qm.T).max(axis=1)
     top = np.argsort(-sims)[:n]
     return [{'img': pool[i], 'score': round(float(sims[i]), 4)} for i in top]
 
@@ -1819,9 +1912,12 @@ class Handler(BaseHTTPRequestHandler):
                 elif p == '/bulk/suggest':
                     out = {'suggestions': clip_suggest([str(i) for i in body.get('imgs', [])])}
                 elif p == '/bulk/similar':
-                    out = {'results': clip_similar(body.get('img'),
-                                                   body.get('ids'),
-                                                   int(body.get('n') or 60))}
+                    qimgs = body.get('imgs') or ([body['img']] if body.get('img') else [])
+                    if body.get('face'):
+                        res = vec_similar_multi(qimgs, body.get('ids'), int(body.get('n') or 60), FVEC_PATH, True)
+                    else:
+                        res = vec_similar_multi(qimgs, body.get('ids'), int(body.get('n') or 60), CVEC_PATH, False)
+                    out = {'results': res}
                 elif p == '/bulk/facematch':
                     out = {'results': face_match(body.get('imgs') or [])}
                 elif p == '/bulk/perfdetail':
